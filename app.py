@@ -45,7 +45,7 @@ st.selectbox(merchant_ui.label("Demo profile", "โปรไฟล์สาธ�
 if st.session_state.tab == "Settings":
     st.markdown('<div class="soi-credits" role="contentinfo">'
                 '<img src="app/static/branding/soi-score-home.png" width="256" height="96" alt="Soi Score">'
-                '<span>by Karma, Yash, Diya, Adi, Rishab</span></div>', unsafe_allow_html=True)
+                '<span>by Karma, Yash, Diya, Adi, Rishabh</span></div>', unsafe_allow_html=True)
 
 with st.container(key="tabbar"):
     st.segmented_control("Navigation", list(TABS), key="tab", format_func=lambda k: f"{TABS[k]} {t(k)}",
