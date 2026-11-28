@@ -20,4 +20,4 @@ Each demo includes `collateral-ownership.pdf` for the Evidence screen plus `asse
 | Niran K. | Two-bedroom single-storey house | 82 sq m interior on 42 sq wah in Nakhon Pathom, built in 2017 |
 | Pim T. | 6-year-old Honda Scoopy i scooter | 2020 registration, 28,600 km, original price THB 48,500 |
 
-All records are fictional. Prices are sample original prices rather than appraisals. The collateral module recognizes the three ownership records and marks all three as pending a lien check. The current website groups both vehicle uploads under the motorbike evidence type. It routes the house title deed to the land evidence type and leaves it in checking. The structured claims preserve the actual asset types car, house and motorbike.
+All records are fictional. Prices are sample original prices rather than appraisals. The collateral module recognizes the three ownership records and marks all three as pending a lien check. The app reads the descriptions in the ownership PDFs to distinguish the car, house and motorbike. Its report shows each estimated value and pending lien check. The structured claims preserve the actual asset types car, house and motorbike.

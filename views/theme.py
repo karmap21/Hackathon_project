@@ -324,6 +324,23 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-rc-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 500;
   color: rgb(255 255 255 / 0.75); }
 .vc-sample.on-navy { background: rgb(255 255 255 / 0.14); color: rgb(255 255 255 / 0.85); }
+.vc-evidence-summary > strong { display: block; margin: 3px 0 14px; font-size: clamp(1.8rem, 9vw, 2.7rem);
+  line-height: 1.15; letter-spacing: -0.035em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.vc-evidence-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.2); padding-top: 11px; gap: 10px; }
+.vc-evidence-metrics dt { font-size: 0.8rem; line-height: 1.25; color: rgb(255 255 255 / 0.8); }
+.vc-evidence-metrics > div { display: flex; flex-direction: column; justify-content: space-between; }
+.vc-evidence-metrics dd { font-size: 1.15rem; font-weight: 650; margin: 2px 0 0; }
+.vc-evidence-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%%, 130px), 1fr)); gap: 12px; }
+.vc-evidence-examples article { min-width: 0; border-top: 1px solid var(--hair); padding-top: 10px; overflow-wrap: anywhere; }
+.vc-evidence-examples .vc-chip { white-space: normal; margin: 0; }
+.vc-evidence-examples strong, .vc-evidence-examples b, .vc-evidence-examples time, .vc-evidence-examples small { display: block; }
+.vc-evidence-examples strong { color: var(--navy); font-size: 1.5rem; line-height: 1.25; margin: 8px 0 2px; }
+.vc-evidence-examples b { font-size: 0.95rem; }
+.vc-evidence-examples time, .vc-evidence-examples small { color: var(--ink-2); font-size: 0.8rem; }
+.vc-evidence-examples p { font-size: 0.9rem; line-height: 1.4; margin: 7px 0; }
+.vc-evidence-source { margin-top: 8px; padding-top: 9px; border-top: 1px solid var(--hair);
+  color: var(--ink-2); font-size: 0.8rem; overflow-wrap: anywhere; }
 .vc-rc-main { display: flex; align-items: center; gap: 18px; margin: 14px 0 16px; }
 .vc-rc-who { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .vc-rc-who b { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }

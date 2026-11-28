@@ -56,30 +56,64 @@ def _business_evidence(text, *, asset=False):
     return any(re.fullmatch(pattern, line.strip(), re.I) for line in text.splitlines())
 
 
-def _asset(proof, text, vendor_id, doc_id):
-    claim = dict(vendor_id=vendor_id, asset_id=doc_id, asset_type=proof.eid,
-                 ownership_claim="owned" if _business_evidence(text, asset=True) else "business_ownership_unconfirmed",
+ASSET_KINDS = [  # (asset_type for collateral.py, words in the "Asset"/"Description" lines)
+    ("condo", r"\bcondo(?:minium)?\b|ห้องชุด"),
+    ("house", r"\bhouse\b|bedroom|storey|townhouse|shophouse|บ้าน"),
+    ("motorbike", r"\bscooter\b|motorbike|motorcycle|\b\d{2,3}\s?cc\b|จักรยานยนต์"),
+    ("pickup", r"\bpick-?up\b"),
+    ("car", r"\bcar\b|hatchback|sedan|\bsuv\b|\d-door|รถยนต์"),
+    ("gold", r"\bgold\b|ทองคำ"),
+    ("land", r"\bland\b|\bplot\b|title deed|โฉนด"),
+]
+
+
+def _asset_kind(proof, text):
+    """What the document says the asset is, falling back to the document type."""
+    described = " ".join(m.group(1) for m in re.finditer(r"^(?:Asset|Description)\s+(.+)$", text, re.M | re.I))
+    for kind, pattern in ASSET_KINDS:
+        if re.search(pattern, described or text, re.I):
+            return kind
+    return proof.eid
+
+
+def _asset(proof, text, vendor_id, doc_id, holder=False):
+    """Collateral claim from an ownership record. A record in the applicant's own name counts as owned:
+    for a sole trader the person and the business are the same."""
+    owned = holder or _business_evidence(text, asset=True)
+    claim = dict(vendor_id=vendor_id, asset_id=doc_id, asset_type=_asset_kind(proof, text),
+                 ownership_claim="owned" if owned else "business_ownership_unconfirmed",
                  evidence_ref=proof.file)
     if re.search(r"\b(?:leased|rented|third.party owned)\b", text, re.I):
         claim["ownership_claim"] = "leased"
     for field, pattern in {
         "land_sqwah": r"([\d,.]+)\s*(?:sq(?:uare)?\.? wah|ตร\.ว\.|ตารางวา)",
         "weight_baht": r"([\d,.]+)\s*(?:baht[- ]weight|บาททอง)",
-        "size_sqm": r"([\d,.]+)\s*(?:sq(?:uare)?\.? m(?:et(?:er|re)s?)?\b|m²)",
-        "age_years": r"([\d,.]+)\s*years? old",
+        "size_sqm": r"(?:floor area|usable area|living area)\s*([\d,.]+)\s*(?:sq(?:uare)?\.? m(?:et(?:er|re)s?)?\b|m²)",
+        "age_years": r"(?:age(?: at [\w ]+?)?\s+([\d,.]+)\s*years?\b|([\d,.]+)\s*years? old)",
+        "purchase_price_thb": r"purchase price\s*(?:THB|฿|baht)?\s*([\d,]+(?:\.\d+)?)",
+        "purchase_year": r"(?:build year|year built|first registration year|purchase year|registration year)\s*(\d{4})",
     }.items():
         match = re.search(pattern, text, re.I)
+        if field == "size_sqm" and not match:  # no labelled floor area: first plain area figure
+            match = re.search(r"([\d,.]+)\s*(?:sq(?:uare)?\.? m(?:et(?:er|re)s?)?\b|m²)", text, re.I)
         if match:
-            number = match[1].replace(",", "")
-            preceding = text[match.start(1) - 1:match.start(1)]
+            group = next(i for i in range(1, (match.lastindex or 1) + 1) if match.group(i))
+            number = match.group(group).replace(",", "")
+            preceding = text[match.start(group) - 1:match.start(group)]
             if re.fullmatch(r"\d+(?:\.\d+)?", number) and not re.match(r"[\w+\-]", preceding):
                 value = float(number)
                 if isfinite(value) and 0 < value <= 10**9:
                     claim[field] = value
+    location = re.search(r"^Location\s+(.+)$", text, re.M | re.I)
+    if location:
+        claim["locality"] = location.group(1).strip()
     encumbrance = "unknown"
-    if re.search(r"\b(?:no (?:active )?lien|unencumbered|free of liens)\b", text, re.I):
+    lien_line = " ".join(re.findall(r"^.*(?:lien|pledge|encumb).*$", text, re.M | re.I))
+    if re.search(r"\bunknown\b|lender check required", lien_line, re.I):
+        encumbrance = "unknown"
+    elif re.search(r"\b(?:no (?:active )?lien|unencumbered|free of liens|none)\b", lien_line, re.I):
         encumbrance = "none"
-    elif re.search(r"\b(?:pledged|lien|encumbered)\b", text, re.I):
+    elif re.search(r"\b(?:pledged|lien|encumbered)\b", lien_line, re.I):
         encumbrance = "pledged"
     proof_row = dict(vendor_id=vendor_id, asset_id=doc_id, evidence_ref=proof.file,
                      evidence_type="ownership_document" if proof.status == "verified" else "pending",
@@ -124,7 +158,8 @@ def assess_profile(profile_id, documents):
             with (folder / "declared-counterparties.csv").open(encoding="utf-8-sig", newline="") as f:
                 declarations.extend(row for row in csv.DictReader(f) if row["vendor_id"] == vendor)
             doc_rows.append(_doc(filename, "employment", True, "verified",
-                                 "Matched the profile's employment letter. Wages are excluded from the business score."))
+                                 "Matched the profile's employment letter. Verified wages count towards the score, "
+                                 "judged on their own monthly cycle."))
             continue
         holder = any(check.ok and check.label == "Name matches account holder" for check in proof.checks)
         status = proof.status if holder else "failed"
@@ -173,9 +208,15 @@ def assess_profile(profile_id, documents):
                 doc.update(status="failed", reason=detail)
                 issues.append(f"{filename}: {detail}")
         elif proof.eid in ("land", "gold", "motorbike") and status in ("verified", "checking"):
-            claim, ownership = _asset(proof, text, vendor, signature[:16])
+            claim, ownership = _asset(proof, text, vendor, signature[:16], holder=holder)
             if claim["ownership_claim"] == "business_ownership_unconfirmed":
                 doc.update(status="checking", reason="Ownership by the business has not been established")
+            elif claim["ownership_claim"] == "owned":
+                ownership["evidence_type"] = "ownership_document"
+                doc.update(status="verified",
+                           reason="Ownership record in the applicant's name. The lender checks liens before lending")
+            if claim.get("locality") and "province" not in roster[0]:
+                roster[0]["province"] = claim["locality"]
             claims.append(claim)
             asset_proofs.append(ownership)
 
@@ -199,12 +240,18 @@ def assess_profile(profile_id, documents):
         window_end = window_end or end
         window_start = start
         for row in parsed.transactions:
-            txs.append({**row, "tx_id": f"{vendor}-{start}-{row['tx_id']}"})
+            txs.append({**row, "tx_id": f"{vendor}-{start}-{row['tx_id']}", "source_document": doc["filename"]})
     if window_start:
         coverage.append(dict(vendor_id=vendor, coverage_start=window_start.isoformat(), coverage_end=window_end.isoformat()))
     cov = pd.DataFrame(coverage, columns=["vendor_id", "coverage_start", "coverage_end"])
     income, _, audit, _, flags = classify_mixed_account(txs, declarations, as_of=AS_OF)
+    sources = {row["tx_id"]: row["source_document"] for row in txs}
+    audit["source_document"] = audit["tx_id"].map(sources)
     sales = income.loc[income["source_type"] == "business_sale"].copy()
+    # The score also counts verified wages (Rishabh's classifier only emits wage_income for a verified
+    # employer). features.py judges each income stream on its own cycle. Review, the monthly sales chart
+    # and the set-aside list keep using business sales only.
+    scored_income = income.loc[income["source_type"].isin(["business_sale", "wage_income"])].copy()
 
     checked = verify_bills(list(bills.values()), roster, demo_phone_bill_ids=demo_phones)
     by_id = {b["bill_id"]: b for b in bills.values()}
@@ -233,7 +280,7 @@ def assess_profile(profile_id, documents):
         if source["status"] in ("failed", "checking"):
             copy.update(status=source["status"], reason=source["reason"])
     accepted_bills = [r for r in bill_rows if r["verified"]]
-    _, features = build_features(roster, sales, cov, AS_OF)
+    _, features = build_features(roster, scored_income, cov, AS_OF)
     scoring = _records(score_vendors(None, features, accepted_bills))[0]
     score = scoring["score"]
     review = _records(review_payments(sales, [], [], cov, roster, AS_OF, pattern_flags=_records(flags)))[0]
@@ -246,18 +293,20 @@ def assess_profile(profile_id, documents):
             asset["notes"].append("Provide an ownership document identifying the asset as business-owned")
         if not asset["collateral_status"].startswith("eligible"):
             asset["lendable_value_thb"] = None
-    excluded = audit[(audit["direction"] == "in") & (~audit["tx_id"].isin(sales["tx_id"]))]
+    wages = scored_income.loc[scored_income["source_type"] == "wage_income"]
+    excluded = audit[(audit["direction"] == "in") & (~audit["tx_id"].isin(scored_income["tx_id"]))]
     monthly = defaultdict(float)
     for row in sales.itertuples():
         monthly[row.date[:7]] += row.amount
     feature = _records(features)[0]
     return dict(vendor_id=vendor, as_of=AS_OF.isoformat(), score=score,
                 band=band_for(score)[0] if score is not None else None, reasons=scoring["reasons"],
-                review=review, sales=_records(sales), audit=_records(audit), bills=bill_rows, assets=assets,
+                review=review, sales=_records(sales), wages=_records(wages), audit=_records(audit), bills=bill_rows, assets=assets,
                 documents=doc_rows, monthly_sales={k: round(v, 2) for k, v in sorted(monthly.items())},
                 weights_used=scoring["weights_used"], features=feature,
                 factors={k: scoring[f"{k}_points"] for k in ("regularity", "bills", "history")},
                 scorecard_version=scoring["scorecard_version"],
                 summary=dict(sales_count=len(sales), sales_thb=round(float(sales["amount"].sum()), 2),
+                             verified_wages_thb=round(float(wages["amount"].sum()), 2),
                              excluded_inflows_count=len(excluded), excluded_inflows_thb=round(float(excluded["amount"].sum()), 2),
                              verified_bills_count=len(accepted_bills), covered_days=feature["covered_days"]))

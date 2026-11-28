@@ -32,9 +32,10 @@ def documents(profile):
 class ScoreWindowTests(unittest.TestCase):
     def test_three_source_packs_match_independent_cashflow_calculation(self):
         # Calculated from the transaction and bill CSVs, independently of PDF parsing.
+        # Scores count verified wages, each income stream judged on its own cycle (sales stay sales-only).
         expected = {
-            "demo01": (184, 45030, 673),
-            "demo02": (184, 65030, 606),
+            "demo01": (184, 45030, 729),
+            "demo02": (184, 65030, 640),
             "demo03": (86, 13420, None),
         }
         for profile, metrics in expected.items():

@@ -35,6 +35,11 @@ Cycle-aware regularity. We judge each shop against its own rhythm, not the calen
        period_coverage    = payments received / payments expected (max 1).
        period_variation   = std dev / mean of the payment amounts.
     cycles_observed counts whole periods (weekly/monthly) or payments (payment cycle).
+    4. Several income streams (e.g. daily sales plus a monthly wage) are each measured on their own
+       cycle, then combined, weighted by each stream's share of income. Adding a monthly wage to
+       weekly sales would otherwise make the weekly totals spike and look irregular. A shop with a
+       single stream gets exactly the single-stream result. The seasonal index applies to sales only.
+       Per-stream detail is in the `income_streams` column.
 
 history_sufficient = at least MIN_COVERED_DAYS covered days, positive income, and at least
 MIN_CYCLES cycles observed. Insufficient rows are not scored.
@@ -194,6 +199,48 @@ def _regularity(cov: pd.DataFrame, stall_type) -> dict:
     return out
 
 
+STREAM_KEYS = ("cycle", "typical_gap_days", "cycles_observed", "periods_with_income", "period_coverage",
+               "period_variation", "periods_start", "periods_end", "payments_expected")
+
+
+def _weighted(values_and_weights) -> float:
+    """Weighted mean over the measurable values only, weights renormalised. NaN if none."""
+    pairs = [(v, w) for v, w in values_and_weights if v is not None and not pd.isna(v) and w > 0]
+    if not pairs:
+        return np.nan
+    return float(sum(v * w for v, w in pairs) / sum(w for _, w in pairs))
+
+
+def _income_regularity(cov: pd.DataFrame, vendor_sales: pd.DataFrame, stall_type) -> dict:
+    """Regularity per income stream, combined by income share. One stream = plain _regularity()."""
+    streams = sorted(vendor_sales["source_type"].unique()) if len(vendor_sales) else []
+    if len(streams) <= 1:
+        out = _regularity(cov, stall_type if streams in ([], ["business_sale"]) else None)
+        out["income_streams"] = [dict(stream=s, share=1.0, **{k: out.get(k) for k in STREAM_KEYS})
+                                 for s in streams]
+        return out
+
+    totals = vendor_sales.groupby("source_type")["amount"].sum()
+    by_day = vendor_sales.groupby(["source_type", "date"])["amount"].sum()
+    parts = []
+    for s in streams:
+        daily_s = by_day.loc[s]
+        cov_s = cov[["date"]].assign(gross_receipts_thb=cov["date"].map(daily_s).fillna(0.0).to_numpy())
+        r = _regularity(cov_s, stall_type if s == "business_sale" else None)
+        parts.append(dict(stream=s, share=float(totals[s] / totals.sum()), **{k: r.get(k) for k in STREAM_KEYS}))
+    parts.sort(key=lambda p: -p["share"])
+    lead = parts[0]
+    return dict(
+        cycle="mixed", typical_gap_days=np.nan,
+        cycles_observed=max(p["cycles_observed"] for p in parts),
+        periods_with_income=lead["periods_with_income"],
+        period_coverage=_weighted((p["period_coverage"], p["share"]) for p in parts),
+        period_variation=_weighted((p["period_variation"], p["share"]) for p in parts),
+        periods_start=min(p["periods_start"] for p in parts if not pd.isna(p["periods_start"])),
+        periods_end=max(p["periods_end"] for p in parts if not pd.isna(p["periods_end"])),
+        income_streams=parts)
+
+
 def _contract_measures(cov: pd.DataFrame, group: pd.DataFrame, amounts: np.ndarray) -> dict:
     y = cov["gross_receipts_thb"].to_numpy(dtype=float)
     n = len(y)
@@ -230,7 +277,8 @@ def build_features(roster, accepted_sales, coverage, as_of, months: int = WINDOW
     if not sales.empty:
         sales["date"] = pd.to_datetime(sales["date"].astype(str).str[:10])
         sales = sales.merge(work.loc[work["covered"], ["vendor_id", "date"]], on=["vendor_id", "date"])
-    amounts_by_vendor = {} if sales.empty else {v: g["amount"].to_numpy(dtype=float) for v, g in sales.groupby("vendor_id")}
+    sales_by_vendor = {} if sales.empty else dict(tuple(sales.groupby("vendor_id")))
+    no_sales = pd.DataFrame(columns=["vendor_id", "date", "amount", "source_type"])
     stall_types = dict(zip(roster["vendor_id"], roster.get("stall_type", pd.Series([None] * len(roster)))))
 
     rows = []
@@ -239,8 +287,9 @@ def build_features(roster, accepted_sales, coverage, as_of, months: int = WINDOW
         row = dict(vendor_id=vendor_id, covered_days=len(cov),
                    covered_start=cov["date"].min() if len(cov) else pd.NaT,
                    covered_end=cov["date"].max() if len(cov) else pd.NaT)
-        row.update(_regularity(cov, stall_types.get(vendor_id)))
-        row.update(_contract_measures(cov, group, amounts_by_vendor.get(vendor_id, np.array([]))))
+        vendor_sales = sales_by_vendor.get(vendor_id, no_sales)
+        row.update(_income_regularity(cov, vendor_sales, stall_types.get(vendor_id)))
+        row.update(_contract_measures(cov, group, vendor_sales["amount"].to_numpy(dtype=float)))
         row["history_sufficient"] = bool(
             row["covered_days"] >= MIN_COVERED_DAYS
             and row["observed_gross_receipts_thb"] > 0
