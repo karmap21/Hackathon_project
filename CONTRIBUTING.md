@@ -1,82 +1,35 @@
-# How to add your work to VendorCredit
+# How we merge during the hackathon
 
-**You can merge your own module.** Push your changes to your feature branch, open a pull request (PR) with **base = `integration`**, check the changes, then merge it on GitHub. Karma merges `integration` into `main` when the combined demo works.
+**Everyone pushes their own branch. Karma merges small, tested pull requests into `main` throughout the day.** Everyone uses the UI and backend on `main` as the shared version.
 
-**Example:** Adi finishes the merchant screen on `adi/ui`. Adi pushes that branch, opens **`adi/ui` → `integration`**, tests the screen, and clicks **Merge pull request**. The rest of the team can then pull `integration` to try the screen. A push by itself only updates Adi's branch.
+## Each teammate
 
-## Find your branch
+1. Start a new task from the latest `main`. In GitHub Desktop, switch to **main**, click **Fetch origin** and **Pull origin** if offered, then choose **Current branch → New branch**. Use a name like `yash/score-reasons`. If your current branch already has unfinished work, keep it and open the PR from there.
+2. Commit and push whenever you want to save progress. When one change is usable, open a [pull request](https://github.com/karmap21/Hackathon_project/compare) with **base = main** and **compare = your branch**. Include what works, how you tested it, and anything another module needs. Use a draft PR for unfinished work. Further pushes update the same open PR.
+3. Mark the PR ready and send Karma the link. If someone depends on the change, tell them when it lands. For the next task, make a fresh branch from updated `main`.
 
-| Person | Feature branch | What belongs there |
-|---|---|---|
-| Adi | `adi/ui` | Merchant and lender screens, interaction and layout |
-| Rishabh | `rishabh/intake-review-policy` | Receipt classification, fraud review, bills, collateral and loan policy |
-| Yash | `yash/scoring` | Business cash-flow features, score and explanations |
-| Diya | `diya/fixtures-tests` | Seeded stores, synthetic evidence and regression tests |
-| Karma | `karma/pipeline` | Backend integration, exports, shared dependencies and end-to-end checks |
+## Karma
 
-If you've already pushed your work on a different branch, use that branch for your PR. Keep any unfinished files and commits where they are until you've checked what GitHub shows.
+- Check the [PR queue](https://github.com/karmap21/Hackathon_project/pulls) about every 20–30 minutes. Pick up a PR sooner if it unblocks another teammate. This is a suggested rhythm.
+- Merge ready PRs one at a time. Read **Files changed**, check the author's test result and any checks GitHub requires. For a new interface, confirm the teammate consuming it can use the example output. Click **Merge pull request → Confirm merge**.
+- Refresh your local `main` and smoke-test what just landed. For data and scoring, run `python -m unittest discover -s tests -v` in the project environment and check any skips. For UI or pipeline changes, also open `python -m streamlit run app.py` and try the affected merchant flow.
+- Aim to freeze features at **16:45** for the **17:30** submission. Rehearse on one tested commit, record its SHA and take only fixes needed for the demo after that.
 
-## Before the first push
+## Who owns what
 
-1. Sign in to GitHub with the account Karma invited. Accept the invitation and open the [team repository](https://github.com/karmap21/Hackathon_project). Everyone who will push and merge needs write access. Karma can check this under **Settings → Collaborators**.
-2. Check the repository's branch picker for `integration`. **If it's missing, Karma does this once:** select `main`, open the branch picker, type `integration`, then choose **Create branch: integration from main**.
-3. Work in a clone of the shared repository. If your code is in a downloaded ZIP or a plain folder, keep that folder, clone into a **new** folder, switch to your feature branch there and copy your changed project files across. Preserve the clone's own `.git` directory.
-
-## Option A · GitHub Desktop
-
-1. **Get the repository.** Select **File → Clone repository → URL**, paste `https://github.com/karmap21/Hackathon_project.git`, choose a local folder and click **Clone**. If already cloned, select it under **Current repository**.
-2. **Choose your branch.** Click **Fetch origin**. If your branch already exists, choose it under **Current branch**. For a new branch, switch to `integration`, click **Pull origin** if offered, then **Current branch → New branch**. Enter your branch name from the table and use `integration` as its starting point.
-3. **Save and commit.** Open that clone in your editor. Save and test your work. Back in Desktop, inspect **Changes**, tick only the files you intend to share, write a short summary such as “Show repayment budget on merchant screen”, then click **Commit to [your branch]**.
-4. **Publish.** Click **Publish branch** on your first push or **Push origin** thereafter. Follow the PR steps below. [GitHub Desktop guide to reviewing and committing changes](https://docs.github.com/en/desktop/making-changes-in-a-branch/committing-and-reviewing-changes-to-your-project-in-github-desktop)
-
-## Option B · Terminal or VS Code
-
-These commands use **Adi** as the example. Substitute your own branch and actual changed file paths. If the repo is already cloned, open a terminal inside that clone and skip the first two commands.
-
-```sh
-git clone https://github.com/karmap21/Hackathon_project.git
-cd Hackathon_project
-git remote -v
-git fetch origin
-```
-
-For a **new feature branch**, start from the latest shared integration commit:
-
-```sh
-git switch -c adi/ui origin/integration
-```
-
-For an **existing feature branch**, use `git switch adi/ui`. If it exists only on GitHub, use `git switch --track origin/adi/ui`. Check `git status` for uncommitted changes before switching branches.
-
-After editing and testing, run:
-
-```sh
-git status
-git add -- app.py
-git diff --cached
-git commit -m "Show repayment budget on merchant screen"
-git push -u origin adi/ui
-```
-
-Add other intended paths explicitly. The first push sets the upstream, so later pushes on that branch can use `git push`. Keep credentials, real statements and local environment files out of commits.
-
-## Open and merge your own pull request
-
-1. Open **[Pull requests](https://github.com/karmap21/Hackathon_project/pulls) → New pull request**. Set **base** to `integration` (destination) and **compare** to your feature branch (source). For Adi this must read **base: integration ← compare: adi/ui**.
-2. Inspect **Files changed**. Check that the PR contains your intended changes. Create the PR with a title describing the result. In the description, include what changed, the command or scenario you tested, and the observed result. For a schema change, identify which teammate consumes it and agree the change with them.
-3. When your test passes, conflicts are resolved and any checks or reviews GitHub requires have passed, click **Merge pull request → Confirm merge**, or the equivalent merge method enabled for the repo. Any further commits pushed to the same branch update that open PR. [GitHub guide to opening a PR](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request) · [GitHub guide to merging](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/merging-a-pull-request)
-4. **Verify it landed.** The PR should say **Merged**. Switch the repository branch picker to `integration` and open your file. Share the PR link with the teammate who needs it.
-5. For your next piece of work, fetch and branch from the updated `integration`, for example `git fetch origin` followed by `git switch -c adi/lender-screen origin/integration`. This also works if GitHub squash-merged your previous PR.
-
-## When something goes wrong
-
-| What you see | What to do |
+| Person | Changes to send |
 |---|---|
-| “Repository not found” or permission denied | Check the signed-in account in your browser **and** GitHub Desktop. For terminal Git, confirm `git remote -v` points to the team repository and authenticate with the invited account. Ask Karma to confirm write access if it persists. |
-| “Nothing to compare” or an empty PR | Check the base and compare selectors. In your clone run `git status` and `git branch -vv`. Save, commit and push the intended files, then refresh the PR. |
-| You started work on local `main` | Before pushing, run `git switch -c yourname/feature` in that clone using a fresh branch name. Your current local commits and edits come with you. Commit outstanding edits there and push that branch. Inspect the PR against `integration`. |
-| “Push rejected” or “non-fast-forward” | On your feature branch, commit or safely set aside unfinished work. Run `git fetch origin`, then merge the remote copy of **your feature branch**, e.g. `git merge origin/adi/ui`. Resolve conflicts, test and push normally. Preserve teammates' commits. |
-| GitHub reports merge conflicts with `integration` | On your feature branch, start with a clean `git status`. Run `git fetch origin` then `git merge origin/integration`. Open the listed files, reconcile both changes with the other author, remove conflict markers, stage the resolved paths, finish with `git commit` if prompted, test and push. Your existing PR updates. Use `git merge --abort` to cancel an in-progress merge and regroup. |
-| Merge button is disabled | Read GitHub's message on the PR. Complete the specific check, request the required review, or ask Karma for write access. Recheck that the base is `integration`. |
+| Adi | Shared merchant UI, Home, Evidence and Profile |
+| Rishabh | Business-only intake, classification, fraud review, bills, liabilities and collateral evidence |
+| Yash | Score and explanations using eligible business data from Rishabh |
+| Diya | Seeded merchants, evidence and regression tests |
+| Karma | Backend wiring, exports, dependencies, merges and the demo build |
 
-**Release handoff.** Once the modules are together, Karma runs the merchant-offer and lender-review cases on the pitching laptop, opens **`integration` → `main`**, merges the tested revision and records the submission commit.
+**Example.** Rishabh opens a PR that produces accepted shop sales. Once it lands, Yash can test the scorer on those rows. Adi can keep polishing the same UI in parallel. Karma wires the score into the merchant report, and Diya checks that adding a personal transfer leaves the business score unchanged.
+
+## If your branch gets stuck
+
+- **An existing PR targets `integration`.** Edit its base to `main` and reread **Files changed**. If it includes another feature you depend on, tell Karma which PR should land first.
+- **GitHub reports a conflict.** On your feature branch, commit your current edits, fetch origin, then merge `origin/main` into your branch. Resolve the named files with their owner, test, and push. The existing PR updates automatically.
+- **You edited local `main`.** Create a feature branch from your current work before pushing. The branch keeps your edits. Commit, push and open a PR.
+- **Your files came from a ZIP.** Clone the repository into a fresh folder, create your branch there and copy over only your changed files. GitHub Desktop can then commit and push them.

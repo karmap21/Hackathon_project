@@ -4,7 +4,7 @@
 
 ## Product boundary
 
-**One business-credit app with a merchant workspace and a lender workspace.** Both assess the same shop. The demo simulates PromptPay QR merchant receipts. Rishabh pulls synthetic merchant settlements and mixed-account inflows, distinguishes business sales from personal transfers, and passes only accepted business sales to Yash. Fraud review uses evidence of conflicting sale claims. Yash calculates the business score from accepted receipts and coverage. Rishabh records evidence for business-owned collateral separately for lender review. Rishabh also assesses the shop's **business obligations** (bills paid by the shop and its existing business loans) and applies a **seasonal profile for the stall type** to affordability and review.
+**The shared UI is Adi’s merchant app with Home, Evidence and Profile. The live demo finishes on the merchant’s report.** Lender review is a downstream use of the report. Earlier lender-screen designs below are outside the live demo. The temporary UI score is for layout testing only. Karma will connect Yash’s business-only score before presenting model results. The demo simulates PromptPay QR merchant receipts. Rishabh pulls synthetic merchant settlements and mixed-account inflows, distinguishes business sales from personal transfers, and passes only accepted business sales to Yash. Fraud review uses evidence of conflicting sale claims. Yash calculates the business score from accepted receipts and coverage. Rishabh records evidence for business-owned collateral separately for lender review. Rishabh also assesses the shop's **business obligations** (bills paid by the shop and its existing business loans) and applies a **seasonal profile for the stall type** to affordability and review.
 
 Use fictional shop names. Exclude owner identities, customer identities, personal account numbers, salaries, household spending, personal debts, health information and **criminal records** throughout the pipeline. Business receipts, business bills, business liabilities and statement coverage are sufficient for this prototype. Criminal records are excluded deliberately: Thailand's PDPA treats them as sensitive personal data, they describe the owner rather than the shop, and screening on them works against the inclusion goal. A business registration or stall-permit check is the proposed substitute (stretch).
 
@@ -14,7 +14,7 @@ Somchai runs a Bangkok noodle stall. A new cart costs money up front. He can sho
 
 The vendor is the primary user. A loan officer is the second user and a prospective buyer of the assessment service. The business hypothesis is that a licensed lender would pay to spend less time reconstructing a small merchant's cash flow. A pilot would measure time per review, the share of thin-file applicants a reviewer can assess, and whether vendors understand the quoted repayment. Longer-term evidence would include repayment outcomes and the cost of credit actually obtained.
 
-**Lead the demo with Somchai’s first illustrative offer.** Leave the cart price, offered amount and monthly payment on screen together. Point to one pattern in his synthetic receipts that helped explain the result. The audience can now answer two questions in his shoes. Can the offer cover the cart, and what would he need to repay each month? Let him take the explanation with him, then show the lender referring a second case for review. Keep the income-shock scenario as a stretch goal.
+**Lead the demo with the merchant’s evidence and finish on their report.** Show which sales qualify, then add a personal transfer to the same store. The classification explains the exclusion and the business score stays the same. Quote an offer only if the integrated backend produces it for the displayed store.
 
 ## What the research changes
 
@@ -175,15 +175,15 @@ For a hypothetical fully drawn offer, `expected_loss_thb = pd_demo * principal_t
 | Person | Build responsibility | First handoff | Pitch responsibility |
 |---|---|---|---|
 | **Karma · Codex** | Project lead, backend pipeline, profile export, integration tests, release and submission | Publish the common contract and a tiny ready-to-render result for Adi | Explain Codex contribution and close with the pilot ask |
-| **Adi · Claude Code** | UI and UX for merchant and lender workspaces | Build screens against the example result, send both empty and populated states for review | Drive the laptop throughout and show the first offer |
+| **Adi · Claude Code** | Shared merchant UI and UX for Home, Evidence and Profile | Build screens against the backend result and share empty and populated states | Drive the laptop and show the merchant report |
 | **Rishabh · Claude Code** | Data intake, business/personal classification, fraud checks, business bill and existing-loan assessment, stall-type seasonality, collateral evidence and downstream loan policy | Send accepted sales and coverage to Yash. Verify which bills belong to the shop and report the on-time record as lender evidence. Subtract existing business repayments from the budget and apply the low-season cap. Send review reasons, obligations, collateral register and indicative terms to Karma | Own the deck, introduce the vendor problem and explain which receipts count |
 | **Yash · Claude Code** | Features, cash-flow score, demo PD and explanations | Calculate scores from Rishabh’s accepted business data. Verify identical scores and reasons on the clean and mixed versions of a store | Explain the score and the portable profile |
 | **Diya · Codex** | Backend generator, synthetic evidence, scenario catalogue and independent regression tests | Publish stable IDs, minimal CSV samples and expected decisions | Explain the lender referral and false-positive control |
 
-1. Karma publishes the baseline contract on the shared repo and opens an `integration` branch. Everyone branches from the same revision: `adi/ui`, `rishabh/intake-review-policy`, `yash/scoring`, `diya/fixtures-tests`, `karma/pipeline`.
-2. Each teammate pushes their feature branch, opens a PR with base `integration` and merges their own PR after testing and satisfying any repository checks. Include an example input, output and the check that passed. Karma owns dependency changes. The producer and consumer agree any schema change before merging. [Team guide for pushing and merging](CONTRIBUTING.md)
-3. Merge fixtures and the accepted-sales schema first. Yash can build against sample accepted rows while Rishabh finishes classification. Integrate the classifier before running the scorer on mixed statements. Rishabh can test policy with stubbed scores. Adi can test the screens with sample output. Karma wires the real modules and runs every seeded case through both screen payloads.
-4. After the combined build passes on the pitching laptop, Karma merges the tested integration revision to the default branch, records its commit, checks deck and repository access, and submits by 17:30. Adi rehearses on that revision.
+1. Start each new task on a short-lived feature branch from the latest `main`. Everyone can push progress to their own branch.
+2. Each teammate opens a small PR into `main`, names the test and result, and sends Karma the link when ready. Karma reviews and merges one at a time throughout the day. [Team guide for pushing and merging](CONTRIBUTING.md)
+3. Merge fixtures and accepted-sales classification as soon as they work. Yash consumes the accepted rows. Adi owns the shared merchant UI. Karma connects Yash’s score to the merchant report, and Diya tests the same shop with and without a personal transfer.
+4. Karma tests the merged revision on the pitching laptop, records its commit, checks deck and repository access, and submits by 17:30. Adi rehearses on that same revision.
 5. Karma and Diya each capture a genuine Codex contribution with intent, change, verification and commit when available. The architecture review already caught missing coverage metadata. During coding, record one verified implementation example. Credit Claude Code work to its authors.
 
 Use [CODEX_LOG.md](CODEX_LOG.md) as the shared evidence log from Rishabh's draft. Select up to three genuine examples for the README and pitch notes. Each contributor should be able to explain the code and reproduce the check.
@@ -235,9 +235,9 @@ The published finalist format is three minutes plus two minutes of questions. Th
 | Elapsed | Speaker | Slide or live action |
 |---|---|---|
 | 0:00–0:30 | Rishabh | Slide 1. Introduce Somchai, the cart and the evidence a loan officer needs |
-| 0:30–1:15 | Adi | Slide 2, then localhost. Open Somchai, point to the cart price, offer and monthly payment. Read one observed reason |
+| 0:30–1:15 | Adi | Slide 2, then localhost. Open the merchant’s Evidence tab and show which receipts qualified |
 | 1:15–1:50 | Yash | Slide 3 and profile preview. Explain what is measured, what is simulated, and what the vendor can take away |
-| 1:50–2:20 | Diya | Slide 4 and the live review case. Compare the clean and mixed S08 examples. A false sale claim triggers review while the cash-flow score stays the same. Keep S09 collateral evidence ready for Q&A |
+| 1:50–2:20 | Diya | Slide 4. Compare clean and mixed versions of the same shop, explain the excluded transfer and finish the live demo on the merchant report |
 | 2:20–3:00 | Karma | Slide 5. Give the verified Codex example, name the first pilot measurements and ask for a lender partner |
 
 Before freeze, Rishabh reconciles the slide figures to the running model. Adi captures the two real screens. Karma checks the portable deck from the submitted revision. The current deck uses worked examples.
