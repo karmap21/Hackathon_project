@@ -1,0 +1,2 @@
+vendor_id,asset_id,asset_type,asset_name,ownership_claim,evidence_ref,condition,age_years,year_built,purchase_year,purchase_price_thb,mileage_km,bedrooms,size_sqm,land_sqwah,owner_name,locality
+DEMO03,DEMO03-ASSET-01,motorbike,2020 Honda Scoopy i 110,owned,collateral-ownership.pdf,good,6,,2020,48500,28600,,,,Pim T.,Bangkok

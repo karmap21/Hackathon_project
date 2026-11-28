@@ -1,0 +1,2 @@
+vendor_id,asset_id,asset_type,asset_name,ownership_claim,evidence_ref,condition,age_years,year_built,purchase_year,purchase_price_thb,mileage_km,bedrooms,size_sqm,land_sqwah,owner_name,locality
+DEMO02,DEMO02-ASSET-01,house,Two-bedroom single-storey house,owned,collateral-ownership.pdf,good,9,2017,2017,1650000,,2,82,42,Niran K.,Nakhon Pathom

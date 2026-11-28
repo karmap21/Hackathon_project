@@ -1,0 +1,2 @@
+vendor_id,asset_id,evidence_ref,evidence_type,encumbrance_status,issue_date,owner_name,synthetic
+DEMO03,DEMO03-ASSET-01,collateral-ownership.pdf,ownership_document,unknown,2026-11-25,Pim T.,True
