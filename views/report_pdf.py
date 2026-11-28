@@ -32,6 +32,11 @@ def _date_text(value: date) -> str:
     return f"{value.day} {value:%b %Y}"
 
 
+def format_baht(amount: float) -> str:
+    """Keep satang when present and omit trailing .00 for whole baht."""
+    return f"฿{amount:,.2f}".removesuffix(".00")
+
+
 class Statement(FPDF):
     def __init__(self, name: str, kind: str, issued: date):
         super().__init__(format="A4", unit="mm")
@@ -96,7 +101,7 @@ class Statement(FPDF):
             ("Credit score", score_line),
             ("Bills paid on time", f"{s['bills_on_time']} of {s['bills_total']}" if s["bills_total"] else "—"),
             ("Verified bills", str(s["bills_total"] + s["housing_total"])),
-            ("Business sales", f"฿{s['sales_total']:,.0f}" if s["sales_total"] else "—"),
+            ("Business sales", format_baht(s["sales_total"])),
         ]
         cw = w / 4
         for i, (label, value) in enumerate(cells):
@@ -114,9 +119,10 @@ class Statement(FPDF):
         self.set_xy(x0, y0 + h + 3)
         self.set_font(self.family, "", 8.5)
         self.set_text_color(*INK3)
-        period = f"{s['start']:%b %Y} – {s['end']:%b %Y}"
+        period = (f"Evidence months: {s['start']:%b %Y} – {s['end']:%b %Y}. "
+                  if s["bills_total"] or s["housing_total"] or s["sales_months"] else "")
         sales_note = f" over {s['sales_months']} months" if s["sales_months"] else ""
-        self.multi_cell(178, 4.5, f"Evidence months: {period}. Business sales are monthly totals{sales_note}. "
+        self.multi_cell(178, 4.5, f"{period}Business sales are monthly totals{sales_note}. "
                         "The fixed demo scorecard uses eligible activity in the latest six months.")
         self.ln(4)
 
@@ -160,7 +166,7 @@ class Statement(FPDF):
             self.set_text_color(*INK2)
             self.cell(38, 7, "  " + r.payee)
             self.set_text_color(*INK)
-            self.cell(24, 7, (f"฿{r.amount:,.0f}" if r.amount else "—") + "  ", align="R")
+            self.cell(24, 7, (format_baht(r.amount) if r.amount is not None else "—") + "  ", align="R")
             self.set_font(self.family, "B", 8.5)
             self.set_text_color(*STATUS_COLOR.get(r.status, INK2))
             self.cell(22, 7, r.status + "  ", align="R")
@@ -200,7 +206,7 @@ def build_pdf(name: str, kind: str, sections: list[Section], score_line: str, is
             pdf.multi_cell(178, 5, f'{asset["asset_type"]} · {estimate} · {status}', new_x="LMARGIN", new_y="NEXT")
     for sec in sections:
         pdf.section(sec)
-    if not sections:
+    if not sections and not assets:
         pdf.set_font(pdf.family, "", 11)
         pdf.set_text_color(*INK2)
         pdf.multi_cell(0, 6, "No evidence added yet. Add a bill, rent or mortgage payment, or business sales to build a statement.")

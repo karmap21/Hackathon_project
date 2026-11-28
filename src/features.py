@@ -49,6 +49,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .obligations import confirmed
+
 try:  # Rishabh's stall-type seasonal profiles. Falls back to flat until his branch is merged.
     from .seasonality import monthly_index
 except ImportError:  # pragma: no cover - depends on merge order
@@ -252,7 +254,7 @@ def build_features(roster, accepted_sales, coverage, as_of, months: int = WINDOW
     return daily, features
 
 
-def summarise_bills(bills, as_of, months: int = WINDOW_MONTHS) -> pd.DataFrame:
+def summarise_bills(bills, as_of, months: int = WINDOW_MONTHS, *, window_start=None) -> pd.DataFrame:
     """Judge how punctually each shop paid its verified bills. One row per shop with bills.
 
     Input: Adi's views/verify.bill_rows() output (vendor_id, bill_id, period, due_date, paid_date,
@@ -270,14 +272,17 @@ def summarise_bills(bills, as_of, months: int = WINDOW_MONTHS) -> pd.DataFrame:
     frame = _frame(bills) if bills is not None else pd.DataFrame()
     if frame.empty:
         return pd.DataFrame(columns=BILL_COLUMNS)
-    keep = frame["verified"].fillna(False).astype(bool)
+    keep = frame["verified"].map(confirmed)
     if "account_matches_shop" in frame.columns:
-        keep &= frame["account_matches_shop"].fillna(False).astype(bool)
+        keep &= frame["account_matches_shop"].map(confirmed)
     frame = frame[keep].copy()
     start, end = observation_window(as_of, months)
+    if window_start is not None:
+        start = pd.Timestamp(window_start)
     recent_from = end - pd.DateOffset(months=BILL_RECENT_MONTHS)
     frame["due"] = pd.to_datetime(frame["due_date"].astype(str).str[:10])
     frame["paid"] = pd.to_datetime(frame["paid_date"].where(frame["paid_date"].notna()).astype("string").str[:10])
+    frame["paid"] = frame["paid"].where(frame["paid"] <= end)
     frame = frame[(frame["due"] >= start) & (frame["due"] <= end)]
     frame = frame[frame["paid"].notna() | (frame["due"] < end)]  # skip unpaid bills not yet due
     if frame.empty:

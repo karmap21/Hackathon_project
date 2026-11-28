@@ -21,7 +21,7 @@ from .model import score_vendors
 from .obligations import verify_bills
 from .policy import band_for
 from .review import review_payments
-from .statement_reader import read_statement
+from .statement_reader import read_any_statement_text
 
 AS_OF = date(2026, 11, 25)
 PACKS = Path(__file__).resolve().parents[1] / "data" / "live-demo"
@@ -31,25 +31,6 @@ STALL_TYPES = {"demo01": "food", "demo02": "repair", "demo03": "sewing"}
 def _records(frame):
     """Convert pandas nullable scalars and dates to JSON types for both the UI and PDF."""
     return json.loads(frame.to_json(orient="records", date_format="iso"))
-
-
-def _holder_matches(text, names):
-    """Prefer the issuer's named account field. A mention in the ledger is insufficient."""
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    labelled = re.compile(r"^(?:issued to|account holder|account name|registered owner|owner|ชื่อบัญชี)"
-                          r"(?=[\s:\-]|$)\s*[:\-]?\s*(.*)$", re.I)
-    fields = []
-    for i, line in enumerate(lines):
-        field = labelled.fullmatch(line)
-        if field:
-            fields.append(field[1] or (lines[i + 1] if i + 1 < len(lines) else ""))
-        elif re.fullmatch(r"DEMO\d+\s*/\s*PERSONAL-\d+", line, re.I) and i + 1 < len(lines):
-            fields.append(lines[i + 1])
-    expected = {name.casefold() for name in names}
-    if fields:
-        return all(field.strip().casefold() in expected for field in fields)
-    # Simple exported bills may put the holder alone in the document header.
-    return any(line.casefold() in expected for line in lines[:10])
 
 
 def _doc(filename, eid, holder, status, reason, checks=()):
@@ -124,11 +105,12 @@ def assess_profile(profile_id, documents):
         filename = Path(filename).name
         payload_id = hashlib.sha256(data).digest()
         fixture = known.get(payload_id)
-        proof = verify.check_pdf(data, filename, profile_id)
         try:
             text = verify.read_text(data)
         except Exception:
-            text = ""
+            text = None
+        proof = verify.check_text(text, filename, profile_id, as_of=AS_OF)
+        text = text or ""
         signature = hashlib.sha256(" ".join(text.split()).encode()).hexdigest() if text else payload_id.hex()
         if signature in seen_text:
             duplicate_sources[filename] = seen_text[signature]
@@ -144,17 +126,13 @@ def assess_profile(profile_id, documents):
             doc_rows.append(_doc(filename, "employment", True, "verified",
                                  "Matched the profile's employment letter. Wages are excluded from the business score."))
             continue
-        holder = _holder_matches(text, verify.HOLDERS[profile_id])
+        holder = any(check.ok and check.label == "Name matches account holder" for check in proof.checks)
         status = proof.status if holder else "failed"
         failures = [c.detail for c in proof.checks if not c.ok]
         reason = " ".join(failures) if failures else "Document checks passed"
         if proof.eid and not holder:
             reason = "Document holder does not match this account"
         doc = _doc(filename, proof.eid, holder, status, reason, proof.checks)
-        if proof.eid:
-            for check in doc["checks"]:
-                if check["label"] == "Name matches account holder":
-                    check.update(ok=holder, detail=verify.HOLDERS[profile_id][0] if holder else reason)
         doc_rows.append(doc)
         if proof.eid in verify.BILL_TYPES:
             for row in verify.bill_rows([proof], vendor):
@@ -180,7 +158,7 @@ def assess_profile(profile_id, documents):
                     demo_phones.add(bill_id)
         elif proof.eid == "receipts" and status == "verified":
             try:
-                parsed = read_statement(data, vendor)
+                parsed = read_any_statement_text(text, vendor)
                 start, end = date.fromisoformat(parsed.period_start or ""), date.fromisoformat(parsed.period_end or "")
                 valid = (parsed.trustworthy and parsed.transactions and parsed.closing_balance is not None
                          and start <= end <= AS_OF and (end - start).days <= 3660
@@ -204,7 +182,7 @@ def assess_profile(profile_id, documents):
     # The scorecard accepts one contiguous interval. Keep the latest consecutive statements,
     # prefer a complete statement to an overlapping extract, and never count an overlap twice.
     txs, coverage = [], []
-    window_start = window_end = None
+    window_start = window_end = next_opening = None
     for start, end, parsed, doc in sorted(statements, key=lambda s: (-s[1].toordinal(), s[0], s[3]["filename"])):
         if window_start is not None and end != window_start - timedelta(days=1):
             reason = ("Statement overlaps evidence already included" if end >= window_start
@@ -212,6 +190,12 @@ def assess_profile(profile_id, documents):
             doc.update(status="checking", reason=reason)
             issues.append(reason)
             continue
+        if next_opening is not None and abs(parsed.closing_balance - next_opening) > 0.005:
+            reason = "Closing balance differs from the opening balance of the next statement"
+            doc.update(status="checking", reason=reason)
+            issues.append(reason)
+            continue
+        next_opening = parsed.opening_balance
         window_end = window_end or end
         window_start = start
         for row in parsed.transactions:

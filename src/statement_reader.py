@@ -182,16 +182,39 @@ def _long_date(text: str) -> str:
 def read_money_columns_text(text: str, vendor_id: str) -> StatementResult:
     """Layout 2: monthly sections, one amount per line, direction from the running balance."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
-    periods = [(_long_date(a), _long_date(b)) for a, b in COLUMN_PERIOD.findall(text)]
-    result = StatementResult(
-        transactions=[], issuer="Personal account statement (demo layout)",
-        period_start=min(p[0] for p in periods) if periods else None,
-        period_end=max(p[1] for p in periods) if periods else None,
-        opening_balance=None, closing_balance=None,
-    )
-    balance, expect_closing, breaks, unclear = None, None, [], []
-    pending = None  # which labelled number comes next
+    result = StatementResult([], "Personal account statement (demo layout)", None, None, None, None)
+    start = end = opening = closing = balance = None
+    month_in = month_out = 0.0
+    totals = {}
+    pending = None
+    breaks = []
+
+    def reconcile_month():
+        if opening is None or closing is None:
+            result.issues.append("A statement month is missing its opening or closing balance")
+        elif balance is None or abs(balance - closing) > 0.005:
+            result.issues.append("A month's last balance doesn't match its printed closing balance")
+        for label, observed in (("MONEY IN", month_in), ("MONEY OUT", month_out)):
+            if label in totals and abs(totals[label] - observed) > 0.005:
+                result.issues.append(f"A month's {label.lower()} total differs from the transactions")
+
     for line in lines:
+        period = COLUMN_PERIOD.search(line)
+        if period:
+            new_start, new_end = (date.fromisoformat(_long_date(value)) for value in period.groups())
+            if end is not None:
+                reconcile_month()
+                if (new_start - end).days != 1:
+                    result.issues.append("Monthly statement periods overlap or have a gap")
+            if new_end < new_start:
+                result.issues.append("A statement period ends before its start")
+            start, end = new_start, new_end
+            result.period_start = result.period_start or start.isoformat()
+            result.period_end = end.isoformat()
+            opening = closing = balance = pending = None
+            month_in = month_out = 0.0
+            totals = {}
+            continue
         upper = line.upper()
         if upper in ("OPENING BALANCE", "CLOSING BALANCE", "MONEY IN", "MONEY OUT"):
             pending = upper
@@ -199,14 +222,15 @@ def read_money_columns_text(text: str, vendor_id: str) -> StatementResult:
         if pending and re.fullmatch(r"-?[\d,]+\.\d{2}", line):
             value = _money(line)
             if pending == "OPENING BALANCE":
-                if expect_closing is not None and balance is not None and abs(balance - expect_closing) > 0.005:
-                    result.issues.append("A month's last balance doesn't match its printed closing balance")
-                balance = value
+                if result.closing_balance is not None and abs(result.closing_balance - value) > 0.005:
+                    result.issues.append("Opening balance differs from the previous month's closing balance")
+                balance = opening = value
                 if result.opening_balance is None:
                     result.opening_balance = value
             elif pending == "CLOSING BALANCE":
-                expect_closing = value
-                result.closing_balance = value
+                result.closing_balance = closing = value
+            else:
+                totals[pending] = value
             pending = None
             continue
         pending = None
@@ -225,17 +249,28 @@ def read_money_columns_text(text: str, vendor_id: str) -> StatementResult:
         else:
             breaks.append(number)
             direction = "in" if balance is not None and row_balance > balance else "out"
-            unclear.append(number)
+        try:
+            when = date.fromisoformat(match["date"])
+        except ValueError:
+            when = None
+        if when is None or start is None or not (start <= when <= end):
+            result.issues.append(f"Row {number} is outside its printed statement period")
+        if direction == "in":
+            month_in += amount
+        else:
+            month_out += amount
         balance = row_balance
         description = match["desc"].strip()
-        party = (f"{description}#{number}" if ANONYMOUS.match(description) else description)
+        party = (f"{description}#{match['date']}:{number}" if ANONYMOUS.match(description) else description)
         result.transactions.append(dict(
             tx_id=f"{vendor_id}-ST-{number:05d}", vendor_id=vendor_id, date=match["date"],
             direction=direction, amount=amount, counterparty_ref=counterparty_ref(vendor_id, party),
             counterparty_kind=_column_kind(description), memo=description,
         ))
-    if expect_closing is not None and balance is not None and abs(balance - expect_closing) > 0.005:
-        result.issues.append("The last balance doesn't match the printed closing balance")
+    if start is None:
+        result.issues.append("No statement period found")
+    else:
+        reconcile_month()
     if breaks:
         shown = ", ".join(str(n) for n in breaks[:5]) + ("…" if len(breaks) > 5 else "")
         result.issues.append(f"Balance doesn't follow from the amounts on row(s) {shown}; "

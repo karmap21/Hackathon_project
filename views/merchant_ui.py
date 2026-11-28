@@ -9,7 +9,7 @@ import streamlit as st
 from src.merchant_profile import assess_profile
 from views import ledger, screens
 from views.i18n import t, thai
-from views.report_pdf import build_pdf
+from views.report_pdf import build_pdf, format_baht
 from views.verify import HOLDERS
 
 PROFILE_IDS = ("demo01", "demo02", "demo03")
@@ -41,7 +41,10 @@ def packaged_documents(key):
 def portfolio(key):
     portfolios = st.session_state.setdefault("portfolios", {})
     if key not in portfolios:
-        portfolios[key] = {"documents": packaged_documents(key), "result": None}
+        samples = packaged_documents(key)
+        portfolios[key] = {"samples": samples, "documents": samples.copy(), "result": None}
+    elif "samples" not in portfolios[key]:
+        portfolios[key]["samples"] = packaged_documents(key)
     return portfolios[key]
 
 
@@ -104,7 +107,7 @@ def home(key, result):
     score_card(result)
     stats = result["summary"]
     a, b = st.columns(2)
-    a.metric(label("Verified business sales","ยอดขายธุรกิจที่ยืนยัน"), screens.thb(stats["sales_thb"]))
+    a.metric(label("Verified business sales","ยอดขายธุรกิจที่ยืนยัน"), format_baht(stats["sales_thb"]))
     b.metric(label("Verified business bills","บิลธุรกิจที่ยืนยัน"), stats["verified_bills_count"])
     st.subheader(t("What’s building your score"))
     for reason in result["reasons"]:
@@ -121,16 +124,36 @@ def home(key, result):
 def add_uploads(key):
     files = st.session_state.get(f"upload-{key}", [])
     state = portfolio(key)
+    # The picker returns its entire current selection, including removals.
+    # Restore the pre-picker evidence when a replacement is deselected.
+    documents = state["before_uploads"].copy()
     for file in files:
         name = Path(file.name.replace("\\", "/")).name
-        state["documents"][name] = file.getvalue()
+        documents[name] = file.getvalue()
+    if documents != state["documents"]:
+        state["documents"] = documents
+        state["result"] = None
+
+
+def remove_saved_upload(key, filename):
+    state = portfolio(key)
+    for documents in (state["documents"], state["before_uploads"]):
+        if filename in state["samples"]:
+            documents[filename] = state["samples"][filename]
+        else:
+            documents.pop(filename, None)
     state["result"] = None
 
 
 def evidence(key, result):
     st.title(t("Evidence"))
-    st.file_uploader(label("Add documents for this account","เพิ่มเอกสารของบัญชีนี้"), type="pdf",
-                     accept_multiple_files=True, key=f"upload-{key}", on_change=add_uploads, args=(key,))
+    state = portfolio(key)
+    upload_key = f"upload-{key}"
+    if upload_key not in st.session_state or "before_uploads" not in state:
+        state["before_uploads"] = state["documents"].copy()
+    files = st.file_uploader(label("Add documents for this account","เพิ่มเอกสารของบัญชีนี้"), type="pdf",
+                     accept_multiple_files=True, key=upload_key, on_change=add_uploads, args=(key,))
+    selected = {Path(file.name.replace("\\", "/")).name for file in files}
     st.caption(label("Account holder","ชื่อเจ้าของบัญชี") + " · " + profile_name(key))
     if not result["documents"]:
         st.info(label("Upload a statement or a bill to begin.", "อัปโหลดรายการเดินบัญชีหรือบิลเพื่อเริ่มต้น"))
@@ -142,7 +165,11 @@ def evidence(key, result):
                 st.write(doc["reason"])
             for check in doc.get("checks", []):
                 st.caption(f'{"✓" if check["ok"] else "✗"} {check["label"]} · {check["detail"]}')
-            source = portfolio(key)["documents"].get(doc["filename"])
+            filename = doc["filename"]
+            source = state["documents"].get(filename)
+            if filename not in selected and source != state["samples"].get(filename):
+                st.button(label("Remove uploaded version", "นำเอกสารที่อัปโหลดออก"),
+                          key=f"remove-{key}-{filename}", on_click=remove_saved_upload, args=(key, filename))
             if source is not None:
                 st.download_button(label("View source PDF","ดาวน์โหลดเอกสารต้นฉบับ"), source,
                                    file_name=Path(doc["filename"]).name, mime="application/pdf",
@@ -188,7 +215,7 @@ def report(key, result):
                f'<span>{t("VendorCredit score report")}</span><span class="vc-sample on-navy">{t("Sample")}</span>'
                f'</div><div class="vc-st-period">{screens.esc(profile_name(key))}</div>'
                f'<dl class="vc-st-grid"><div><dt>{t("Credit score")}</dt><dd>{score_line}</dd></div>'
-               f'<div><dt>{t("Business sales")}</dt><dd>{screens.thb(stats["sales_thb"])}</dd></div>'
+               f'<div><dt>{t("Business sales")}</dt><dd>{format_baht(stats["sales_thb"])}</dd></div>'
                f'<div><dt>{label("Verified bills", "บิลที่ยืนยัน")}</dt><dd>{stats["verified_bills_count"]}</dd></div>'
                f'<div><dt>{label("Days in scoring window", "วันที่มีข้อมูลในช่วงคำนวณคะแนน")}</dt><dd>{stats["covered_days"]}</dd></div>'
                f'</dl><div class="vc-flag" aria-hidden="true"></div></section>')
