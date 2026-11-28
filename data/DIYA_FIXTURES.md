@@ -51,3 +51,7 @@ With seed 42 and as of 31 October 2026, a local assembly of the classifier on ma
 ### Utility and collateral checks
 
 Two more tests passed against Rishabh’s branch. Six synthetic electricity bills name MEA and match Dao’s shop. The MWA water bill was rejected because its account belongs to the landlord. In S09, the freezer is the only asset with supported shop ownership and still needs a lien check. The oven is leased and the mixer lacks ownership evidence. The fixture now includes synthetic purchase prices and ages to support valuation.
+
+### Mixed-account fixture
+
+`load_mixed_account_fixture()` returns the roster, coverage, account transactions and declarations for fictional S11, a snack stall using personal QR only. It has no merchant-settlement rows. Pass `account_transactions` and `declared_counterparties` to `classify_mixed_account`. The default covers customer sales, supplier costs, family transfers, own-account transfers and loan proceeds. `include_employer_controls=True` adds separate classifier-test examples for a verified employer and a declared employer with returned funds. Keep these controls outside business scoring. All three fixture checks passed against Rishabh’s mixed-account classifier. The combined local run completed with 21 passes and four pending shared-pipeline checks.
