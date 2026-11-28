@@ -171,3 +171,62 @@ def river_inputs(fixtures: Fixtures, variant: str = "mixed") -> tuple[list[dict]
     refs = {row["evidence_ref"] for row in rows}
     evidence = [row.copy() for row in fixtures.sale_evidence if row["evidence_ref"] in refs]
     return rows, evidence
+
+
+@dataclass
+class MixedAccountFixture:
+    roster: list[dict]
+    coverage: list[dict]
+    account_transactions: list[dict]
+    declared_counterparties: list[dict]
+
+
+def load_mixed_account_fixture(*, include_employer_controls: bool = False) -> MixedAccountFixture:
+    """Return an opt-in personal QR example with no overlapping merchant settlements.
+
+    Employer controls exercise the classifier in isolation. The business-credit
+    scenario excludes them by default.
+    """
+    vendor_id = "S11"
+    roster = [dict(vendor_id=vendor_id, store_name="Canal snack stall",
+                   stall_type="Snacks", district="Khlong San")]
+    coverage = [dict(vendor_id=vendor_id, coverage_start=WINDOW_START.isoformat(),
+                     coverage_end=WINDOW_END.isoformat())]
+    transactions = []
+    declarations = []
+
+    def transaction(day, direction, amount, ref, kind="personal", memo=""):
+        transactions.append(dict(
+            tx_id=f"MX-{len(transactions) + 1:05d}", vendor_id=vendor_id,
+            date=day.isoformat(), direction=direction, amount=amount,
+            counterparty_ref=ref, counterparty_kind=kind, memo=memo,
+        ))
+
+    def declare(ref, role, status="declared"):
+        declarations.append(dict(vendor_id=vendor_id, counterparty_ref=ref,
+                                 declared_role=role, verification_status=status))
+
+    declare("CP-FAMILY", "family")
+    declare("CP-SUPPLIER", "supplier")
+    for offset in range((WINDOW_END - WINDOW_START).days + 1):
+        day = WINDOW_START + timedelta(days=offset)
+        if day.weekday() == 6:
+            continue
+        for index, amount in enumerate((45, 75, 90)):
+            transaction(day, "in", amount, f"CP-CUST-{offset:03d}-{index}")
+        if day.weekday() == 0:
+            transaction(day, "out", 150, "CP-SUPPLIER", "merchant", "ingredients")
+
+    transaction(WINDOW_END, "in", 800, "CP-FAMILY", memo="gift")
+    transaction(WINDOW_END, "in", 1200, "CP-OWN", "own_account")
+    transaction(WINDOW_END, "in", 2000, "CP-LENDER", "lender")
+    if include_employer_controls:
+        declare("CP-EMPLOYER", "employer", "verified")
+        declare("CP-ROUNDTRIP", "employer")
+        for weeks in (5, 4, 3):
+            day = WINDOW_END - timedelta(weeks=weeks)
+            transaction(day, "in", 500, "CP-EMPLOYER", "merchant", "wage")
+            transaction(day, "in", 400, "CP-ROUNDTRIP", memo="wage")
+            transaction(day + timedelta(days=1), "out", 400, "CP-ROUNDTRIP")
+
+    return MixedAccountFixture(roster, coverage, transactions, declarations)
