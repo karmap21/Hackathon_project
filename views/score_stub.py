@@ -24,7 +24,7 @@ CATALOGUE: dict[str, tuple] = {
              48, "verified", ":material/home:", "24 months of rent, only 1 late"),
     "mortgage": ("Housing", "Mortgage payments", "ค่าผ่อนบ้าน", "Condo loan · 36 months on time",
                  60, "verified", ":material/real_estate_agent:", "36 months of on-time mortgage payments"),
-    "receipts": ("Income", "PromptPay QR sales", "ยอดขายผ่าน QR", "6 months · about ฿26,100 a month",
+    "receipts": ("Income", "PromptPay QR sales", "ยอดขายผ่าน QR", "6 months · 182 business sales qualified · about ฿26,100 a month",
                  52, "verified", ":material/qr_code_2:", "6 months of steady business sales"),
     "motorbike": ("Collateral", "Motorbike registration book", "เล่มทะเบียนรถ", "125cc scooter · in your name, no loan on it",
                   20, "verified", ":material/two_wheeler:", "A motorbike you own outright"),
@@ -32,16 +32,20 @@ CATALOGUE: dict[str, tuple] = {
              15, "verified", ":material/savings:", "Gold savings you can show"),
     "land": ("Collateral", "Land title deed", "โฉนดที่ดิน", "Chanote · ownership being checked",
              0, "checking", ":material/landscape:", ""),
+    "transfer": ("Income", "Transfer from a relative", "เงินโอนจากญาติ", "PromptPay transfer · ฿5,000 from family",
+                 0, "rejected", ":material/swap_horiz:", ""),
     "water_other": ("Bills", "Water bill (landlord’s name)", "ค่าน้ำ (ชื่อเจ้าของบ้าน)",
                     "Name on the bill does not match yours",
                     0, "rejected", ":material/water_drop:", ""),
 }
 GROUPS = ["Bills", "Housing", "Income", "Collateral"]
-UPLOADABLE = ["elec", "water", "phone", "rent", "mortgage", "receipts", "motorbike", "gold", "land"]
+UPLOADABLE = ["elec", "water", "phone", "rent", "mortgage", "receipts", "transfer", "motorbike", "gold", "land"]
 
-STATUS_NOTE = {
-    "checking": "We’re checking ownership. It will count once confirmed.",
-    "rejected": "Not counted. Ask your landlord for a signed letter, or add your rent receipts instead.",
+# Shown for evidence that does not (yet) count, keyed by evidence id
+NOTES = {
+    "land": "We’re checking ownership. It will count once confirmed.",
+    "water_other": "Not counted. Ask your landlord for a signed letter, or add your rent receipts instead.",
+    "transfer": "A personal transfer, not a business sale, so it’s left out and your score stays the same.",
 }
 
 PERSONAS = {
