@@ -108,8 +108,7 @@ def home(key, result):
     display = profile_name(key)
     screens.md(f'<div class="vc-top"><div><h1 class="vc-hello">{t("Good morning")}, {screens.esc(display)}</h1>'
                f'<div class="vc-sub">{screens.esc(t(screens.PERSONAS[key]["kind"]))} · <span class="vc-sample">{t("Sample data")}</span></div>'
-               '</div><img class="soi-home-logo" src="app/static/branding/soi-score-home.png" '
-               'width="112" height="42" alt="Soi Score"></div>')
+               '</div><span class="soi-home-logo" role="img" aria-label="Soi Score"></span></div>')
     score_card(result)
     stats = result["summary"]
     st.button(t("Add evidence"), key="cta-add", on_click=screens.go, args=("Evidence",),

@@ -141,12 +141,13 @@ html, body, .stApp { font-family: var(--font); color: var(--ink); background: va
 [data-testid="stMarkdownContainer"]:has([class*="vc-"]) { margin-bottom: 0 !important; }
 
 /* Header */
-.soi-home-logo { display: block; flex: none; width: clamp(88px, 26vw, 112px); height: auto;
-  border-radius: 10px; }
+/* Frame the right-hand ring from the 384 × 144 banner. */
+.soi-home-logo { display: block; flex: none; width: 48px; height: 48px; border-radius: 50%%;
+  background: url("app/static/branding/soi-score-home.png") -218px -34px / 288px 108px no-repeat; }
 .soi-credits { text-align: center; border-top: 1px solid var(--hair); padding: 18px 0 4px;
   color: var(--ink-2); font-size: 0.88rem; }
-.soi-credits strong { display: block; color: var(--navy); font-size: 1.05rem; }
-.soi-credits span { display: block; margin-top: 3px; }
+.soi-credits img { display: block; width: min(256px, 100%%); height: auto; margin: 0 auto; border-radius: 10px; }
+.soi-credits span { display: block; margin-top: 8px; }
 .vc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 0; }
 .vc-top h1.vc-hello, h1.vc-title { font-family: var(--font) !important; }
 .vc-top h1.vc-hello { font-size: 1.45rem !important; font-weight: 650; letter-spacing: -0.02em !important; line-height: 1.2 !important; margin: 0; padding: 0 !important; }
