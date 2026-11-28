@@ -4,13 +4,24 @@ Owner: Rishabh. Reads the PDF's text layer (no OCR, no AI, nothing leaves the
 laptop) and returns rows in the account-transactions shape that
 `mixed_accounts.classify_mixed_account` takes.
 
-Supported layout: one transaction per line,
+Supported layouts (picked automatically):
+
+1. Pipe layout, as in `data/samples/SAMPLE_statement_S11.pdf`:
 
     01/05/2569 08:00 | PromptPay In | From: MS NARI L*** x0888-384 | +45.00 | Bal 20,045.00 | Note: ...
 
-which is the layout of `data/samples/SAMPLE_statement_S11.pdf`. Each Thai bank
-prints statements differently, so a pilot would add one layout per bank (or
-use the Bank of Thailand's consent-based data sharing instead of PDFs).
+2. Money-in/money-out columns, as in Diya's `data/live-demo/demo0N/personal-account-statement.pdf`:
+   one section per month with OPENING BALANCE and CLOSING BALANCE, then
+
+    2026-03-04 PromptPay transfer 750.00 5,600.00
+
+   One amount per line, so money in or out is worked out from the running
+   balance. The payer isn't named, so each anonymous transfer ("PromptPay
+   transfer") is treated as its own payer, and named descriptions ("Family
+   gift", "Salary", "Stock and supplies") are grouped as one counterparty.
+
+Each Thai bank prints statements differently, so a pilot would add one layout
+per bank (or use the Bank of Thailand's consent-based data sharing instead).
 
 Privacy: counterparty names and account numbers are already masked by the
 bank. They are hashed per shop into `counterparty_ref` and then dropped. The
@@ -144,6 +155,105 @@ def read_statement_text(text: str, vendor_id: str) -> StatementResult:
     return result
 
 
+COLUMN_ROW = re.compile(r"^(?P<date>\d{4}-\d{2}-\d{2})\s+(?P<desc>.+?)\s+(?P<amount>[\d,]+\.\d{2})\s+"
+                        r"(?P<balance>-?[\d,]+\.\d{2})$")
+COLUMN_PERIOD = re.compile(r"(\d{1,2} [A-Za-z]{3} \d{4}) to (\d{1,2} [A-Za-z]{3} \d{4})")
+ANONYMOUS = re.compile(r"^(promptpay|qr|transfer|รับโอน|โอนเงิน)( transfer| payment| received| in)?$", re.I)
+DESC_KIND = [
+    (r"own account|บัญชีตนเอง", "own_account"),
+    (r"loan|สินเชื่อ", "lender"),
+    (r"bill payment|ชำระค่า", "biller"),
+    (r"stock|suppl|shopping|grocery|shop|market|makro|ร้าน", "merchant"),
+]
+
+
+def _column_kind(description: str) -> str:
+    for pattern, kind in DESC_KIND:
+        if re.search(pattern, description, re.I):
+            return kind
+    return "personal"
+
+
+def _long_date(text: str) -> str:
+    from datetime import datetime
+    return datetime.strptime(text, "%d %b %Y").date().isoformat()
+
+
+def read_money_columns_text(text: str, vendor_id: str) -> StatementResult:
+    """Layout 2: monthly sections, one amount per line, direction from the running balance."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    periods = [(_long_date(a), _long_date(b)) for a, b in COLUMN_PERIOD.findall(text)]
+    result = StatementResult(
+        transactions=[], issuer="Personal account statement (demo layout)",
+        period_start=min(p[0] for p in periods) if periods else None,
+        period_end=max(p[1] for p in periods) if periods else None,
+        opening_balance=None, closing_balance=None,
+    )
+    balance, expect_closing, breaks, unclear = None, None, [], []
+    pending = None  # which labelled number comes next
+    for line in lines:
+        upper = line.upper()
+        if upper in ("OPENING BALANCE", "CLOSING BALANCE", "MONEY IN", "MONEY OUT"):
+            pending = upper
+            continue
+        if pending and re.fullmatch(r"-?[\d,]+\.\d{2}", line):
+            value = _money(line)
+            if pending == "OPENING BALANCE":
+                if expect_closing is not None and balance is not None and abs(balance - expect_closing) > 0.005:
+                    result.issues.append("A month's last balance doesn't match its printed closing balance")
+                balance = value
+                if result.opening_balance is None:
+                    result.opening_balance = value
+            elif pending == "CLOSING BALANCE":
+                expect_closing = value
+                result.closing_balance = value
+            pending = None
+            continue
+        pending = None
+        if not re.match(r"^\d{4}-\d{2}-\d{2}\b", line):
+            continue
+        match = COLUMN_ROW.match(line)
+        if not match:
+            result.unread_lines += 1
+            continue
+        amount, row_balance = _money(match["amount"]), _money(match["balance"])
+        number = len(result.transactions) + 1
+        if balance is not None and abs(balance + amount - row_balance) < 0.005:
+            direction = "in"
+        elif balance is not None and abs(balance - amount - row_balance) < 0.005:
+            direction = "out"
+        else:
+            breaks.append(number)
+            direction = "in" if balance is not None and row_balance > balance else "out"
+            unclear.append(number)
+        balance = row_balance
+        description = match["desc"].strip()
+        party = (f"{description}#{number}" if ANONYMOUS.match(description) else description)
+        result.transactions.append(dict(
+            tx_id=f"{vendor_id}-ST-{number:05d}", vendor_id=vendor_id, date=match["date"],
+            direction=direction, amount=amount, counterparty_ref=counterparty_ref(vendor_id, party),
+            counterparty_kind=_column_kind(description), memo=description,
+        ))
+    if expect_closing is not None and balance is not None and abs(balance - expect_closing) > 0.005:
+        result.issues.append("The last balance doesn't match the printed closing balance")
+    if breaks:
+        shown = ", ".join(str(n) for n in breaks[:5]) + ("…" if len(breaks) > 5 else "")
+        result.issues.append(f"Balance doesn't follow from the amounts on row(s) {shown}; "
+                             "the statement may have been edited")
+    if result.opening_balance is None:
+        result.issues.append("No opening balance found, so balances can't be checked")
+    if result.unread_lines:
+        result.issues.append(f"{result.unread_lines} transaction line(s) couldn't be read and were left out")
+    return result
+
+
+def read_any_statement_text(text: str, vendor_id: str) -> StatementResult:
+    """Pick the layout from the text, then read it."""
+    if re.search(r"^\d{4}-\d{2}-\d{2}\s", text, re.M) and re.search(r"MONEY IN", text, re.I):
+        return read_money_columns_text(text, vendor_id)
+    return read_statement_text(text, vendor_id)
+
+
 def read_statement(pdf_bytes: bytes, vendor_id: str) -> StatementResult:
     """Read every page of a statement PDF. Raises ValueError if the file isn't a readable PDF."""
     try:
@@ -153,4 +263,4 @@ def read_statement(pdf_bytes: bytes, vendor_id: str) -> StatementResult:
         raise ValueError("This file couldn't be opened as a PDF") from error
     if len(text.strip()) < 40:
         raise ValueError("No text found. Upload the PDF from your bank app, not a scan or photo")
-    return read_statement_text(text, vendor_id)
+    return read_any_statement_text(text, vendor_id)

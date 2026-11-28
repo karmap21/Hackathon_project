@@ -81,7 +81,12 @@ if not result.trustworthy:                                 # show result.issues,
     ...
 ```
 
-- **Layout:** one line per transaction, as in `data/samples/SAMPLE_statement_S11.pdf` (`date time | type | From/To: masked name account | ±amount | Bal balance | Note`). Thai Buddhist-era years and Thai type words are understood. Each bank prints statements differently, so a pilot adds one layout per bank, or uses the Bank of Thailand's consent-based data sharing instead.
+- **Layouts, picked automatically:**
+  1. The pipe layout of `data/samples/SAMPLE_statement_S11.pdf` (`date time | type | From/To: masked name account | ±amount | Bal balance | Note`). Thai Buddhist-era years and Thai type words are understood.
+  2. **Diya's live-demo statements** (`data/live-demo/demo0N/personal-account-statement.pdf`): monthly sections with opening and closing balances, one amount per line. Money in or out comes from the running balance. Payers aren't named, so each anonymous "PromptPay transfer" is its own payer, and named descriptions ("Family gift", "Salary", "Stock and supplies") are grouped. All three packs read back **identical** to Diya's CSVs (138, 183 and 43 rows), with every balance checking out.
+
+  Each bank prints statements differently, so a pilot adds one layout per bank, or uses the Bank of Thailand's consent-based data sharing instead.
+- **Live-demo results** (no employer declared): Mali has ฿45,030 of sales, with her ฿57,600 salary held back until her employer is declared and verified. Niran has ฿65,030 of sales, with ฿50,300 of contract-shift pay held back. Pim has ฿13,420 of sales; her ฿2,000 loan and family gifts are excluded. To count wages in the demo, pass a declared counterparty marked `verified` for the salary payer.
 - **Type → counterparty kind:** PromptPay/transfer → personal, QR payment/business transfer → merchant, bill payment → biller, own account → own_account, loan → lender. Cash deposits are kept neutral because their source is unknown.
 - **Tamper checks:** every row's balance must follow from the previous balance and the amount, and the last balance must match the closing balance. Rows outside the statement period are reported. Lines that can't be read are counted and left out, never guessed. Any of these makes `trustworthy` false.
 - **Privacy:** masked names and accounts are hashed per shop into `counterparty_ref` and dropped. The account holder's name isn't returned.

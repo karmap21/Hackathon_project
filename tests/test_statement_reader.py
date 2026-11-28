@@ -76,5 +76,67 @@ class TamperTests(unittest.TestCase):
             read_statement(b"hello", "V1")
 
 
+MONEY_COLUMNS = """Personal account statement
+01 Sep 2026 to 30 Sep 2026  |  THB
+OPENING BALANCE
+1,000.00
+CLOSING BALANCE
+1,060.00
+DATE DESCRIPTION MONEY IN MONEY OUT BALANCE
+2026-09-02 PromptPay transfer 150.00 1,150.00
+2026-09-03 PromptPay transfer 150.00 1,300.00
+2026-09-05 Stock and supplies 300.00 1,000.00
+2026-09-09 Family gift 100.00 1,100.00
+2026-09-18 Move between own accounts 40.00 1,060.00
+"""
+
+
+class MoneyColumnsLayoutTests(unittest.TestCase):
+    """Diya's live-demo statement layout: one amount per line, direction from the balance."""
+
+    def test_direction_from_balance_and_kinds(self):
+        from src.statement_reader import read_any_statement_text
+        result = read_any_statement_text(MONEY_COLUMNS, "V1")
+        self.assertTrue(result.trustworthy, result.issues)
+        rows = result.transactions
+        self.assertEqual([r["direction"] for r in rows], ["in", "in", "out", "in", "out"])
+        self.assertEqual([r["counterparty_kind"] for r in rows],
+                         ["personal", "personal", "merchant", "personal", "own_account"])
+        # two anonymous PromptPay transfers are two different payers
+        self.assertNotEqual(rows[0]["counterparty_ref"], rows[1]["counterparty_ref"])
+        self.assertEqual((result.period_start, result.period_end), ("2026-09-01", "2026-09-30"))
+
+    def test_edited_amount_is_caught(self):
+        from src.statement_reader import read_any_statement_text
+        result = read_any_statement_text(MONEY_COLUMNS.replace("300.00 1,000.00", "900.00 1,000.00"), "V1")
+        self.assertFalse(result.trustworthy)
+
+    def test_classifies_like_the_csv(self):
+        from src.statement_reader import read_any_statement_text
+        income, expenses, audit, _, _ = classify_mixed_account(
+            read_any_statement_text(MONEY_COLUMNS, "V1").transactions, [])
+        self.assertEqual(income["amount"].sum(), 300)               # the two customer transfers
+        self.assertEqual(expenses["amount"].sum(), 300)             # stock and supplies
+        self.assertIn("personal_transfer", set(audit["classification"]))  # the family gift
+
+
+LIVE_DEMO = Path(__file__).resolve().parent.parent / "data" / "live-demo"
+
+
+@unittest.skipUnless((LIVE_DEMO / "demo01" / "personal-account-statement.pdf").exists(),
+                     "Diya's live-demo packs are not on this branch yet")
+class LiveDemoPackTests(unittest.TestCase):
+    def test_pdf_matches_diyas_csv(self):
+        import pandas as pd
+        for name in ("demo01", "demo02", "demo03"):
+            folder = LIVE_DEMO / name
+            result = read_statement((folder / "personal-account-statement.pdf").read_bytes(), name.upper())
+            csv = pd.read_csv(folder / "account-transactions.csv")
+            self.assertTrue(result.trustworthy, (name, result.issues))
+            self.assertEqual([r["date"] for r in result.transactions], csv["date"].tolist(), name)
+            self.assertEqual([r["direction"] for r in result.transactions], csv["direction"].tolist(), name)
+            self.assertEqual([r["amount"] for r in result.transactions], csv["amount"].astype(float).tolist(), name)
+
+
 if __name__ == "__main__":
     unittest.main()

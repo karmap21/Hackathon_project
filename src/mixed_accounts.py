@@ -160,6 +160,8 @@ def _role(kind, declared, verified, p, memos, outflow_thb, as_of, total_inflow) 
     if declared == "staff":
         return "staff", flags, "Declared staff member"
 
+    if p["inflow_count"] and _has(memos, FAMILY_WORDS):
+        return "family", flags, "Marked as a family or personal payment"
     if kind in ("merchant", "biller") and p["inflow_count"] == 0:
         return ("supplier" if _has(memos, STOCK_WORDS) else "shop"), flags, "Payments to a business"
     if 0 < p["inflow_count"] <= CUSTOMER_MAX_PAYMENTS and p["max_amount"] <= CUSTOMER_MAX_THB \
