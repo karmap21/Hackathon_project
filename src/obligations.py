@@ -117,7 +117,7 @@ def _check_payee(bill_type, payee, region) -> tuple[str, str | None, str]:
     return "fail", code, f"Payee '{payee}' is not a government {bill_type} utility"
 
 
-def verify_bills(bills, roster) -> pd.DataFrame:
+def verify_bills(bills, roster, *, demo_phone_bill_ids=()) -> pd.DataFrame:
     """One row per bill with payee and account-name checks. Hand the `verified` rows to Yash."""
     frame = _records(bills)
     if frame.empty:
@@ -133,6 +133,9 @@ def verify_bills(bills, roster) -> pd.DataFrame:
         region = region_of(shop.get("district"), shop.get("province"))
         payee = bill.get("payee")
         check, code, reason = _check_payee(bill["bill_type"], payee, region)
+        if (bill["bill_id"] in demo_phone_bill_ids and bill["bill_type"] == "phone"
+                and str(payee).strip().casefold() == "demo mobile service"):
+            check, reason = "pass", "Matched the fictional phone operator in the bundled demo evidence"
         matches = bool(bill.get("account_matches_shop"))
         if not matches:
             reason = "Account is not in the shop's name. " + reason

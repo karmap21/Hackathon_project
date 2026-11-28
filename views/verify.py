@@ -170,11 +170,13 @@ def payments_in(text: str, as_of: date | None = None) -> list[Payment]:
         late = (paid - due).days if paid else max(0, (as_of - due).days)
         out.append(Payment(f"{due:%Y-%m}", due, paid, _amount(line), paid is not None and paid <= due, max(0, late)))
     if not out:  # one bill per document, dates on separate lines: "Payment due 12 Nov 2026" / "Payment posted 10 Nov 2026"
-        due_m = re.search(r"(?:payment\s*due|due\s*date|ครบกำหนด|กำหนดชำระ)[^\n]*", text, re.I)
+        # PDF form fields may put the date on the next line beneath its label.
+        date_field = r"[^\n]*(?:\n[ \t]*(?=\d)[^\n]*)?"
+        due_m = re.search(r"(?:payment\s*due|due\s*date|ครบกำหนด|กำหนดชำระ)" + date_field, text, re.I)
         due_d = dates_in(due_m.group(0)) if due_m else []
         if due_d:
             due = due_d[0][1]
-            paid_m = re.search(r"(?:payment\s*posted|date\s*paid|paid\s*on|ชำระเมื่อ|วันที่ชำระ)[^\n]*", text, re.I)
+            paid_m = re.search(r"(?:payment\s*posted|date\s*paid|paid\s*on|ชำระเมื่อ|วันที่ชำระ)" + date_field, text, re.I)
             paid_d = dates_in(paid_m.group(0)) if paid_m else []
             paid = paid_d[0][1] if paid_d else None
             if paid is None and not re.search(_UNPAID + r"|no payment received", text, re.I):

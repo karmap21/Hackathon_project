@@ -52,7 +52,8 @@ NEW_PAYER_DAYS = 60
 NEW_PAYER_INCOME_SHARE = 0.30    # and it is at least 30% of all inflows
 
 WAGE_WORDS = ("ค่าแรง", "เงินเดือน", "ค่าจ้าง", "salary", "wage", "pay")
-FAMILY_WORDS = ("ให้", "แม่", "พ่อ", "ลูก", "คืน", "ยืม", "gift", "mum", "dad", "loan back")
+FAMILY_WORDS = ("ให้", "แม่", "พ่อ", "ลูก", "คืน", "ยืม", "gift", "mum", "dad", "loan back",
+                "family", "personal transfer", "friend transfer")
 STOCK_WORDS = ("ค่าของ", "วัตถุดิบ", "ตลาด", "stock", "supplies", "ingredients", "makro")
 
 LEDGER_COLUMNS = ["tx_id", "vendor_id", "date", "amount", "source_type"]
@@ -166,6 +167,10 @@ def _role(kind, declared, verified, p, memos, outflow_thb, as_of, total_inflow) 
         return "family", flags, "Marked as a family or personal payment"
     if kind in ("merchant", "biller") and p["inflow_count"] == 0:
         return ("supplier" if _has(memos, STOCK_WORDS) else "shop"), flags, "Payments to a business"
+    if p["inflow_count"] and _has(memos, ("salary", "wage", "payroll", "contract shift", "เงินเดือน", "ค่าจ้าง", "ค่าแรง")):
+        return "unresolved", flags, "Marked as wages, without a verified employer declaration"
+    if "round_trip" in flags:
+        return "unresolved", flags, "Money was received and sent back to the same payer"
     if 0 < p["inflow_count"] <= CUSTOMER_MAX_PAYMENTS and p["max_amount"] <= CUSTOMER_MAX_THB \
             and "round_trip" not in flags and not _has(memos, FAMILY_WORDS):
         return "customer", flags, "Occasional small payments, like a customer"
