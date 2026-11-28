@@ -32,10 +32,10 @@ STATEMENT_TITLE = r"account statement|bank statement|e-statement|รายกา
 
 DOC_TYPES = [
     ("mortgage", r"mortgage|home loan|housing loan|สินเชื่อบ้าน|ผ่อนบ้าน", r"bank|ธนาคาร"),
-    ("rent", r"\brent\b|rental|ค่าเช่า|lease", r"landlord|ผู้ให้เช่า|lessor|receipt|ใบเสร็จ|property"),
+    ("rent", r"\brent\b|rental|ค่าเช่า|lease", r"landlord|ผู้ให้เช่า|lessor|[\w ]*property|receipt|ใบเสร็จ"),
     ("elec", r"electricity|ค่าไฟฟ้า|การไฟฟ้า", r"\bMEA\b|\bPEA\b|Metropolitan Electricity|Provincial Electricity|การไฟฟ้านครหลวง|การไฟฟ้าส่วนภูมิภาค"),
     ("water", r"\bwater\b|ค่าน้ำ|ประปา", r"\bMWA\b|\bPWA\b|Metropolitan Waterworks|Provincial Waterworks|การประปา"),
-    ("phone", r"mobile|postpaid|phone bill|ค่าโทรศัพท์|ค่าบริการโทรศัพท์", r"\bAIS\b|\bTrue\b|\bdtac\b|NT\b|mobile operator|mobile service|ผู้ให้บริการ"),
+    ("phone", r"mobile|postpaid|phone bill|ค่าโทรศัพท์|ค่าบริการโทรศัพท์", r"\bAIS\b|\bTrue\b|\bdtac\b|(?-i:\bNT\b)|mobile operator|[\w ]*mobile service|ผู้ให้บริการ"),
     ("land", r"title deed|chanote|โฉนด", r"land department|กรมที่ดิน|land office"),
     ("motorbike", r"vehicle registration|motorcycle|motorbike|ทะเบียนรถ", r"department of land transport|กรมการขนส่ง|DLT"),
     ("gold", r"\bgold\b|ทองคำ|ทองรูปพรรณ", r"gold shop|ร้านทอง|goldsmith|YLG|Hua Seng Heng|ห้างทอง"),
@@ -240,10 +240,14 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
 
     if eid in BILL_TYPES:
         on_time = sum(p.on_time for p in payments)
-        late = [p for p in payments if not p.on_time]
-        detail = (f"{len(payments)} payments: {on_time} on time"
-                  + (f", {len(late)} late (up to {max(p.days_late for p in late)} days)" if late else "")
-                  if payments else "No due and paid dates found on the payment lines.")
+        late = [p for p in payments if not p.on_time and p.paid]
+        unpaid = [p for p in payments if p.paid is None]
+        parts = [f"{len(payments)} payment(s): {on_time} on time"]
+        if late:
+            parts.append(f"{len(late)} paid late (up to {max(p.days_late for p in late)} days)")
+        if unpaid:
+            parts.append(f"{len(unpaid)} unpaid ({max(p.days_late for p in unpaid)} days overdue)")
+        detail = ", ".join(parts) if payments else "No due and paid dates found on the payment lines."
         checks.append(Check(len(payments) >= 1, "Due and paid dates", detail))
 
     transfers = len(re.findall(r"personal transfer|transfer from|family gift|family transfer|move between own accounts|"
@@ -416,3 +420,24 @@ def check_promptpay(data: bytes, filename: str, persona: str, direction: str) ->
     ok = all(c.ok for c in checks)
     return Proof(eid if ok else None, "verified" if ok else "failed", filename, "upload", checks=checks, months=months,
                  transfers=summ.personal if direction == "in" else 0, issuer="PromptPay / account history"), summ
+
+
+# ── Employer letter (demo check for Rishabh's wage rule) ─────────────────────────
+EMPLOYER_WORDS = r"employment|employer|salary|wage|หนังสือรับรอง|ค่าจ้าง|เงินเดือน"
+
+
+def check_employer_letter(data: bytes, filename: str, persona: str) -> Proof:
+    """Demo check: readable PDF + account holder's name + an employment word. Not real verification."""
+    try:
+        text = read_text(data)
+    except Exception:
+        return Proof(None, "failed", filename, "upload", checks=[Check(False, "Readable PDF", "This file couldn’t be opened as a PDF.")])
+    checks = [Check(len(text.strip()) >= 20, "Readable PDF", "" if len(text.strip()) >= 20 else
+                    "No text found. Upload the PDF from your bank or biller, not a scan or photo.")]
+    names = HOLDERS.get(persona, ())
+    hit = next((n for n in names if n.lower() in text.lower()), None) if names else "New account"
+    checks.append(Check(bool(hit), "Name matches account holder", hit or f"Expected {names[0]}; the name on the document doesn’t match."))
+    word = re.search(EMPLOYER_WORDS, text, re.I)
+    checks.append(Check(bool(word), "Says it’s about your job", word.group(0) if word else "No employment, salary or wage wording found."))
+    ok = all(c.ok for c in checks)
+    return Proof("wages" if ok else None, "verified" if ok else "failed", filename, "upload", checks=checks, issuer="Employer letter")

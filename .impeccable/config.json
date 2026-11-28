@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "pitch/index.html"
+        ],
+        "createdAt": "2026-11-28T13:54:08.598Z",
+        "reason": "Claude: deck slides reproduce the app's own UI (upload result panel inside its card, as in views/screens.py); Adi asked to match the deck's UI to the app"
+      }
+    ]
+  }
+}

@@ -6,84 +6,199 @@
 <meta name="theme-color" content="#123e35">
 <title>VendorCredit · The Claudians of the Galaxy</title>
 <style>
-  :root { --paper:#fbf6e9; --ink:#103b32; --green:#136453; --light:#c8f2cc; --rule:#abc5b4; --sans:"Segoe UI",Arial,sans-serif; --serif:Georgia,"Times New Roman",serif; }
+  /* VendorCredit deck · design system in pitch/DESIGN.md (tokens from the app's DESIGN.md) */
+  @font-face { font-family:"Anuphan"; font-weight:100 700; font-display:swap; src:url("../static/fonts/anuphan-thai.woff2") format("woff2"); unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC; }
+  @font-face { font-family:"Anuphan"; font-weight:100 700; font-display:swap; src:url("../static/fonts/anuphan-latin-ext.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1EFF,U+20A0-20C4,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family:"Anuphan"; font-weight:100 700; font-display:swap; src:url("../static/fonts/anuphan-latin.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD; }
+  :root {
+    --paper: oklch(96.4% 0.019 84); --surface: oklch(100% 0 0); --ink: oklch(21% 0.035 280); --ink-2: oklch(46% 0.025 280);
+    --navy: oklch(29% 0.085 282); --navy-2: oklch(36% 0.09 282); --gold: oklch(83% 0.145 85); --red: oklch(50% 0.19 20);
+    --green: var(--navy); --light: var(--gold); --rule: rgb(70 50 20 / 0.14); --rule-dark: rgb(255 255 255 / 0.16);
+    --sans: "Anuphan", -apple-system, BlinkMacSystemFont, "Sukhumvit Set", "Noto Sans Thai", sans-serif; --serif: var(--sans);
+    --shadow: 0 1px 2px rgb(70 50 20 / .06), 0 18px 36px -18px rgb(70 50 20 / .22);
+  }
   * { box-sizing:border-box }
-  body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.4 var(--sans) }
-  body.dark { background:var(--ink) }
-  .slide { min-height:100vh; min-height:100svh; padding:clamp(25px,6vh,80px) 7vw 5.6rem; display:flex; flex-direction:column; justify-content:center; gap:clamp(14px,3vh,34px); max-width:1900px; margin:auto }
+  body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.4 var(--sans); min-height:100dvh }
+  body.dark { background:var(--navy) }
+  ::selection { background:var(--gold); color:var(--navy) }
+  .slide { position:relative; min-height:100vh; min-height:100dvh; padding:clamp(28px,6vh,96px) clamp(28px,6vw,96px) 6rem; display:flex; flex-direction:column; justify-content:center; gap:clamp(14px,3vh,36px); max-width:1920px; margin:auto }
   .slide[hidden] { display:none }
-  .dark-slide { color:var(--paper) }
-  .eyebrow { margin:0; font-weight:650; font-size:clamp(16px,1.55vw,27px); color:var(--green) }
-  .dark-slide .eyebrow,.dark-slide .accent { color:var(--light) }
+  /* Navy panel slides: soft OKLCH glows and the Thai flag band at the foot */
+  .dark-slide { color:#fff; background:
+      radial-gradient(in oklch 70% 60% at 100% 0%, oklch(62% 0.15 150 / 0.28), transparent 70%),
+      radial-gradient(in oklch 60% 50% at 0% 100%, oklch(64% 0.17 40 / 0.24), transparent 70%), var(--navy); max-width:none }
+  .dark-slide::after { content:""; position:absolute; left:0; right:0; bottom:0; height:22px;
+      background:linear-gradient(to bottom, var(--red) 0 16.66%, #fff 16.66% 33.33%, var(--navy-2) 33.33% 66.66%, #fff 66.66% 83.33%, var(--red) 83.33% 100%) }
+  .eyebrow { margin:0; font-weight:600; font-size:clamp(18px,1.6vw,30px); color:var(--ink-2); letter-spacing:0 }
+  .dark-slide .eyebrow { color:rgb(255 255 255 / .72) }
+  .dark-slide .accent { color:var(--gold) }
   h1,h2,p,figure,dl,dd { margin:0 }
-  h1,h2,.number { font-family:var(--serif); font-weight:400; line-height:1.04; letter-spacing:-.045em }
-  h1 { font-size:clamp(52px,min(7.9vw,13vh),154px); max-width:16ch }
-  h2 { font-size:clamp(40px,min(5.1vw,9vh),102px); max-width:23ch }
-  .lead { font-size:clamp(24px,2.55vw,49px); line-height:1.26; max-width:49ch }
-  .body { font-size:clamp(20px,1.85vw,35px); max-width:66ch }
-  .fine { font-size:clamp(15px,1.25vw,25px); max-width:85ch; line-height:1.45 }
+  h1,h2,.number { font-family:var(--sans); font-weight:700; line-height:1.06; letter-spacing:-.035em; text-wrap:balance }
+  h1 { font-size:clamp(52px,min(7.4vw,12.5vh),150px); max-width:16ch }
+  h2 { font-size:clamp(40px,min(4.8vw,8.6vh),96px); max-width:22ch; font-weight:650 }
+  .lead { font-size:clamp(26px,2.4vw,46px); line-height:1.3; max-width:46ch }
+  .body { font-size:clamp(24px,1.9vw,36px); line-height:1.4; max-width:60ch }
+  .fine { font-size:clamp(18px,1.3vw,26px); max-width:80ch; line-height:1.45; color:var(--ink-2) }
+  .dark-slide .fine { color:rgb(255 255 255 / .72) }
   .rule { border-top:1px solid var(--rule); padding-top:clamp(13px,2.3vh,26px) }
-  .quote { display:grid; grid-template-columns:1fr 1fr; gap:4vw; border-block:1px solid var(--rule); padding:clamp(16px,3.6vh,45px) 0 }
-  .quote dt,.profile dt { font-size:clamp(17px,1.55vw,29px); font-weight:600 }
-  .number { display:block; color:var(--green); font-size:clamp(45px,min(6vw,10vh),110px); margin-top:.14em; font-variant-numeric:lining-nums tabular-nums }
+  .dark-slide .rule { border-color:var(--rule-dark) }
+  /* Number panels read as app cards: white, 28px radius, soft lift */
+  .quote { display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,2vw,32px); padding:0; border:0 }
+  .quote > div { background:var(--surface); border-radius:28px; padding:clamp(20px,2.4vw,40px); border:1px solid rgb(255 255 255 / .9); box-shadow:var(--shadow) }
+  .quote dt,.profile dt { font-size:clamp(18px,1.5vw,28px); font-weight:600; color:var(--ink-2) }
+  .number { display:block; color:var(--navy); font-size:clamp(48px,min(6vw,10vh),120px); margin-top:.12em; font-variant-numeric:lining-nums tabular-nums }
+  .dark-slide .number { color:var(--gold) }
   .profile { max-width:1100px; border-top:1px solid var(--rule) }
-  .profile div { display:grid; grid-template-columns:minmax(9rem,1fr) 2.2fr; gap:2vw; align-items:baseline; border-bottom:1px solid var(--rule); padding:clamp(9px,2vh,25px) 0 }
-  .profile dd { font-size:clamp(18px,1.8vw,34px) }
-  .outcome { color:var(--light); font-family:var(--serif); font-size:clamp(32px,3.7vw,70px); line-height:1.1 }
+  .dark-slide .profile { border-color:var(--rule-dark) }
+  .profile div { display:grid; grid-template-columns:minmax(9rem,1fr) 2.2fr; gap:2vw; align-items:baseline; border-bottom:1px solid var(--rule); padding:clamp(10px,2vh,26px) 0 }
+  .dark-slide .profile div { border-color:var(--rule-dark) }
+  .dark-slide .profile dt { color:rgb(255 255 255 / .7) }
+  .profile dd { font-size:clamp(20px,1.8vw,34px) }
+  .outcome { color:var(--gold); font-family:var(--sans); font-weight:650; font-size:clamp(32px,3.5vw,66px); line-height:1.3; letter-spacing:-.02em }
   strong { font-weight:650 }
-  .controls { position:fixed; bottom:0; left:0; right:0; min-height:52px; padding:6px 3vw; display:flex; align-items:center; gap:.4rem; background:var(--paper); color:var(--ink); z-index:3 }
-  .dark .controls { background:var(--ink); color:var(--paper) }
-  .count { margin-right:auto; font-variant-numeric:tabular-nums }
-  button { font:inherit; color:inherit; background:transparent; padding:.35em .7em; border:1px solid transparent; border-radius:4px; cursor:pointer }
-  button:hover,button:focus-visible { border-color:currentColor }
+  /* Controls: a floating pill like the app's menu (no glass here: glass is the app's menu only) */
+  .controls { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); min-height:52px; padding:6px 10px; display:flex; align-items:center; gap:.3rem;
+      background:var(--surface); color:var(--ink); z-index:3; border-radius:999px; border:1px solid var(--rule); box-shadow:var(--shadow); width:min(720px,calc(100vw - 24px)) }
+  .dark .controls { background:var(--navy-2); color:#fff; border-color:var(--rule-dark) }
+  .count { margin-right:auto; padding-left:.6rem; font-variant-numeric:tabular-nums; font-weight:600 }
+  button { font:inherit; color:inherit; background:transparent; padding:.4em .8em; border:1px solid transparent; border-radius:999px; cursor:pointer; transition:background-color 160ms ease-out }
+  button:hover { background:rgb(70 50 20 / .06) }
+  .dark button:hover { background:rgb(255 255 255 / .1) }
+  button:focus-visible { outline:3px solid var(--red); outline-offset:2px }
   button:disabled { opacity:.32; cursor:default }
-  .controls button { font-size:15px }
+  .controls button { font-size:15px; font-weight:600 }
   .controls .arrow { font-size:22px; line-height:1 }
-  dialog { color:var(--ink); background:var(--paper); border:1px solid var(--ink); padding:clamp(23px,4vw,50px); max-width:min(730px,90vw); max-height:86vh; overflow:auto }
-  dialog::backdrop { background:#061b16ba }
-  dialog h3 { margin:0 0 .8rem; font-size:1.5rem }
+  dialog { color:var(--ink); background:var(--surface); border:1px solid var(--rule); border-radius:28px; box-shadow:var(--shadow); padding:clamp(23px,4vw,50px); max-width:min(730px,90vw); max-height:86vh; overflow:auto }
+  dialog::backdrop { background:oklch(21% 0.035 280 / .55) }
+  dialog h2, dialog h3 { margin:0 0 .8rem; font-size:1.5rem; font-weight:650; letter-spacing:-.01em; max-width:none }
   dialog p { margin:.8rem 0; font-size:1.1rem }
-  dialog a { color:var(--green) }
+  dialog a { color:var(--navy) }
   dialog button { border:1px solid var(--rule); margin-top:.7rem }
-  @media(max-width:640px) { .slide{padding-inline:6vw}.quote{gap:2vw}.number{font-size:clamp(34px,8vw,52px)}.profile div{grid-template-columns:1fr;gap:3px}.controls{padding-inline:4vw} }
-  @media print { @page{size:landscape;margin:0}.slide,.slide[hidden]{display:flex!important;height:100vh;break-after:page;background:var(--paper);padding:6vh 7vw}.slide:last-child{break-after:auto}.dark-slide{background:var(--ink)!important;color:var(--paper)!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.controls,dialog{display:none!important} }
+  @media(max-width:640px) { .slide{padding-inline:6vw}.quote{grid-template-columns:1fr}.number{font-size:clamp(36px,9vw,56px)}.profile div{grid-template-columns:1fr;gap:3px}.controls{padding-inline:6px} }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important } }
+  @media print { @page{size:landscape;margin:0}.slide,.slide[hidden]{display:flex!important;height:100vh;break-after:page;background:var(--paper);padding:6vh 7vw}.slide:last-child{break-after:auto}.dark-slide{background:var(--navy)!important;color:#fff!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.controls,dialog{display:none!important} }
+  /* App UI on slides: real components, same tokens as the app (views/theme.py) */
+  .has-ui { padding-right:calc(clamp(28px,6vw,96px) + min(36vw,560px) + 3vw) }
+  .ui { position:absolute; right:clamp(28px,6vw,96px); top:50%; transform:translateY(-52%); width:min(36vw,560px); margin:0; font-family:var(--sans); color:var(--ink) }
+  .phone { display:flex; flex-direction:column; gap:16px; font-size:clamp(13px,1vw,19px) }
+  .card, .phone .result, .phone .row { font-variant-numeric:tabular-nums }
+  .card { background:var(--surface); border-radius:28px; padding:22px; border:1px solid rgb(255 255 255 / .9); box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px }
+  .card-h { font-weight:650; font-size:1.2em; letter-spacing:-.015em } .card-h span { display:block; font-weight:400; font-size:.72em; color:var(--ink-2); letter-spacing:0; margin-top:2px }
+  .app-hello b { display:block; font-size:1.5em; letter-spacing:-.02em; color:#fff } .app-hello span { color:rgb(255 255 255 / .75) }
+  .chip-sample { font-style:normal; font-size:.75em; background:rgb(255 255 255 / .16); color:#fff; padding:1px 8px; border-radius:999px; margin-left:6px }
+  .hero-card, .report-card { position:relative; overflow:hidden; border-radius:28px; color:#fff; padding:22px 22px 40px;
+     background:radial-gradient(in oklch 90% 70% at 100% 0%, oklch(62% 0.15 150 / .32), transparent 70%), radial-gradient(in oklch 80% 60% at 0% 100%, oklch(64% 0.17 40 / .3), transparent 70%), var(--navy-2);
+     box-shadow:0 2px 6px rgb(0 0 0 / .18), 0 24px 48px -24px rgb(0 0 0 / .45); border:1px solid rgb(255 255 255 / .12) }
+  .hc-top, .rc-top { font-weight:500; color:rgb(255 255 255 / .78); display:flex; justify-content:space-between; align-items:center }
+  .rc-top em { font-style:normal; font-size:.8em; background:rgb(255 255 255 / .14); padding:2px 10px; border-radius:999px }
+  .hc-foot { margin-top:10px; text-align:center; color:rgb(255 255 255 / .8); font-size:.9em }
+  .flag { position:absolute; left:0; right:0; bottom:0; height:18px; background:linear-gradient(to bottom, var(--red) 0 16.66%, #fff 16.66% 33.33%, var(--navy) 33.33% 66.66%, #fff 66.66% 83.33%, var(--red) 83.33% 100%) }
+  .band { display:inline-flex; background:var(--gold); color:var(--navy); font-weight:650; border-radius:999px; padding:4px 12px; font-size:.85em; white-space:nowrap; align-self:flex-start }
+  .hero-card .band { position:absolute; left:50%; transform:translateX(-50%); bottom:62px }
+  .pill { background:var(--navy); color:#fff; font-weight:600; border-radius:999px; padding:16px; text-align:center; box-shadow:var(--shadow) }
+  .dark-slide .pill { background:#fff; color:var(--navy) }
+  /* Score ring: open 270°, OKLCH red→yellow→green fill to the score */
+  .ring { --d:16em; --t:1.1em; position:relative; width:var(--d); height:var(--d); margin:14px auto 0 }
+  .ring.md { --d:7.4em; --t:.65em; margin:0 } .ring.sm { --d:3.4em; --t:.32em; margin:0; flex:none }
+  .ring .track, .ring .fill { position:absolute; inset:0; border-radius:50%;
+     -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - var(--t)), #000 calc(100% - var(--t) + 1px));
+     mask:radial-gradient(farthest-side, transparent calc(100% - var(--t)), #000 calc(100% - var(--t) + 1px)) }
+  .ring .track { background:conic-gradient(from 225deg, rgb(255 255 255 / .14) 0 270deg, transparent 0) }
+  .ring .fill { background:conic-gradient(in oklch from 225deg, oklch(64% .21 25) 0deg, oklch(74% .17 55) 105deg, oklch(86% .16 92) 160deg, oklch(76% .18 148) 225deg, oklch(76% .18 148) 270deg, transparent 270deg);
+     -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - var(--t)), #000 calc(100% - var(--t) + 1px)), conic-gradient(from 225deg, #000 var(--fill), transparent 0); -webkit-mask-composite:source-in;
+     mask:radial-gradient(farthest-side, transparent calc(100% - var(--t)), #000 calc(100% - var(--t) + 1px)), conic-gradient(from 225deg, #000 var(--fill), transparent 0); mask-composite:intersect }
+  .ring .cap, .ring .knob { position:absolute; left:50%; top:50%; width:var(--t); height:var(--t); margin:calc(var(--t) / -2) 0 0 calc(var(--t) / -2); border-radius:50%; transform:rotate(var(--a)) translateY(calc(var(--d) / -2 + var(--t) / 2)) }
+  .ring .cap { --a:225deg; background:oklch(64% .21 25) } .ring .knob { --a:calc(225deg + var(--fill)); background:#fff; box-shadow:0 0 0 3px oklch(29% .085 282 / .55) }
+  .ring .tick { position:absolute; left:50%; top:50%; width:2px; height:.55em; margin:-.27em 0 0 -1px; background:rgb(255 255 255 / .55); transform:rotate(var(--a)) translateY(calc(var(--d) / -2 + var(--t) + .55em)) }
+  .ring.md .tick, .ring.sm .tick { display:none }
+  .ring-c { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center }
+  .rl { font-size:.85em; color:rgb(255 255 255 / .7) } .rn { font-size:4.2em; font-weight:700; line-height:1; letter-spacing:-.04em; color:#fff } .rn.md { font-size:2em }
+  .ro { font-size:.8em; color:rgb(255 255 255 / .62) } .rlet { font-weight:700; color:#fff }
+  .compact { display:flex; align-items:center; gap:14px; background:var(--navy-2); color:#fff; border-radius:20px; padding:10px 16px 10px 10px; box-shadow:var(--shadow) }
+  .compact div { display:flex; flex-direction:column; line-height:1.3 } .compact div span { font-size:.85em; color:rgb(255 255 255 / .72) } .compact div b { font-size:1.75em; letter-spacing:-.03em }
+  .compact .band { margin-left:auto; align-self:center }
+  .rc-main { display:flex; align-items:center; gap:18px; margin:14px 0 } .who { display:flex; flex-direction:column; gap:4px } .who b { font-size:1.5em; letter-spacing:-.02em } .who span:not(.band) { color:rgb(255 255 255 / .72); font-size:.9em }
+  .meta { display:grid; grid-template-columns:max-content 1fr 1fr; margin:0; border-top:1px solid rgb(255 255 255 / .14); padding-top:12px }
+  .meta div + div { border-left:1px solid rgb(255 255 255 / .14); padding-left:12px } .meta div:first-child { padding-right:12px }
+  .meta dt { font-size:.75em; color:rgb(255 255 255 / .62) } .meta dd { margin:2px 0 0; font-weight:650; white-space:nowrap }
+  .result { border-radius:16px; padding:12px 14px } .result.ok { background:oklch(95% .04 155) } .result b { font-weight:650 }
+  .result ul { list-style:none; margin:6px 0 0; padding:0; color:var(--ink-2); font-size:.9em; display:grid; gap:3px } .result li b { color:var(--ink) }
+  .result .sub { display:block; color:var(--ink-2); font-size:.9em; margin-top:2px }
+  .row { display:flex; gap:12px; align-items:flex-start; padding-top:12px; border-top:1px solid var(--rule) }
+  .row > div { flex:1; display:flex; flex-direction:column; gap:2px } .row > div span { color:var(--ink-2); font-size:.9em; line-height:1.35 }
+  .row strong { color:oklch(51% .12 155); font-weight:650 } .row strong.zero { color:var(--ink-2) }
+  .tile { font-family:'Material Symbols Rounded', sans-serif; font-style:normal; width:2.6em; height:2.6em; border-radius:10px; background:oklch(94.3% .016 82); color:var(--navy); display:grid; place-items:center; flex:none; font-size:1.1em; overflow:hidden }
+  .chip { font-style:normal; font-size:.8em; font-weight:600; border-radius:999px; padding:3px 10px; align-self:flex-start; margin-top:4px; white-space:nowrap }
+  .chip.ok { color:oklch(51% .12 155); background:oklch(95% .04 155) } .chip.off { color:oklch(50% .02 280); background:oklch(94.5% .006 280) }
+  .select { border:1px solid rgb(70 50 20 / .15); border-radius:14px; padding:14px 16px; display:flex; justify-content:space-between; background:#fff }
+  .note { color:var(--ink-2); font-size:.9em; line-height:1.45 }
+  .has-ui .quote { max-width:none }
+  @media (max-width:900px) { .has-ui { padding-right:clamp(28px,6vw,96px) } .ui { display:none } }
+  @media print { .ui { display:block } }
 </style>
 </head>
 <body class="dark">
 <main aria-label="VendorCredit pitch">
-  <section class="slide dark-slide" aria-labelledby="s1">
+  <section class="slide has-ui dark-slide" aria-labelledby="s1">
     <p class="eyebrow">VendorCredit</p>
     <h1 id="s1">Can Somchai finance his next noodle cart?</h1>
     <p class="lead">His Bangkok stall has six months of PromptPay receipts. The cart costs ฿12,000. What can he show a lender?</p>
     <p class="fine rule">The Claudians of the Galaxy &nbsp;/&nbsp; Financial Inclusion<br>Fictional merchant and sample transactions</p>
-    <template><h3>Rishabh · 0:00–0:30</h3><p>Meet Somchai. He sells noodles in Bangkok and needs twelve thousand baht for a new cart. Customers pay him by QR, so he has months of receipts. A lender still has to work out which payments were sales and whether the stall can carry a monthly repayment. VendorCredit turns those receipts into a business profile Somchai can explain and share.</p><p><strong>Handoff.</strong> Adi shows what the cart would cost. <a href="https://www.oecd.org/en/publications/financing-smes-and-entrepreneurs-2026_bb7fc5c4-en/thailand_82ede51e-en.html">Background on Thai SME financing barriers</a></p></template>
+    <template><h2>Rishabh · 0:00–0:30</h2><p>Meet Somchai. He sells noodles in Bangkok and needs twelve thousand baht for a new cart. Customers pay him by QR, so he has months of receipts. A lender still has to work out which payments were sales and whether the stall can carry a monthly repayment. VendorCredit turns those receipts into a business profile Somchai can explain and share.</p><p><strong>Handoff.</strong> Adi shows what the cart would cost. <a href="https://www.oecd.org/en/publications/financing-smes-and-entrepreneurs-2026_bb7fc5c4-en/thailand_82ede51e-en.html">Background on Thai SME financing barriers</a></p></template>
+  <figure class="ui ui-hero" aria-label="VendorCredit app: score card">
+  <div class="phone"><div class="app-hello"><b>Good morning, Somchai</b><span>Noodle stall owner · Bang Rak <em class="chip-sample">Sample data</em></span></div>
+  <div class="hero-card"><div class="hc-top">Your VendorCredit score</div>
+   <div class="ring lg" style="--fill:219.44deg" aria-hidden="true"><div class="track"></div><div class="fill"></div><i class="cap"></i><i class="tick" style="--a:347.73deg"></i><i class="tick" style="--a:396.82deg"></i><i class="tick" style="--a:445.90999999999997deg"></i><i class="knob"></i><div class="ring-c"><span class="rl">Credit score</span><span class="rn">747</span><span class="ro">out of 850</span></div></div>
+   <span class="band">Good · B</span><div class="hc-foot">Built from 6 verified pieces of sample evidence</div><div class="flag"></div></div>
+  <div class="pill">+ Add evidence</div></div></figure>
   </section>
-  <section class="slide" aria-labelledby="s2" hidden>
+  <section class="slide has-ui" aria-labelledby="s2" hidden>
     <h2 id="s2">What would the cart cost each month?</h2>
     <dl class="quote"><div><dt>Cart price and example loan</dt><dd class="number">฿12,000</dd></div><div><dt>Monthly repayment</dt><dd class="number">฿1,083.10</dd></div></dl>
     <p class="body">With ฿1,500 available after business bills and existing repayments, Somchai would have <strong>฿416.90 left each month.</strong></p>
     <p class="fine">Illustrative terms. Band B (score 747): twelve monthly payments, 15% nominal annual interest, zero fees.</p>
-    <template><h3>Adi · 0:30–1:15</h3><p>Here’s Somchai’s decision in baht. Suppose the stall can spare fifteen hundred a month after paying business bills and existing debts. In this example, financing the whole cart costs about one thousand and sixty-six baht a month. That leaves four hundred and thirty-four baht. Somchai can decide whether that is enough room for a slow week. A lender would make the actual lending decision.</p><p><strong>UI slot 1.</strong> Once verified, show the merchant view with the same principal, payment and budget. Stay on this slide during rehearsal. Hand the explanation to Yash.</p></template>
+    <template><h2>Adi · 0:30–1:15</h2><p>Here’s Somchai’s decision in baht. Suppose the stall can spare fifteen hundred a month after paying business bills and existing debts. In this example, financing the whole cart costs about one thousand and sixty-six baht a month. That leaves four hundred and thirty-four baht. Somchai can decide whether that is enough room for a slow week. A lender would make the actual lending decision.</p><p><strong>UI slot 1.</strong> Once verified, show the merchant view with the same principal, payment and budget. Stay on this slide during rehearsal. Hand the explanation to Yash.</p></template>
+  <figure class="ui" aria-label="VendorCredit app: verified upload">
+  <div class="phone"><div class="compact"><div class="ring sm" style="--fill:219.44deg" aria-hidden="true"><div class="track"></div><div class="fill"></div><i class="cap"></i><i class="tick" style="--a:347.73deg"></i><i class="tick" style="--a:396.82deg"></i><i class="tick" style="--a:445.90999999999997deg"></i><i class="knob"></i><div class="ring-c"><span class="rlet">B</span></div></div><div><span>Your credit score is</span><b>747</b></div><span class="band">Good</span></div>
+  <div class="card"><div class="card-h">Upload a document<span>อัปโหลดเอกสาร</span></div>
+   <div class="result ok"><b>✓ Electricity bill verified · +38</b><ul><li>✓ <b>Issuer</b> · MEA</li><li>✓ <b>Name matches</b> · Somchai</li><li>✓ <b>Due and paid dates</b> · 12 of 12 on time</li></ul></div></div>
+  <div class="card"><div class="card-h">PromptPay history<span>ประวัติพร้อมเพย์</span></div>
+   <div class="result ok"><b>✓ 182 payments from customers</b><span class="sub">฿156,000 over 6 months</span></div></div></div></figure>
   </section>
-  <section class="slide" aria-labelledby="s3" hidden>
+  <section class="slide has-ui" aria-labelledby="s3" hidden>
     <h2 id="s3">What can Somchai take to another lender?</h2>
     <dl class="profile"><div><dt>Sales record</dt><dd>Statement dates, trading days and receipts matched to business sales.</dd></div><div><dt>Score explanation</dt><dd>Which patterns helped or hurt the stall’s cash-flow score.</dd></div><div><dt>Vendor’s copy</dt><dd>A dated summary Somchai chooses whether to share.</dd></div></dl>
     <p class="fine">The prototype uses synthetic repayment outcomes. Predictive accuracy would need testing with a lender.</p>
-    <template><h3>Yash · 1:15–1:50</h3><p>Rishabh passes me the sales he can match to business evidence. From that ledger I look at how often the stall traded, how much sales varied and whether they rose or fell. The profile explains the score in terms Somchai can check against his own records. He can take that explanation to another lender. The repayment outcomes in our demo are synthetic. A pilot would tell us how well this works with real businesses.</p><p><strong>Demo cue.</strong> If the merchant screen is already open, point to one verified reason and the dated profile preview. Otherwise use the three rows here.</p></template>
+    <template><h2>Yash · 1:15–1:50</h2><p>Rishabh passes me the sales he can match to business evidence. From that ledger I look at how often the stall traded, how much sales varied and whether they rose or fell. The profile explains the score in terms Somchai can check against his own records. He can take that explanation to another lender. The repayment outcomes in our demo are synthetic. A pilot would tell us how well this works with real businesses.</p><p><strong>Demo cue.</strong> If the merchant screen is already open, point to one verified reason and the dated profile preview. Otherwise use the three rows here.</p></template>
+  <figure class="ui" aria-label="VendorCredit app: score report card">
+  <div class="phone"><div class="report-card"><div class="rc-top"><span>VendorCredit score report</span><em>Sample</em></div>
+   <div class="rc-main"><div class="ring md" style="--fill:219.44deg" aria-hidden="true"><div class="track"></div><div class="fill"></div><i class="cap"></i><i class="tick" style="--a:347.73deg"></i><i class="tick" style="--a:396.82deg"></i><i class="tick" style="--a:445.90999999999997deg"></i><i class="knob"></i><div class="ring-c"><span class="rn md">747</span><span class="ro">of 850</span></div></div><div class="who"><b>Somchai</b><span>Noodle stall owner<br>Bang Rak</span><span class="band">Good · B</span></div></div>
+   <dl class="meta"><div><dt>Issued</dt><dd>28 Nov 2026</dd></div><div><dt>Verified</dt><dd>6</dd></div><div><dt>Not counted</dt><dd>0</dd></div></dl><div class="flag"></div></div>
+  <div class="pill">⇩ Download score report</div></div></figure>
   </section>
-  <section class="slide dark-slide" aria-labelledby="s4" hidden>
+  <section class="slide has-ui dark-slide" aria-labelledby="s4" hidden>
     <p class="eyebrow">River Tea Shop · fictional test case</p>
     <h2 id="s4">What if a personal transfer is entered as a sale?</h2>
     <p class="body">Two versions of the shop have identical tea sales. In one, the shop claims an extra sale that the source record identifies as a personal transfer.</p>
     <p class="outcome rule">Same business score.<br>One claim for the lender to review.</p>
-    <template><h3>Diya · 1:50–2:20</h3><p>These two cases have exactly the same tea sales. Adding a personal transfer should add zero to revenue. When the shop calls it a sale and the source evidence contradicts that claim, Yash still receives the same business ledger. The score should stay the same. The conflicting claim goes to a person for review before an offer goes out.</p><p><strong>UI slot 2.</strong> When the paired case passes, Adi shows the lender view. Point to the equal scores and the changed decision. Return to slide five by 2:20.</p></template>
+    <template><h2>Diya · 1:50–2:20</h2><p>These two cases have exactly the same tea sales. Adding a personal transfer should add zero to revenue. When the shop calls it a sale and the source evidence contradicts that claim, Yash still receives the same business ledger. The score should stay the same. The conflicting claim goes to a person for review before an offer goes out.</p><p><strong>UI slot 2.</strong> When the paired case passes, Adi shows the lender view. Point to the equal scores and the changed decision. Return to slide five by 2:20.</p></template>
+  <figure class="ui" aria-label="VendorCredit app: evidence that does not count">
+  <div class="phone light"><div class="card"><div class="card-h">Your evidence<span>หลักฐานของคุณ</span></div>
+   <div class="row"><i class="tile">qr_code_2</i><div><b>PromptPay QR sales</b><span>6 months · tea sales qualified</span><em class="chip ok">✓ Verified</em></div><strong>+52</strong></div>
+   <div class="row"><i class="tile">swap_horiz</i><div><b>Transfer from a relative</b><span>A personal transfer, not a business sale, so it’s left out and the score stays the same.</span><em class="chip off">✕ Not counted</em></div><strong class="zero">+0</strong></div></div></div></figure>
   </section>
-  <section class="slide" aria-labelledby="s5" hidden>
+  <section class="slide has-ui" aria-labelledby="s5" hidden>
     <p class="eyebrow">How we used Codex</p>
     <h2 id="s5">Was the stall closed, or was the statement missing?</h2>
     <p class="body">Codex reviewers spotted that both could look like zero sales. We added statement coverage dates and a test case for each shop to the project plan.</p>
     <p class="lead rule"><strong>Pilot ask</strong><br>One licensed lender to measure review time and check whether merchants understand their monthly payment.</p>
-    <template><h3>Karma · 2:20–2:50 · leave 10 seconds spare</h3><p>Codex caught a mistake in our design. A closed stall can genuinely have zero sales. A missing statement tells us nothing about sales that week. We changed the shared data contract so our model can distinguish those cases. We’d like one licensed lender to pilot the profile with consenting merchants. We’d time each review and ask merchants to explain their monthly payment in their own words.</p><p><strong>Q&amp;A.</strong> Business bills affect affordability. Business-owned assets are reviewed separately as possible collateral. A second provider would need a statement importer and partner validation.</p></template>
+    <template><h2>Karma · 2:20–2:50 · leave 10 seconds spare</h2><p>Codex caught a mistake in our design. A closed stall can genuinely have zero sales. A missing statement tells us nothing about sales that week. We changed the shared data contract so our model can distinguish those cases. We’d like one licensed lender to pilot the profile with consenting merchants. We’d time each review and ask merchants to explain their monthly payment in their own words.</p><p><strong>Q&amp;A.</strong> Business bills affect affordability. Business-owned assets are reviewed separately as possible collateral. A second provider would need a statement importer and partner validation.</p></template>
+  <figure class="ui" aria-label="VendorCredit app: send to a bank">
+  <div class="phone"><div class="card"><div class="card-h">Send to a bank<span>ส่งให้ธนาคาร · partner banks are illustrative</span></div>
+   <div class="select">Kasikornbank · ธนาคารกสิกรไทย <span>⌄</span></div>
+   <div class="note">🔒 Kasikornbank will receive this statement and the score summary. No account numbers, customer names or photos.</div>
+   <div class="pill">Send statement</div>
+   <div class="row"><i class="tile">account_balance</i><div><b>Kasikornbank</b><span>Sent 28 Nov, 17:20 · ref VC-261128-001KB</span></div><em class="chip ok">✓ Sent</em></div></div></div></figure>
   </section>
 </main>
 <nav class="controls" aria-label="Slideshow controls"><span class="count" aria-live="polite">1 / 5</span><button id="notes" title="Speaker notes (N)">Notes</button><button id="full" title="Fullscreen (F)">Fullscreen</button><button class="arrow" id="prev" aria-label="Previous slide" disabled>←</button><button class="arrow" id="next" aria-label="Next slide">→</button></nav>

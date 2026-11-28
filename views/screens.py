@@ -298,6 +298,8 @@ def _on_upload() -> None:
     if f is None:
         return
     proof = verify.check_pdf(f.getvalue(), f.name, st.session_state.persona)
+    if proof.eid == "receipts":
+        _route_statement(f.getvalue())
     st.session_state.last_proof = proof
     st.session_state.up_n = st.session_state.get("up_n", 0) + 1  # fresh uploader for the next file
     _accept(proof)
@@ -343,12 +345,124 @@ def _proof_card(proof) -> str:
         {_checks_html(proof) if proof.status == "failed" else ""}</div>{pts}</li>"""
 
 
+# ── Rishabh's wage route: statement → classify_mixed_account → payers_to_confirm (src/, his modules) ──
+try:
+    from src.statement_reader import read_statement as _read_statement  # type: ignore
+    from src.mixed_accounts import classify_mixed_account as _classify  # type: ignore
+    from src.mixed_accounts import payers_to_confirm as _payers_to_confirm  # type: ignore
+    WAGE_ROUTE = True
+except Exception:  # not on this branch yet: the card stays hidden
+    WAGE_ROUTE = False
+
+
+def _vendor_id() -> str:
+    pid = st.session_state.persona
+    return pid.upper() if pid.startswith("demo") else pid
+
+
+def _run_wage_route() -> None:
+    """Re-run Rishabh's classifier with the current declarations and store what the UI needs."""
+    stmt = st.session_state.get("stmt")
+    if not stmt:
+        return
+    decl = st.session_state.get("declarations", [])
+    income, _exp, _audit, cps, _flags = _classify(stmt["transactions"], decl, as_of=stmt["period_end"])
+    rows = income.to_dict("records") if hasattr(income, "to_dict") else list(income)
+    wages = sum(float(r.get("amount", 0)) for r in rows if r.get("source_type") == "wage_income")
+    st.session_state.wage_state = dict(payers=_payers_to_confirm(cps), counted_wages=wages)
+
+
+def _route_statement(data: bytes) -> None:
+    if not WAGE_ROUTE:
+        return
+    try:
+        res = _read_statement(data, _vendor_id())
+    except Exception as exc:  # reader can't parse this layout: say so, don't crash the upload
+        st.session_state.stmt_issues = [f"Statement reader: {exc}"]
+        return
+    st.session_state.stmt_issues = [] if res.trustworthy else list(res.issues)
+    st.session_state.stmt = dict(transactions=res.transactions, period_end=res.period_end)
+    _run_wage_route()
+
+
+def _declare(ref: str, role: str, status: str, evidence: str | None) -> None:
+    decl = [d for d in st.session_state.get("declarations", []) if d["counterparty_ref"] != ref]
+    decl.append(dict(vendor_id=_vendor_id(), counterparty_ref=ref, declared_role=role,
+                     verification_status=status, evidence_ref=evidence))
+    st.session_state.declarations = decl
+    _run_wage_route()
+
+
+def _answer(ref: str, choice: str) -> None:
+    st.session_state.setdefault("payer_answers", {})[ref] = choice
+    if choice == "family":
+        _declare(ref, "family", "declared", None)
+
+
+def _on_letter(ref: str) -> None:
+    f = st.session_state.get(f"letter_{ref}")
+    if f is None:
+        return
+    proof = verify.check_employer_letter(f.getvalue(), f.name, st.session_state.persona)
+    st.session_state.setdefault("letter_results", {})[ref] = proof
+    _declare(ref, "employer", "verified" if proof.status == "verified" else "declared", f.name)
+    ws = st.session_state.get("wage_state", {})
+    if proof.status == "verified" and ws.get("counted_wages", 0) > 0 and "wages" not in st.session_state.evidence:
+        _accept(proof)
+
+
+def _who_pays_panel() -> None:
+    issues = st.session_state.get("stmt_issues") or []
+    ws = st.session_state.get("wage_state")
+    if not WAGE_ROUTE or (not ws and not issues):
+        return
+    with st.container(key="panel-whopays"):
+        md(f'<div class="vc-card-head vc-stack"><h2>{t("Who pays you?")}</h2>{sub_th("ใครจ่ายเงินให้คุณ")}</div>')
+        if issues:
+            md(f'<div class="vc-result bad"><div class="vc-result-head">{t("We couldn’t fully trust this statement")}</div>'
+               f'<ul class="vc-checks">{"".join(f"<li class=bad>{icon(chr(120), 15, 2.25)}<span>{esc(i)}</span></li>" for i in issues)}</ul></div>')
+        payers = (ws or {}).get("payers", [])
+        answers = st.session_state.get("payer_answers", {})
+        for p in payers:
+            ref = p["counterparty_ref"]
+            since = fdate(date.fromisoformat(str(p["first_seen"])[:10]), with_year=True) if p.get("first_seen") else ""
+            q = t("{label} · about {amt} a month since {since}. Is this your employer?",
+                  label=t(str(p.get("label", "Regular payer"))), amt=thb(float(p.get("monthly_amount_thb", 0))), since=since)
+            with st.container(key=f"payer-{ref}"):
+                md(f'<div class="vc-li-title">{esc(q)}</div><div class="vc-li-sub">{t("{n} payments", n=p.get("payments", 0))} · {esc(t(str(p.get("reason", ""))))}</div>')
+                ans = answers.get(ref)
+                if ans is None:
+                    c1, c2, c3 = st.columns(3)
+                    c1.button(t("Yes, my employer"), key=f"yes-{ref}", on_click=_answer, args=(ref, "employer"), width="stretch", type="primary")
+                    c2.button(t("No, family or friend"), key=f"no-{ref}", on_click=_answer, args=(ref, "family"), width="stretch")
+                    c3.button(t("Not sure"), key=f"ns-{ref}", on_click=_answer, args=(ref, "unsure"), width="stretch")
+                elif ans == "employer":
+                    st.file_uploader(t("Upload a letter from your employer (PDF)"), type=["pdf"], key=f"letter_{ref}",
+                                     on_change=_on_letter, args=(ref,))
+                    res = st.session_state.get("letter_results", {}).get(ref)
+                    if res is not None:
+                        ok = res.status == "verified"
+                        md(f'<div class="vc-result {"ok" if ok else "bad"}"><div class="vc-result-head">'
+                           f'{t("Employer confirmed. This pay now counts.") if ok else t("Not confirmed yet. It won’t count until the letter passes.")}</div>{_checks_html(res)}</div>')
+                    md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("Demo check: the letter must be a readable PDF with your name and words like employer, salary or wage.")}</span></div>')
+                else:
+                    md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>'
+                       f'{t("Marked as family or a friend. This money won’t count as income.") if ans == "family" else t("No answer saved. This pay stays held back.")}</span></div>')
+        counted = (ws or {}).get("counted_wages", 0)
+        if counted:
+            md(f'<div class="vc-result ok"><div class="vc-result-head">{icon("check", 16, 2.25)} {t("{amt} of wages now count as income", amt=thb(counted))}</div></div>')
+        elif payers:
+            md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{t("Regular pay only counts once you confirm the employer. This stops friends sending money and calling it salary.")}</span></div>')
+
+
 def _on_pp_upload(direction: str) -> None:
     key = f"pp_{direction}_{st.session_state.get('pp_n', 0)}"
     f = st.session_state.get(key)
     if f is None:
         return
-    proof, summ = verify.check_promptpay(f.getvalue(), f.name, st.session_state.persona, direction)
+    data = f.getvalue()
+    proof, summ = verify.check_promptpay(data, f.name, st.session_state.persona, direction)
+    _route_statement(data)
     st.session_state.setdefault("pp_results", {})[direction] = (proof, summ)
     st.session_state.pp_n = st.session_state.get("pp_n", 0) + 1
     _accept(proof)
@@ -397,8 +511,11 @@ def evidence() -> None:
                          key=f"upload_{st.session_state.get('up_n', 0)}", on_change=_on_upload)
         last = st.session_state.get("last_proof")
         if last is not None and last.source == "upload":
-            ok = last.status != "failed"
-            head = (t("{title} verified · +{pts}", title=title_of(last.eid), pts=earned(last)) if last.status == "verified"
+            ok = last.status != "failed" and not (last.status == "verified" and last.eid and earned(last) == 0)
+            zero_why = ("unpaid" if any(pm.paid is None for pm in getattr(last, "payments", [])) else "paid late")
+            head = (t("{title} checked: it’s real, but {why}, so it earns no points yet", title=title_of(last.eid), why=t(zero_why))
+                    if last.status == "verified" and last.eid and earned(last) == 0
+                    else t("{title} verified · +{pts}", title=title_of(last.eid), pts=earned(last)) if last.status == "verified"
                     else t("{title} received · we’re checking it", title=title_of(last.eid)) if ok
                     else t("Not counted. Fix the item marked ✗ and upload again."))
             md(f'<div class="vc-result {"ok" if ok else "bad"}"><div class="vc-result-head">{esc(head)}</div>'
@@ -406,6 +523,7 @@ def evidence() -> None:
         md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{t("Checks run on this phone: document type, your name, who issued it, and the months it covers. Demo checks, not bank-grade verification.")}</span></div>')
 
     _promptpay_panel()
+    _who_pays_panel()
 
     with st.container(key="panel-link"):
         md(f'<div class="vc-card-head vc-stack"><h2>{t("Link a bank app")}</h2>{sub_th("เชื่อมแอปธนาคาร")}</div>')
@@ -802,5 +920,7 @@ def set_persona(key: str) -> None:
     st.session_state.evidence = list(PERSONAS[key]["evidence"])
     st.session_state.proofs = [verify.on_file(e, CATALOGUE[e][5]) for e in PERSONAS[key]["evidence"]]
     st.session_state.last_proof = None
+    for k in ("stmt", "stmt_issues", "wage_state", "declarations", "payer_answers", "letter_results"):
+        st.session_state.pop(k, None)
     st.session_state.prev_score = None
     st.session_state.last_added = None
