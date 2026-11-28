@@ -316,6 +316,60 @@ def profile() -> None:
         st.rerun()
 
 
+def report() -> None:
+    """Report tab: a preview of every payment behind the score, and the PDF statement."""
+    from views import ledger
+    from views.report_pdf import build_pdf
+
+    p = PERSONAS[st.session_state.persona]
+    ev = st.session_state.evidence
+    r = score(ev)
+    sections = ledger.build(ev)
+    s = ledger.summary(sections)
+    md("""<h1 class="vc-title">Your statement</h1>
+          <div class="vc-sub">รายการชำระเงิน · Every bill, payment and sale behind your score, as a PDF.</div>""")
+
+    score_line = f"{r.score} · {r.band_label}" if r.score else "Not yet scored"
+    period = f"{s['start'].strftime('%-d %b %Y')} – {s['end'].strftime('%-d %b %Y')}" if sections else "No payments yet"
+    cells = [("Bills on time", f"{s['bills_on_time']} of {s['bills_total']}" if s["bills_total"] else "—"),
+             ("Housing on time", f"{s['housing_on_time']} of {s['housing_total']}" if s["housing_total"] else "—"),
+             ("Business sales", thb(s["sales_total"]) if s["sales_total"] else "—"),
+             ("Credit score", score_line)]
+    grid = "".join(f"<div><dt>{k}</dt><dd class='vc-num'>{esc(v)}</dd></div>" for k, v in cells)
+    md(f"""<section class="vc-report-card vc-statement" aria-label="Statement summary">
+        <div class="vc-rc-top"><span>Payment statement</span><span class="vc-sample on-navy">Sample</span></div>
+        <div class="vc-st-period">{esc(period)}</div>
+        <dl class="vc-st-grid">{grid}</dl>
+        <div class="vc-flag" aria-hidden="true"></div></section>""")
+
+    name = "New applicant" if st.session_state.persona == "new" else p["name"]
+    pdf = build_pdf(name, p["kind"], sections, score_line)
+    st.download_button("Download PDF statement", data=pdf, type="primary", icon=":material/picture_as_pdf:",
+                       file_name=f"VendorCredit_statement_{st.session_state.persona}.pdf", mime="application/pdf",
+                       width="stretch", disabled=not sections, key="dl-statement")
+    if not sections:
+        md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>Add a bill, rent or mortgage payment, '
+           f'or your business sales, and they will be listed here.</span></div>')
+        return
+
+    chip = {"On time": "verified", "Counted": "verified", "Late": "checking", "Checking": "checking", "Excluded": "rejected"}
+    for sec in sections:
+        latest = sorted(sec.rows, key=lambda row: row.when, reverse=True)[:3]
+        items = "".join(f"""<li><div class="vc-li-main"><div class="vc-li-title">{esc(row.what)}</div>
+            <div class="vc-li-sub">{esc(row.when.strftime('%-d %b %Y'))} · {esc(row.payee)}</div></div>
+            <div class="vc-st-right"><span class="vc-st-amt vc-num">{thb(row.amount) if row.amount else '—'}</span>
+            <span class="vc-chip {chip.get(row.status, 'rejected')}">{esc(row.status)}</span></div></li>""" for row in latest)
+        more = len(sec.rows) - len(latest)
+        foot = f'<div class="vc-st-more">+ {more} more in the PDF</div>' if more > 0 else ""
+        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{esc(sec.title)}</h2>
+             <div class="vc-th-h" lang="th">{esc(sec.thai)} · {len(sec.rows)} listed</div></div>
+             <ul class="vc-list vc-list-center">{items}</ul>{foot}</section>""")
+
+
+def thb(x: float) -> str:
+    return f"฿{x:,.0f}"
+
+
 def set_persona(key: str) -> None:
     st.session_state.persona = key
     st.session_state.evidence = list(PERSONAS[key]["evidence"])

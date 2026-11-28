@@ -350,6 +350,16 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-list-center li { align-items: center; }
 .vc-note-flat { padding: 0 4px; margin-top: -4px; }
 .vc-note b { color: var(--ink); font-weight: 600; }
+.vc-statement .vc-st-period { margin: 10px 0 12px; font-size: 1.05rem; font-weight: 600; }
+.vc-st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0; }
+.vc-st-grid > div { padding: 10px 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
+.vc-st-grid > div:nth-child(even) { padding-left: 14px; border-left: 1px solid rgb(255 255 255 / 0.14); }
+.vc-st-grid dt { font-size: 0.75rem; color: rgb(255 255 255 / 0.62); font-weight: 500; }
+.vc-st-grid dd { margin: 2px 0 0; font-size: 1.15rem; font-weight: 650; white-space: nowrap; }
+.vc-st-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0; flex: none; }
+.vc-st-right .vc-chip { margin-top: 4px; }
+.vc-st-amt { font-weight: 650; font-size: 1rem; }
+.vc-st-more { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 0.88rem; font-weight: 600; color: var(--ink-2); }
 .vc-report dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 0.98rem; }
 .vc-report dt { color: var(--ink-2); }
 .vc-report dd { margin: 0; font-weight: 600; text-align: right; }
@@ -423,9 +433,10 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
   gap: 4px !important; width: 100%% !important; max-width: none !important; --i: 0; }
 .st-key-tabbar:has(button:nth-of-type(2)[aria-checked="true"]) [role="radiogroup"] { --i: 1; }
 .st-key-tabbar:has(button:nth-of-type(3)[aria-checked="true"]) [role="radiogroup"] { --i: 2; }
+.st-key-tabbar:has(button:nth-of-type(4)[aria-checked="true"]) [role="radiogroup"] { --i: 3; }
 /* The sliding oval: a brighter glass lens with a specular rim */
 .st-key-tabbar [role="radiogroup"]::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
-  width: calc((100%% - 8px) / 3); border-radius: 999px;
+  width: calc((100%% - 12px) / 4); border-radius: 999px;
   transform: translateX(calc(var(--i) * (100%% + 4px)));
   background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.62));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(70 50 20 / 0.06),

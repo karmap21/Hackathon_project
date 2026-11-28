@@ -26,12 +26,13 @@ This file covers what the UI does, how to run it, how the backend plugs in, and 
 
 ## 3. The screens
 
-A bottom menu switches between three screens:
+A bottom menu switches between four screens:
 
 | Screen | What's on it |
 |---|---|
 | **Home** | Greeting ("Good morning, Somchai", plus a *Sample data* tag). A **big navy score tile** with an open ring that fills red → yellow → green up to the score, checkpoint lines at 550 / 650 / 750, the number counting up, and a band badge ("Fair · C"). An **Add evidence** button. *What's building your score* (top 3 reasons with points). *Needs attention* (evidence that doesn't count, with how to fix it). *Raise your score next* (tappable suggestions). Scrolling down collapses the big tile into a **compact tile** ("Your credit score is 566") pinned at the top |
 | **Evidence** | The compact score tile is pinned at the top, so the score visibly rises as you tap. Tappable rows grouped as Bills / Housing / Income / Collateral; tapping adds a **sample** document (simulated upload). *Your evidence* lists each item as **Verified** (counts), **Checking** (counts once confirmed) or **Not counted** (with the reason) |
+| **Report** | *Your statement*: a navy summary card (period, bills on time, housing on time, business sales, score), **Download PDF statement** (A4, multi-page, Thai rendered properly), then preview cards per section with the latest 3 payments. The data comes from `views/ledger.py`, a placeholder that should be replaced with Rishabh's verified bills and the accepted sales |
 | **Profile** | Leads with a navy **score report card**, a shareable object: a medium ring with the score, name, kind, band, and an *Issued / Verified / Not counted* strip. Then **Download score report** (a .txt file, greyed out until there's a score). *What your report includes*: Bills / Housing / Income / Collateral with counts and points. *Left out of your score*: each excluded item with its reason. A privacy note. *Demo person* switch last (Somchai · stall / Nok · rider / New user) |
 
 **Menu:** a floating Liquid Glass capsule. A glass oval slides to the selected tab. Scrolling down collapses it into a glass circle showing the current tab's icon; scrolling up or tapping the circle expands it.
@@ -56,7 +57,7 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m streamlit run app.py --server.address 0.0.0.0
 ```
 
-Open http://localhost:8501. `requirements.txt` only pins `streamlit==1.67.0`, which is all the UI needs. **Karma owns dependencies:** add the backend's packages when it's wired in.
+Open http://localhost:8501. `requirements.txt` pins `streamlit`, `fpdf2` and `uharfbuzz` (for the PDF). **Karma owns dependencies:** add the backend's packages when it's wired in.
 
 **On a phone:** campus Wi-Fi blocks phone-to-laptop connections. The laptop's address is `192.0.0.2`, an IPv6-only translation address, so the local network URL won't open. Use a public tunnel instead:
 
@@ -91,6 +92,7 @@ Add `&still=1` to turn the count-up animation off (used for screenshots). Eviden
 | `app.py` | Page setup, demo-link handling, the three tabs, the bottom menu, and a small injected script that collapses the menu on scroll |
 | `views/screens.py` | All three screens and their parts: `hero()` (score tile), `ring()`, `compact()`, `evidence_item()`, `_row()`, `profile()`, `_report()` (the downloaded text) |
 | `views/theme.py` | **All styling.** Colour tokens in OKLCH (`TOKENS`), injected CSS, inline SVG icons. Styles Streamlit widgets by `data-testid` and `st-key-*` |
+| `views/ledger.py`, `views/report_pdf.py` | ⚠️ Placeholder ledger of dated payments built from the evidence, and the PDF statement generator (fpdf2 + uharfbuzz, `static/fonts/Anuphan.ttf`) |
 | `views/score_stub.py` | ⚠️ **Placeholder scoring and sample data:** `CATALOGUE` (evidence types, points, status, Thai names), `PERSONAS`, `score()` |
 | `static/fonts/` | Anuphan web fonts, served by Streamlit static serving (`.streamlit/config.toml`) |
 | `DESIGN.md`, `.impeccable/design.json`, `PRODUCT.md` | The design system and product context |

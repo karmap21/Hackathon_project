@@ -16,7 +16,8 @@ from views.theme import inject_css  # noqa: E402
 
 inject_css()
 
-TABS = {"Home": ":material/home:", "Evidence": ":material/description:", "Profile": ":material/person:"}
+TABS = {"Home": ":material/home:", "Evidence": ":material/description:", "Report": ":material/summarize:",
+        "Profile": ":material/person:"}
 
 # Demo links: open straight into a state, e.g. ?persona=nok&tab=Evidence&add=rent
 # Applied once per browser session, so tapping around afterwards works normally.
@@ -40,7 +41,8 @@ if st.session_state.get("still"):
                 ".vc-count{--vc-n:var(--to)!important}.vc-ring{--vc-fill:var(--fill)!important}</style>",
                 unsafe_allow_html=True)
 
-{"Home": screens.home, "Evidence": screens.evidence, "Profile": screens.profile}[st.session_state.tab]()
+{"Home": screens.home, "Evidence": screens.evidence, "Report": screens.report,
+ "Profile": screens.profile}[st.session_state.tab]()
 
 # Seen the score animate once; later reruns start from the current value.
 st.session_state.prev_score = screens.score(st.session_state.evidence).score
