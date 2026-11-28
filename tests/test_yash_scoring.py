@@ -144,6 +144,19 @@ class CycleAwareRegularity(unittest.TestCase):
         self.assertGreaterEqual(s["regularity_points"], 90)
         self.assertIn("expected payments arrived", s["reasons"][0])
 
+    def test_monthly_verified_wage_is_regular(self):
+        cov = [dict(vendor_id="W01", coverage_start="2026-05-01", coverage_end=AS_OF)]
+        pay = [(date(2026, m, 25), 9_000) for m in range(5, 11)]
+        rows = sales_rows("W01", pay, "wage_income")
+        _, f = build_features(shop("W01", "Delivery rider"), rows, cov, AS_OF)
+        row = f.iloc[0]
+        self.assertEqual(row["cycle"], "monthly")
+        self.assertEqual(row["period_coverage"], 1.0)
+        self.assertAlmostEqual(row["period_variation"], 0.0)
+        s = score_vendors(None, f).iloc[0]
+        self.assertEqual(s["regularity_points"], 100)
+        self.assertIn("full months", s["reasons"][0])
+
     @unittest.skipUnless(importlib.util.find_spec("src.seasonality"), "Rishabh's seasonality.py not merged yet")
     def test_expected_seasonal_dip_is_not_irregular(self):
         fx = load_fixtures(42)
