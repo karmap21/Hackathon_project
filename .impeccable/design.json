@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T11:51:28.901994+00:00",
+  "title": "Design System: VendorCredit",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Cool Grey Ground",
+        "canonical": "oklch(96.6% 0.005 275)",
+        "tonalRamp": [
+          "oklch(15% 0.002 275)",
+          "oklch(27% 0.003 275)",
+          "oklch(39% 0.004 275)",
+          "oklch(51% 0.005 275)",
+          "oklch(63% 0.004 275)",
+          "oklch(75% 0.004 275)",
+          "oklch(86% 0.003 275)",
+          "oklch(95% 0.002 275)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "oklch(100% 0 0)",
+        "tonalRamp": [
+          "oklch(15% 0.0 0)",
+          "oklch(27% 0.0 0)",
+          "oklch(39% 0.0 0)",
+          "oklch(51% 0.0 0)",
+          "oklch(63% 0.0 0)",
+          "oklch(75% 0.0 0)",
+          "oklch(86% 0.0 0)",
+          "oklch(95% 0.0 0)"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Well Grey",
+        "canonical": "oklch(94.2% 0.008 275)",
+        "tonalRamp": [
+          "oklch(15% 0.004 275)",
+          "oklch(27% 0.005 275)",
+          "oklch(39% 0.006 275)",
+          "oklch(51% 0.008 275)",
+          "oklch(63% 0.007 275)",
+          "oklch(75% 0.006 275)",
+          "oklch(86% 0.005 275)",
+          "oklch(95% 0.004 275)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Navy-Black Ink",
+        "canonical": "oklch(21% 0.035 280)",
+        "tonalRamp": [
+          "oklch(15% 0.017 280)",
+          "oklch(27% 0.023 280)",
+          "oklch(39% 0.028 280)",
+          "oklch(51% 0.033 280)",
+          "oklch(63% 0.031 280)",
+          "oklch(75% 0.026 280)",
+          "oklch(86% 0.021 280)",
+          "oklch(95% 0.017 280)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "oklch(46% 0.025 280)",
+        "tonalRamp": [
+          "oklch(15% 0.012 280)",
+          "oklch(27% 0.016 280)",
+          "oklch(39% 0.02 280)",
+          "oklch(51% 0.024 280)",
+          "oklch(63% 0.022 280)",
+          "oklch(75% 0.019 280)",
+          "oklch(86% 0.015 280)",
+          "oklch(95% 0.012 280)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "oklch(55% 0.02 280)",
+        "tonalRamp": [
+          "oklch(15% 0.01 280)",
+          "oklch(27% 0.013 280)",
+          "oklch(39% 0.016 280)",
+          "oklch(51% 0.019 280)",
+          "oklch(63% 0.018 280)",
+          "oklch(75% 0.015 280)",
+          "oklch(86% 0.012 280)",
+          "oklch(95% 0.01 280)"
+        ]
+      },
+      "navy": {
+        "role": "primary",
+        "displayName": "Flag Navy",
+        "canonical": "oklch(29% 0.085 282)",
+        "tonalRamp": [
+          "oklch(15% 0.042 282)",
+          "oklch(27% 0.055 282)",
+          "oklch(39% 0.068 282)",
+          "oklch(51% 0.081 282)",
+          "oklch(63% 0.076 282)",
+          "oklch(75% 0.063 282)",
+          "oklch(86% 0.051 282)",
+          "oklch(95% 0.042 282)"
+        ]
+      },
+      "navy-2": {
+        "role": "primary",
+        "displayName": "Deep Flag Navy",
+        "canonical": "oklch(36% 0.09 282)",
+        "tonalRamp": [
+          "oklch(15% 0.044 282)",
+          "oklch(27% 0.058 282)",
+          "oklch(39% 0.072 282)",
+          "oklch(51% 0.085 282)",
+          "oklch(63% 0.081 282)",
+          "oklch(75% 0.067 282)",
+          "oklch(86% 0.054 282)",
+          "oklch(95% 0.044 282)"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "Flag Red",
+        "canonical": "oklch(50% 0.19 20)",
+        "tonalRamp": [
+          "oklch(15% 0.093 20)",
+          "oklch(27% 0.122 20)",
+          "oklch(39% 0.151 20)",
+          "oklch(51% 0.18 20)",
+          "oklch(63% 0.171 20)",
+          "oklch(75% 0.142 20)",
+          "oklch(86% 0.115 20)",
+          "oklch(95% 0.093 20)"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Temple Gold",
+        "canonical": "oklch(83% 0.145 85)",
+        "tonalRamp": [
+          "oklch(15% 0.071 85)",
+          "oklch(27% 0.093 85)",
+          "oklch(39% 0.115 85)",
+          "oklch(51% 0.138 85)",
+          "oklch(63% 0.13 85)",
+          "oklch(75% 0.108 85)",
+          "oklch(86% 0.088 85)",
+          "oklch(95% 0.071 85)"
+        ]
+      },
+      "ok": {
+        "role": "status",
+        "displayName": "Verified Green",
+        "canonical": "oklch(51% 0.12 155)",
+        "tonalRamp": [
+          "oklch(15% 0.059 155)",
+          "oklch(27% 0.077 155)",
+          "oklch(39% 0.096 155)",
+          "oklch(51% 0.114 155)",
+          "oklch(63% 0.108 155)",
+          "oklch(75% 0.089 155)",
+          "oklch(86% 0.073 155)",
+          "oklch(95% 0.059 155)"
+        ]
+      },
+      "ok-soft": {
+        "role": "status",
+        "displayName": "Verified Wash",
+        "canonical": "oklch(95% 0.04 155)",
+        "tonalRamp": [
+          "oklch(15% 0.02 155)",
+          "oklch(27% 0.026 155)",
+          "oklch(39% 0.032 155)",
+          "oklch(51% 0.038 155)",
+          "oklch(63% 0.036 155)",
+          "oklch(75% 0.03 155)",
+          "oklch(86% 0.024 155)",
+          "oklch(95% 0.02 155)"
+        ]
+      },
+      "wait": {
+        "role": "status",
+        "displayName": "Checking Amber",
+        "canonical": "oklch(52% 0.11 65)",
+        "tonalRamp": [
+          "oklch(15% 0.054 65)",
+          "oklch(27% 0.071 65)",
+          "oklch(39% 0.088 65)",
+          "oklch(51% 0.104 65)",
+          "oklch(63% 0.099 65)",
+          "oklch(75% 0.082 65)",
+          "oklch(86% 0.067 65)",
+          "oklch(95% 0.054 65)"
+        ]
+      },
+      "wait-soft": {
+        "role": "status",
+        "displayName": "Checking Wash",
+        "canonical": "oklch(95.5% 0.045 80)",
+        "tonalRamp": [
+          "oklch(15% 0.022 80)",
+          "oklch(27% 0.029 80)",
+          "oklch(39% 0.036 80)",
+          "oklch(51% 0.043 80)",
+          "oklch(63% 0.04 80)",
+          "oklch(75% 0.034 80)",
+          "oklch(86% 0.027 80)",
+          "oklch(95% 0.022 80)"
+        ]
+      },
+      "off": {
+        "role": "status",
+        "displayName": "Not Counted Grey",
+        "canonical": "oklch(50% 0.02 280)",
+        "tonalRamp": [
+          "oklch(15% 0.01 280)",
+          "oklch(27% 0.013 280)",
+          "oklch(39% 0.016 280)",
+          "oklch(51% 0.019 280)",
+          "oklch(63% 0.018 280)",
+          "oklch(75% 0.015 280)",
+          "oklch(86% 0.012 280)",
+          "oklch(95% 0.01 280)"
+        ]
+      },
+      "off-soft": {
+        "role": "status",
+        "displayName": "Not Counted Wash",
+        "canonical": "oklch(94.5% 0.006 280)",
+        "tonalRamp": [
+          "oklch(15% 0.003 280)",
+          "oklch(27% 0.004 280)",
+          "oklch(39% 0.005 280)",
+          "oklch(51% 0.006 280)",
+          "oklch(63% 0.005 280)",
+          "oklch(75% 0.004 280)",
+          "oklch(86% 0.004 280)",
+          "oklch(95% 0.003 280)"
+        ]
+      },
+      "hair": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(20 22 60 / 0.09)"
+      },
+      "hair-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "rgb(20 22 60 / 0.15)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Score",
+        "purpose": "Hero score number only; 1.9rem in mini bar, 3rem in report."
+      },
+      "headline": {
+        "displayName": "Screen Title",
+        "purpose": "Screen titles; greeting at 1.45rem."
+      },
+      "title": {
+        "displayName": "Card Heading",
+        "purpose": "Card and section headings."
+      },
+      "body": {
+        "displayName": "Row Title",
+        "purpose": "Row titles and points."
+      },
+      "body-sub": {
+        "displayName": "Row Explanation",
+        "purpose": "Reason line under a row title (ink-2)."
+      },
+      "thai-sub": {
+        "displayName": "Thai Subtitle",
+        "purpose": "Thai translation beneath an English heading (ink-3, lang=th)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, tab labels, gauge labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hero-lift",
+        "value": "0 18px 40px -22px oklch(29% 0.085 282 / 0.7)",
+        "purpose": "Score card."
+      },
+      {
+        "name": "mini-lift",
+        "value": "0 12px 28px -16px oklch(29% 0.085 282 / 0.8)",
+        "purpose": "Sticky mini score bar."
+      },
+      {
+        "name": "contact",
+        "value": "0 1px 2px rgb(20 22 60 / 0.04)",
+        "purpose": "White cards."
+      },
+      {
+        "name": "snackbar",
+        "value": "0 12px 30px -12px rgb(20 22 60 / 0.5)",
+        "purpose": "Toast."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All score motion and press transforms."
+      },
+      {
+        "name": "score-count",
+        "value": "1100ms",
+        "purpose": "@property --vc-n integer count-up from --from to --to."
+      },
+      {
+        "name": "gauge-grow",
+        "value": "1100ms",
+        "purpose": "Gauge width --w0 to --w."
+      },
+      {
+        "name": "delta-rise",
+        "value": "700ms",
+        "purpose": "Rise delta: translateY 6px + blur 3px to rest."
+      },
+      {
+        "name": "control",
+        "value": "160ms ease-out / 140ms transform",
+        "purpose": "Button background, border and press scale 0.98."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "column",
+        "value": "480px"
+      }
+    ],
+    "platform": {
+      "stack": "Streamlit 1.67; CSS injected via st.markdown; widgets restyled by data-testid and st-key-* classes; opened on Android phones via a public URL.",
+      "quirks": [
+        "h2 is wrapped in stHeadingWithActionElements.",
+        "Sticky must target [data-testid=stLayoutWrapper]:has(> .st-key-mini).",
+        "Markdown HTML must be flattened through md() or indentation renders as code blocks.",
+        "Material Symbols Rounded is a static weight-400 cut; icon-stroke-matches-text cannot apply to it. Inline SVG icons use stroke 2.0 beside 500-600 text, 1.75 beside 400."
+      ],
+      "pending": [
+        "Thai subtitle wording awaits review by a Thai speaker."
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Navy full-width pill for the one main action (Add evidence, Download score report).",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Add evidence</button>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-btn{min-height:56px;padding:0 24px;border-radius:999px;font:600 1.05rem Anuphan,sans-serif;border:1px solid var(--hair-strong);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:background-color 160ms ease-out,transform 140ms var(--ease),border-color 160ms ease-out;}.ds-btn:hover{border-color:var(--navy);color:var(--navy);}.ds-btn:active{transform:scale(0.98);}.ds-btn:focus-visible{outline:3px solid var(--red);outline-offset:2px;}.ds-btn-primary{background:var(--navy);color:white;border-color:transparent;}.ds-btn-primary:hover{background:var(--navy-2);color:white;}"
+    },
+    {
+      "name": "Secondary Pill",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White pill with alpha border for secondary actions.",
+      "html": "<button class=\"ds-btn\">Try another sample</button>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-btn{min-height:56px;padding:0 24px;border-radius:999px;font:600 1.05rem Anuphan,sans-serif;border:1px solid var(--hair-strong);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:background-color 160ms ease-out,transform 140ms var(--ease),border-color 160ms ease-out;}.ds-btn:hover{border-color:var(--navy);color:var(--navy);}.ds-btn:active{transform:scale(0.98);}.ds-btn:focus-visible{outline:3px solid var(--red);outline-offset:2px;}"
+    },
+    {
+      "name": "Score Card",
+      "kind": "card",
+      "refersTo": "score-card",
+      "description": "Navy hero with text texture, count-up score, gold band chip and gauge, flag band at its foot.",
+      "html": "<section class=\"ds-hero\"><div class=\"ds-hero-top\"><span class=\"ds-hero-label\">Your VendorCredit score</span><span class=\"ds-band\">Good · B</span></div><div class=\"ds-score\">682<small>/ 850</small></div><div class=\"ds-gauge\"><i style=\"width:69%\"></i><b style=\"left:36%\"></b><b style=\"left:64%\"></b><b style=\"left:82%\"></b></div><div class=\"ds-foot\">Built from 4 verified pieces of sample evidence</div><div class=\"ds-flag\"></div></section>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-hero{position:relative;overflow:hidden;max-width:420px;border-radius:28px;color:white;background:var(--navy);padding:22px 22px 40px;box-shadow:0 18px 40px -22px oklch(29% 0.085 282 / 0.7);}.ds-hero-top{display:flex;justify-content:space-between;align-items:center;}.ds-hero-label{font-size:.95rem;font-weight:500;color:rgb(255 255 255 / .78);}.ds-band{border-radius:999px;padding:5px 12px;background:var(--gold);color:var(--navy);font-weight:650;font-size:.85rem;}.ds-score{font-size:4.6rem;line-height:1;font-weight:700;letter-spacing:-.04em;margin:14px 0 4px;font-variant-numeric:tabular-nums;}.ds-score small{font-size:1.05rem;font-weight:500;letter-spacing:0;color:rgb(255 255 255 / .62);margin-left:6px;}.ds-gauge{position:relative;height:10px;border-radius:5px;background:rgb(255 255 255 / .14);margin:18px 0 8px;}.ds-gauge i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--gold);}.ds-gauge b{position:absolute;top:-3px;bottom:-3px;width:2px;background:rgb(255 255 255 / .35);}.ds-foot{margin-top:14px;font-size:.92rem;color:rgb(255 255 255 / .8);}.ds-flag{position:absolute;left:0;right:0;bottom:0;height:18px;background:linear-gradient(to bottom,var(--red) 0 16.66%,white 16.66% 33.33%,var(--navy-2) 33.33% 66.66%,white 66.66% 83.33%,var(--red) 83.33% 100%);}"
+    },
+    {
+      "name": "Evidence Row",
+      "kind": "custom",
+      "refersTo": "evidence-row",
+      "description": "Tappable row: sunken icon tile, title with subline, CSS chevron; nested radius 20 − 10 = 10.",
+      "html": "<button class=\"ds-row\"><span class=\"ds-tile\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 2 3 14h9l-1 8 10-12h-9l1-8z\"/></svg></span><span class=\"ds-row-text\">Electricity bill<span>12 months of on-time payments</span></span></button>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-row{position:relative;display:flex;align-items:center;gap:14px;width:100%;max-width:420px;min-height:76px;padding:10px 48px 10px 10px;border-radius:20px;border:1px solid var(--hair);background:var(--surface);color:var(--ink);text-align:left;font-family:inherit;cursor:pointer;}.ds-row:hover{border-color:var(--hair-strong);}.ds-row:focus-visible{outline:3px solid var(--red);outline-offset:2px;}.ds-row::after{content:'';position:absolute;right:20px;top:50%;width:9px;height:9px;border-right:2px solid var(--ink-3);border-top:2px solid var(--ink-3);transform:translateY(-50%) rotate(45deg);}.ds-tile{width:56px;height:56px;border-radius:10px;display:grid;place-items:center;background:var(--sunken);color:var(--navy);flex:none;}.ds-row-text{font-size:1.02rem;font-weight:600;line-height:1.3;}.ds-row-text span{display:block;font-size:.86rem;font-weight:400;color:var(--ink-2);margin-top:2px;}"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "status-chip-verified",
+      "description": "Evidence state: Verified, Checking, Not counted.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip ok\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>Verified</span><span class=\"ds-chip wait\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>Checking</span><span class=\"ds-chip off\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15 9-6 6M9 9l6 6\"/></svg>Not counted</span><span class=\"ds-band\">Good · B</span></div>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}.ds-chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px 3px 8px;font-size:.8rem;font-weight:600;}.ok{color:var(--ok);background:var(--ok-soft);}.wait{color:var(--wait);background:var(--wait-soft);}.off{color:var(--off);background:var(--off-soft);}.ds-band{border-radius:999px;padding:5px 12px;background:var(--gold);color:var(--navy);font-weight:650;font-size:.85rem;}"
+    },
+    {
+      "name": "Explanation Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White card with bilingual heading and hairline-divided reasons with points.",
+      "html": "<section class=\"ds-card\"><h2>What’s building your score</h2><div class=\"ds-th\" lang=\"th\">ที่มาของคะแนน</div><ul><li><div><b>Electricity bill</b><span>12 months on time</span></div><em>+42</em></li><li><div><b>Phone bill</b><span>8 months on time</span></div><em>+28</em></li></ul></section>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-card{max-width:420px;background:var(--surface);border-radius:28px;padding:22px;border:1px solid var(--hair);box-shadow:0 1px 2px rgb(20 22 60 / .04);}.ds-card h2{font-size:1.2rem;font-weight:650;letter-spacing:-.015em;margin:0;line-height:1.25;}.ds-th{font-size:.85rem;color:var(--ink-3);margin:2px 0 6px;}.ds-card ul{list-style:none;margin:0;padding:0;}.ds-card li{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--hair);}.ds-card li:first-child{border-top:0;}.ds-card b{display:block;font-weight:600;font-size:1.02rem;}.ds-card span{font-size:.88rem;color:var(--ink-2);}.ds-card em{font-style:normal;font-weight:650;color:var(--ok);font-variant-numeric:tabular-nums;align-self:center;}"
+    },
+    {
+      "name": "Bottom Tab Bar",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "Fixed translucent tab bar; active tab navy label with flag-red icon.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"on\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11 12 4l9 7v9H3z\"/></svg>Home</button><button><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 3h9l4 4v14H6z\"/></svg>Evidence</button><button><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1-4 4-6 8-6s7 2 8 6\"/></svg>Profile</button></nav>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-tabs{display:flex;max-width:480px;background:rgb(255 255 255 / .94);backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--hair);padding:6px 12px 8px;}.ds-tabs button{flex:1;min-height:58px;border:0;background:transparent;color:var(--ink-3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 .78rem Anuphan,sans-serif;border-radius:14px;cursor:pointer;}.ds-tabs button.on{color:var(--navy);}.ds-tabs button.on svg{color:var(--red);}.ds-tabs button:focus-visible{outline:3px solid var(--red);outline-offset:2px;}"
+    },
+    {
+      "name": "Snackbar",
+      "kind": "custom",
+      "refersTo": "snackbar",
+      "description": "Android-style toast above the tab bar.",
+      "html": "<div class=\"ds-snack\">+18 · Rent payments</div>",
+      "css": ":host{--canvas:oklch(96.6% 0.005 275);--surface:oklch(100% 0 0);--sunken:oklch(94.2% 0.008 275);--ink:oklch(21% 0.035 280);--ink-2:oklch(46% 0.025 280);--ink-3:oklch(55% 0.02 280);--navy:oklch(29% 0.085 282);--navy-2:oklch(36% 0.09 282);--red:oklch(50% 0.19 20);--gold:oklch(83% 0.145 85);--ok:oklch(51% 0.12 155);--ok-soft:oklch(95% 0.04 155);--wait:oklch(52% 0.11 65);--wait-soft:oklch(95.5% 0.045 80);--off:oklch(50% 0.02 280);--off-soft:oklch(94.5% 0.006 280);--hair:rgb(20 22 60 / 0.09);--hair-strong:rgb(20 22 60 / 0.15);--ease:cubic-bezier(0.16,1,0.3,1);font-family:Anuphan,-apple-system,sans-serif;color:var(--ink);}.ds-snack{max-width:456px;padding:14px 18px;border-radius:16px;background:var(--ink);color:white;font-size:.95rem;box-shadow:0 12px 30px -12px rgb(20 22 60 / .5);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Score in the Flag",
+    "overview": "The credit score is the hero. Every screen builds it, explains it, or shares it. The system is a phone app shell in the browser: a cool light-grey ground, white rounded rows, and one navy score card that carries the flag. The score card is the only dark, textured, animated surface on a screen. Everything else stays quiet so the number reads first.\n\nThe Thai flag provides the structure: navy for the hero and for primary actions, white for surfaces, and red held back for focus and the active tab. Temple gold is the score's own colour. It appears on the gauge, the band chip and the rise delta, and nowhere that isn't about the score. Type is Anuphan by Cadson Demak, one family for Thai and Latin, so bilingual headings share a single voice.\n\nThis is not a bank dashboard. There is no grid of equal metric tiles. Lists are explanations (\"what's building your score\"), and each row gives a reason, not a figure in isolation.",
+    "keyCharacteristics": [
+      "One navy hero per screen: the score card on Home, the sticky mini score bar on Evidence.",
+      "Gold belongs only to the score.",
+      "Bilingual headings: English title, Thai subtitle beneath it in lighter grey at 400 weight.",
+      "Generous phone-scale targets: 56px pills, 76px rows, 58px tabs.",
+      "Motion only on the score: a count-up number and a growing gauge."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Is the Score Rule",
+        "body": "Temple gold marks the score and its band, and nothing else. If it isn't about the number, it isn't gold.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Is a Signal Rule",
+        "body": "Flag red is used only for focus, the active tab icon and the flag band. It is never used for buttons, errors or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Alpha Border Rule",
+        "body": "Every border and divider is `hair` or `hair-strong` (alpha navy). There are no solid hex borders.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Score Rule",
+        "body": "Every number that changes (score, points, report values) uses `font-variant-numeric: tabular-nums` so a count-up never shifts the layout.",
+        "section": "typography"
+      },
+      {
+        "name": "The Translation Sits Beneath Rule",
+        "body": "Thai text goes under its English heading at 400 weight in ink-3. It is never placed above the heading as a label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Only the Score Floats Rule",
+        "body": "A visible lift is reserved for navy score surfaces. Everything else sits flat on the ground.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** author new colours as OKLCH entries in `TOKENS`, and interpolate any gradient `in oklch`.",
+      "**Do** use `hair` or `hair-strong` alpha borders, never solid hex.",
+      "**Do** derive nested radii as outer minus padding (row 20 − 10 = tile 10).",
+      "**Do** keep one navy score surface per screen, carrying gold for the score and band.",
+      "**Do** give every heading a Thai subtitle beneath it (400, ink-3, `lang=\"th\"`). The current Thai wording is pending review by a Thai speaker.",
+      "**Do** use tabular numerals for any changing number, and honour `prefers-reduced-motion`.",
+      "**Do** flatten markdown HTML through the `md()` helper. Indented HTML becomes a code block in Streamlit.",
+      "**Do** target Streamlit by `data-testid` and `st-key-*` classes. Headings sit inside `stHeadingWithActionElements`. Sticky positioning must go on the `stLayoutWrapper` (`:has(> .st-key-mini)`), not on the keyed element itself."
+    ],
+    "donts": [
+      "**Don't** build a grid of equal metric tiles. The score is the hero, and lists explain it.",
+      "**Don't** use gold for anything that isn't the score, or as text on white.",
+      "**Don't** use flag red for buttons, errors or decoration. It is reserved for focus, the active tab icon and the flag band.",
+      "**Don't** lift white cards with real shadows. Only navy score surfaces float.",
+      "**Don't** put Thai or any label above a heading as a kicker. Translations go beneath.",
+      "**Don't** use `100vh`. Use `100dvh`."
+    ]
+  }
+}

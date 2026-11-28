@@ -26,8 +26,32 @@ Use `river_inputs(fixtures, "clean")`, `"ordinary_transfer"` or `"mixed"` for pa
 
 ## Diya’s pitch segment
 
-“On this fictional River Tea Shop case, the sales evidence is identical in both statements. An ordinary personal transfer stays out of sales and leaves the review status alone. In the second statement, a transfer was claimed as a sale, but the supporting record identifies it as personal. That conflict sends the application to a reviewer. The cash-flow score stays the same, and the case adds zero to the amount offered.” Use this wording once the integrated output confirms it.
+Adi opens the clean and mixed River Tea Shop examples on Slide 4, then finishes on the merchant report. Once the shared app confirms score parity, use this wording.
+
+“Both statements capture the same sales for River Tea Shop. The ordinary personal transfer stays out of recorded sales. Another transfer was entered as a sale, but the source record shows it was personal, so a lender reviewer would check that conflict. The same sales evidence gives both versions the same score. Here’s the merchant report the shop can take to a lender.”
 
 ## Codex evidence
 
 Codex built the seeded generator and a paired River fixture that preserves every genuine sale ID across three variants. Six local regression tests passed, including the check that the mixed and clean inputs contain identical genuine sales. Re-run the tests with the command above.
+
+
+## Independent verification
+
+Run `python3 -m unittest discover -s tests -p 'test_diya*.py'` from the repository root. Sixteen tests passed using the fixture generator, the classifier from main, and the review, seasonality, obligations and policy modules from Rishabh’s workstream. Four shared-pipeline tests were skipped while the pipeline was pending.
+
+- River’s three statements produce identical accepted sales. Only the contradicted claim triggers referral.
+- Mali’s buyer concentration and surge trigger review. Pim’s fixed prices and Kanya’s expected seasonal dip clear review.
+- Policy checks use a fixed demo score. They confirm Somchai’s worked ฿1,066.19 monthly payment, ฿600 expected loss on that example, zero offer exposure from River, the existing-loan deduction for Lek and the release of Kanya’s old repayment when refinancing.
+- River’s accepted sales, features, score, demo risk estimate and reasons matched across all three variants against Yash’s transparent scorecard. Four shared-pipeline checks remain. Replace worked pitch figures with the shared app’s actual output before presenting.
+
+### Provisional pitch figures from the team modules
+
+With seed 42 and as of 31 October 2026, a local assembly of the classifier on main, Yash’s scorecard and Rishabh’s policy produced Somchai’s score of 747 (Band B) and a ฿12,000 illustrative offer at ฿1,083.10/month. River scored 734 (Band B) and went to manual review with zero offered exposure. Check those values on the shared app before updating slides. The ฿1,066.19 figure is the worked Band A example.
+
+### Utility and collateral checks
+
+Two more tests passed against Rishabh’s branch. Six synthetic electricity bills name MEA and match Dao’s shop. The MWA water bill was rejected because its account belongs to the landlord. In S09, the freezer is the only asset with supported shop ownership and still needs a lien check. The oven is leased and the mixer lacks ownership evidence. The fixture now includes synthetic purchase prices and ages to support valuation.
+
+### Mixed-account fixture
+
+`load_mixed_account_fixture()` returns the roster, coverage, account transactions and declarations for fictional S11, a snack stall using personal QR only. It has no merchant-settlement rows. Pass `account_transactions` and `declared_counterparties` to `classify_mixed_account`. The default covers customer sales, supplier costs, family transfers, own-account transfers and loan proceeds. `include_employer_controls=True` adds separate classifier-test examples for a verified employer and a declared employer with returned funds. Keep these controls outside business scoring. All three fixture checks passed against Rishabh’s mixed-account classifier. The combined local run completed with 21 passes and four pending shared-pipeline checks.
