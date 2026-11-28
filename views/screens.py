@@ -141,18 +141,18 @@ def home() -> None:
             f"""<li><div class="vc-li-main"><div class="vc-li-title">{esc(CATALOGUE[e][7])}</div>
                 <div class="vc-li-sub">{esc(CATALOGUE[e][1])}</div></div><span class="vc-pts">+{pts}</span></li>"""
             for e, pts in r.contributions[:3])
-        md(f"""<section class="vc-card"><div class="vc-card-head"><h2>What’s building your score<span class="vc-th vc-th-h" lang="th">ที่มาของคะแนน</span></h2></div>
+        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>What’s building your score</h2><div class="vc-th-h" lang="th">ที่มาของคะแนน</div></div>
              <ul class="vc-list">{rows}</ul></section>""")
 
     pending = [e for e in st.session_state.evidence if CATALOGUE[e][5] != "verified"]
     if pending:
-        md(f'<section class="vc-card"><div class="vc-card-head"><h2>Needs attention<span class="vc-th vc-th-h" lang="th">ต้องแก้ไข</span></h2></div>'
+        md(f'<section class="vc-card"><div class="vc-card-head vc-stack"><h2>Needs attention</h2><div class="vc-th-h" lang="th">ต้องแก้ไข</div></div>'
            f'<ul class="vc-list">{"".join(evidence_item(e, False) for e in pending)}</ul></section>')
 
     missing = [e for e in UPLOADABLE if e not in st.session_state.evidence
                and CATALOGUE[e][5] == "verified"]
     if missing:
-        md('<div class="vc-section"><h2>Raise your score next<span class="vc-th vc-th-h" lang="th">เพิ่มคะแนนของคุณ</span></h2></div>')
+        md('<div class="vc-section vc-stack"><h2>Raise your score next</h2><div class="vc-th-h" lang="th">เพิ่มคะแนนของคุณ</div></div>')
         for e in sorted(missing, key=lambda x: -CATALOGUE[x][4])[:3]:
             _row(e, sub=f"Could add up to +{CATALOGUE[e][4]} · {CATALOGUE[e][3]}")
 
@@ -193,7 +193,7 @@ def evidence() -> None:
         ids = [e for e in UPLOADABLE if CATALOGUE[e][0] == g]
         if not ids:
             continue
-        md(f'<div class="vc-section"><h2>{esc(g)}<span class="vc-th vc-th-h" lang="th">{GROUP_TH[g]}</span></h2></div>')
+        md(f'<div class="vc-section vc-stack"><h2>{esc(g)}</h2><div class="vc-th-h" lang="th">{GROUP_TH[g]}</div></div>')
         for e in ids:
             _row(e)
 

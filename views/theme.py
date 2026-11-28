@@ -175,7 +175,8 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-steps i.on { background: var(--gold); }
 
 /* Mini score bar (Evidence tab), pinned while scrolling */
-[data-testid="stLayoutWrapper"]:has(> .st-key-mini) { position: sticky; top: 10px; z-index: 50; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-mini) { position: sticky; top: 0; z-index: 50; padding-top: 10px;
+  margin-top: -10px; background: linear-gradient(var(--canvas) 85%%, transparent); }
 .vc-mini { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: white;
   background: var(--navy); border-radius: 20px; padding: 12px 16px; box-shadow: 0 12px 28px -16px oklch(29%% 0.085 282 / 0.8); }
 .vc-mini-label { font-size: 0.8rem; color: rgb(255 255 255 / 0.72); font-weight: 500; }
@@ -198,7 +199,11 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-list li:first-child { border-top: 0; }
 .vc-li-main { flex: 1; min-width: 0; }
 .vc-li-title .vc-th { display: block; margin-top: 1px; }
-.vc-th-h { display: block; font-size: 0.85rem; font-weight: 400; letter-spacing: 0; margin-top: 2px; }
+.vc-th-h { display: block; font-size: 0.85rem; font-weight: 400; letter-spacing: 0; margin-top: 2px; color: var(--ink-3); }
+.vc-stack { flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
+.vc-card-head h2, .vc-section h2 { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+.vc-card-head.vc-stack { margin-bottom: 2px; }
+.vc-section.vc-stack { margin: 22px 2px 4px; }
 .vc-pts { align-self: center; }
 .vc-tile-sym { width: 56px; height: 56px; border-radius: var(--r-tile); display: grid; place-items: center; flex: none;
   background: var(--sunken); color: var(--navy); font-family: 'Material Symbols Rounded'; font-size: 26px; }
@@ -209,8 +214,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-report-score small { font-size: 1rem; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .vc-report-score .vc-band { margin-left: auto; align-self: center; letter-spacing: 0; }
 .vc-report-score.empty { font-size: 1.4rem; letter-spacing: -0.015em; }
-[class*="st-key-row-"] [data-testid="stIconMaterial"], .vc-tile-sym, .st-key-tabbar [data-testid="stIconMaterial"] {
-  font-variation-settings: "wght" 500; }
+
 .vc-li-title { font-weight: 600; font-size: 1.02rem; line-height: 1.3; }
 .vc-li-sub { color: var(--ink-2); font-size: 0.88rem; line-height: 1.35; margin-top: 2px; }
 .vc-pts { font-weight: 650; font-size: 1.02rem; color: var(--ok); white-space: nowrap; font-variant-numeric: tabular-nums; }
