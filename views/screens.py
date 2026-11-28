@@ -12,7 +12,8 @@ from views import ledger
 from views.i18n import fdate, t, thai, tp, tr_label
 from views.report_pdf import build_pdf
 from views.score_stub import (CATALOGUE, CEIL, FLOOR, GROUPS, MIN_ITEMS, NOTES, PERSONAS,
-                              UPLOADABLE, ScoreResult, score)
+                              UPLOADABLE, ScoreResult)
+from views.score_stub import score as _score
 from views.theme import icon
 from views import verify
 
@@ -33,6 +34,20 @@ BANKS = {
     "hsbc": ("HSBC", "เอชเอสบีซี"),
     "barclays": ("Barclays", "บาร์เคลย์ส"),
 }
+
+
+def on_time_map() -> dict[str, float]:
+    """Each bill's on-time share from its latest verified proof."""
+    out = {}
+    for pr in st.session_state.get("proofs", []):
+        share = getattr(pr, "on_time_share", None)  # proofs from older sessions lack payment data
+        if pr.status == "verified" and pr.eid and share is not None:
+            out[pr.eid] = share
+    return out
+
+
+def score(ev: list[str]) -> ScoreResult:
+    return _score(ev, on_time_map())
 
 
 def esc(s) -> str:
@@ -298,6 +313,12 @@ def _approve_link() -> None:
     _accept(proof)
 
 
+def earned(proof) -> int:
+    """Points this proof actually adds: catalogue points × its on-time share (bills)."""
+    share = getattr(proof, "on_time_share", None)
+    return round(CATALOGUE[proof.eid][4] * (share if share is not None else 1.0))
+
+
 def _checks_html(proof) -> str:
     rows = "".join(
         f'<li class="{"ok" if c.ok else "bad"}">{icon("check" if c.ok else "x", 15, 2.25)}'
@@ -312,7 +333,7 @@ def _proof_card(proof) -> str:
     what = title_of(proof.eid) if proof.eid else t("Unrecognised document")
     src = (t("Linked: {bank}", bank=bank(proof.source.split(":")[1])) if proof.source.startswith("bank:")
            else t("On file") if proof.source == "on file" else t("Uploaded"))
-    pts = (f'<span class="vc-pts">+{CATALOGUE[proof.eid][4]}</span>' if proof.status == "verified" and proof.eid
+    pts = (f'<span class="vc-pts">+{earned(proof)}</span>' if proof.status == "verified" and proof.eid
            else '<span class="vc-pts zero">+0</span>')
     return f"""<li><span class="vc-tile-sym sm" aria-hidden="true">{"account_balance" if proof.source.startswith("bank:") else "picture_as_pdf"}</span>
         <div class="vc-li-main"><div class="vc-li-title">{esc(what)}</div>
@@ -333,7 +354,7 @@ def evidence() -> None:
         last = st.session_state.get("last_proof")
         if last is not None and last.source == "upload":
             ok = last.status != "failed"
-            head = (t("{title} verified · +{pts}", title=title_of(last.eid), pts=CATALOGUE[last.eid][4]) if last.status == "verified"
+            head = (t("{title} verified · +{pts}", title=title_of(last.eid), pts=earned(last)) if last.status == "verified"
                     else t("{title} received · we’re checking it", title=title_of(last.eid)) if ok
                     else t("Not counted. Fix the item marked ✗ and upload again."))
             md(f'<div class="vc-result {"ok" if ok else "bad"}"><div class="vc-result-head">{esc(head)}</div>'
@@ -368,6 +389,9 @@ def evidence() -> None:
             status = CATALOGUE[e][5]
             if have and proof:
                 sub = t("Proof: {file}", file=proof.file)
+                if getattr(proof, "payments", None):
+                    ot = sum(pm.on_time for pm in proof.payments)
+                    sub += " · " + t("{a} of {b} paid on time", a=ot, b=len(proof.payments))
                 right = (f'<span class="vc-chip verified">{icon("check", 14, 2.25)}{t("Verified")}</span>' if status == "verified"
                          else f'<span class="vc-chip checking">{icon("clock", 14, 2.25)}{t("Checking")}</span>' if status == "checking"
                          else f'<span class="vc-chip rejected">{icon("x", 14, 2.25)}{t("Not counted")}</span>')
@@ -487,7 +511,7 @@ def report() -> None:
     p = PERSONAS[st.session_state.persona]
     ev = st.session_state.evidence
     r = score(ev)
-    sections = ledger.build(ev)
+    sections = ledger.build(ev, st.session_state.get("proofs", []))
     s = ledger.summary(sections)
     md(f"""<h1 class="vc-title">{t("Your statement")}</h1>
           <div class="vc-sub">{lead("รายการชำระเงิน", "Every bill, payment and sale behind your score, as a PDF.")}</div>""")
@@ -685,7 +709,9 @@ def settings() -> None:
         export = {"persona": st.session_state.persona, "evidence": st.session_state.evidence,
                   "promptpay_linked": bool(st.session_state.get("promptpay")),
                   "shared_with": [BANKS[k][0] for k, _, _ in st.session_state.get("sent", [])],
-                  "language": st.session_state.get("lang", "en"), "note": "Sample data from the VendorCredit demo"}
+                  "language": st.session_state.get("lang", "en"),
+                  "bill_payments": verify.bill_rows(st.session_state.get("proofs", []), st.session_state.persona),
+                  "note": "Sample data from the VendorCredit demo"}
         st.download_button(t("Download my data"), data=json.dumps(export, ensure_ascii=False, indent=2).encode("utf-8"),
                            file_name="VendorCredit_my_data.json", mime="application/json", icon=":material/download:",
                            width="stretch", key="dl-mydata")

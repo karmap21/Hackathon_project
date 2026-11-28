@@ -77,11 +77,15 @@ def band_of(s: int) -> tuple[str, str]:
     return "D", "Building"
 
 
-def score(evidence: list[str]) -> ScoreResult:
+def score(evidence: list[str], on_time: dict[str, float] | None = None) -> ScoreResult:
+    """`on_time` maps a bill's evidence id to its share of payments made by the due date (from the proof).
+    Placeholder rule: a bill's points scale with that share, so late or unpaid bills count for less.
+    Yash's scorer replaces this, reading verify.bill_rows()."""
+    on_time = on_time or {}
     counted = [e for e in evidence if CATALOGUE[e][5] == "verified"]
     if len(counted) < MIN_ITEMS:
         return ScoreResult(None, None, None, counted, [], MIN_ITEMS - len(counted))
-    contrib = sorted(((e, CATALOGUE[e][4]) for e in counted), key=lambda x: -x[1])
+    contrib = sorted(((e, round(CATALOGUE[e][4] * on_time.get(e, 1.0))) for e in counted), key=lambda x: -x[1])
     s = max(FLOOR, min(CEIL, BASE + sum(p for _, p in contrib)))
     b, label = band_of(s)
     return ScoreResult(s, b, label, counted, contrib, 0)

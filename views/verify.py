@@ -44,6 +44,23 @@ _MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun",
 _TH_MONTHS = {m: i for i, m in enumerate(["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."], 1)}
 
 
+BILL_TYPES = {"elec": "electricity", "water": "water", "phone": "phone", "rent": "stall_rent", "mortgage": "mortgage"}
+
+_DUE = r"due(?:\s*date)?|payment\s*due|ครบกำหนด|กำหนดชำระ"
+_PAID = r"paid(?:\s*on)?|payment\s*date|date\s*paid|ชำระเมื่อ|วันที่ชำระ|จ่ายเมื่อ"
+_UNPAID = r"unpaid|not\s*paid|overdue|ค้างชำระ|ยังไม่ชำระ"
+
+
+@dataclass
+class Payment:
+    period: str               # YYYY-MM of the due date
+    due: date
+    paid: date | None         # None = unpaid
+    amount: float | None
+    on_time: bool
+    days_late: int
+
+
 @dataclass
 class Check:
     ok: bool
@@ -61,6 +78,12 @@ class Proof:
     checks: list[Check] = field(default_factory=list)
     months: int = 0
     transfers: int = 0        # personal transfers spotted on a statement (excluded)
+    payments: list = field(default_factory=list)   # list[Payment] for bills
+    issuer: str = ""
+
+    @property
+    def on_time_share(self) -> float | None:
+        return (sum(p.on_time for p in self.payments) / len(self.payments)) if self.payments else None
 
 
 def _year(y: int) -> int:
@@ -80,6 +103,65 @@ def months_found(text: str) -> set[tuple[int, int]]:
     for mon, y in re.findall(r"(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{4})", text):
         found.add((_year(int(y)), _TH_MONTHS[mon]))
     return {(y, m) for y, m in found if 2000 <= y <= date.today().year + 1}
+
+
+_MON_RE = r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?"
+_TH_MON_RE = r"(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)"
+
+
+def dates_in(s: str) -> list[tuple[int, date]]:
+    """Every full date in a string with its position: 15/05/2026, 2026-05-15, 15 May 2026, 15 พ.ค. 2569."""
+    out = []
+    pats = [
+        (r"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b", lambda m: (int(m[3]), int(m[2]), int(m[1]))),
+        (r"\b(\d{4})-(\d{2})-(\d{2})\b", lambda m: (int(m[1]), int(m[2]), int(m[3]))),
+        (r"\b(\d{1,2})\s+" + _MON_RE + r"\s+(\d{4})\b", lambda m: (int(m[3]), _MONTHS[m[2][:3].lower()], int(m[1]))),
+        (r"(\d{1,2})\s*" + _TH_MON_RE + r"\s*(\d{4})", lambda m: (int(m[3]), _TH_MONTHS[m[2]], int(m[1]))),
+    ]
+    for pat, conv in pats:
+        for m in re.finditer(pat, s, re.I):
+            y, mo, d = conv(m)
+            try:
+                out.append((m.start(), date(_year(y), mo, d)))
+            except ValueError:
+                pass
+    return sorted(out)
+
+
+def _amount(line: str) -> float | None:
+    m = re.search(r"(?:THB|฿|baht|บาท)\s*([\d,]+(?:\.\d{2})?)|([\d,]+\.\d{2})\s*(?:THB|บาท)?", line, re.I)
+    if not m:
+        return None
+    return float((m.group(1) or m.group(2)).replace(",", ""))
+
+
+def payments_in(text: str, as_of: date | None = None) -> list[Payment]:
+    """One payment per line that names a due date; the paid date is the date after a 'paid' keyword."""
+    as_of = as_of or date.today()
+    seen, out = set(), []
+    for line in text.splitlines():
+        due_kw = re.search(_DUE, line, re.I)
+        if not due_kw:
+            continue
+        ds = dates_in(line)
+        due = next((d for pos, d in ds if pos >= due_kw.start()), None) or (ds[0][1] if ds else None)
+        if due is None:
+            continue
+        paid_kw = re.search(_PAID, line, re.I)
+        paid = None
+        if paid_kw:
+            paid = next((d for pos, d in ds if pos >= paid_kw.end() and d != due), None)
+            if paid is None:  # 'paid' written before its date in a column layout
+                paid = next((d for pos, d in ds if d != due), None)
+        if paid is None and not re.search(_UNPAID, line, re.I) and not paid_kw:
+            continue
+        key = (due, paid)
+        if key in seen:
+            continue
+        seen.add(key)
+        late = (paid - due).days if paid else max(0, (as_of - due).days)
+        out.append(Payment(f"{due:%Y-%m}", due, paid, _amount(line), paid is not None and paid <= due, max(0, late)))
+    return sorted(out, key=lambda p: p.due)
 
 
 def read_text(data: bytes) -> str:
@@ -120,6 +202,7 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
     else:
         checks.append(Check(True, "Name matches account holder", "New account: name taken from this document"))
 
+    payments = payments_in(text) if eid in BILL_TYPES else []
     months = months_found(text)
     is_ownership = eid in ("land", "motorbike", "gold")
     if is_ownership:
@@ -128,10 +211,35 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
         checks.append(Check(len(months) >= MIN_MONTHS, f"At least {MIN_MONTHS} months",
                             f"{len(months)} month(s) of payments found"))
 
+    if eid in BILL_TYPES:
+        on_time = sum(p.on_time for p in payments)
+        late = [p for p in payments if not p.on_time]
+        detail = (f"{len(payments)} payments: {on_time} on time"
+                  + (f", {len(late)} late (up to {max(p.days_late for p in late)} days)" if late else "")
+                  if payments else "No due and paid dates found on the payment lines.")
+        checks.append(Check(len(payments) >= MIN_MONTHS, "Due and paid dates", detail))
+
     transfers = len(re.findall(r"personal transfer|transfer from|โอนเงินจาก|รับโอนจาก", text, re.I)) if eid == "receipts" else 0
     ok = all(c.ok for c in checks)
     status = ("checking" if eid == "land" else "verified") if ok else "failed"
-    return Proof(eid, status, filename, "upload", checks=checks, months=len(months), transfers=transfers)
+    return Proof(eid, status, filename, "upload", checks=checks, months=len(months), transfers=transfers,
+                 payments=payments, issuer=issuer_ok or "")
+
+
+def bill_rows(proofs: list, vendor_id: str) -> list[dict]:
+    """Bill payments in MASTER.md's 'Business bills' shape, plus `verified`, for Yash's bill-regularity scoring."""
+    rows = []
+    for pr in proofs:
+        if pr.eid not in BILL_TYPES:
+            continue
+        name_ok = next((c.ok for c in pr.checks if c.label == "Name matches account holder"), False)
+        for i, p in enumerate(pr.payments, 1):
+            rows.append(dict(
+                vendor_id=vendor_id, bill_id=f"{pr.eid}-{p.period}-{i}", bill_type=BILL_TYPES[pr.eid],
+                period=p.period, due_date=p.due.isoformat(), paid_date=p.paid.isoformat() if p.paid else None,
+                amount_thb=p.amount, payee=pr.issuer, account_matches_shop=name_ok, evidence_ref=pr.file,
+                verified=pr.status == "verified", on_time=p.on_time, days_late=p.days_late))
+    return rows
 
 
 def bank_import(bank_key: str, bank_name: str, persona: str) -> Proof:
@@ -156,5 +264,21 @@ def on_file(eid: str, status: str) -> Proof:
     ok = status != "rejected"
     checks = [Check(True, "Readable PDF"), Check(True, "Document type", eid), Check(True, "Issuer"),
               Check(ok, "Name matches account holder", "" if ok else "The name on the bill is the landlord’s.")]
+    pays = []
+    if eid in BILL_TYPES:
+        n = {"elec": 12, "phone": 18, "water": 12, "rent": 24, "mortgage": 36}.get(eid, 6)
+        y, m = 2026, 10
+        for i in range(n):
+            due = date(y, m, 15)
+            late = eid == "rent" and i == 14
+            paid = date(y, m, 19 if late else 10)
+            pays.append(Payment(f"{due:%Y-%m}", due, paid, None, not late, 4 if late else 0))
+            m -= 1
+            if m == 0:
+                y, m = y - 1, 12
+        pays.reverse()
+        checks.append(Check(True, "Due and paid dates",
+                            f"{n} payments: {sum(p.on_time for p in pays)} on time" + (", 1 late (up to 4 days)" if eid == "rent" else "")))
+    issuer = {"elec": "MEA", "water": "MWA", "phone": "Mobile operator", "water_other": "MWA"}.get(eid, "")
     return Proof(eid, "verified" if ok else "failed", ON_FILE.get(eid, f"{eid}.pdf"), "on file",
-                 checks=checks, months=6)
+                 checks=checks, months=6, payments=pays, issuer=issuer)

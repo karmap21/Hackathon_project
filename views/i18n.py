@@ -189,6 +189,8 @@ TH: dict[str, str] = {
     "Found automatically on bank statements": "ตรวจพบอัตโนมัติจากรายการเดินบัญชี",
     "Vehicle registration book (PDF)": "เล่มทะเบียนรถ (PDF)", "Gold shop receipt (PDF)": "ใบเสร็จร้านทอง (PDF)",
     "Land title deed (Chanote) PDF": "PDF โฉนดที่ดิน",
+    "Due and paid dates": "วันครบกำหนดและวันที่ชำระ", "{a} of {b} paid on time": "ชำระตรงเวลา {a} จาก {b}",
+    "No due and paid dates found on the payment lines.": "ไม่พบวันครบกำหนดและวันที่ชำระในรายการ",
 }
 
 TH_MONTHS = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]

@@ -136,9 +136,13 @@ The checker is in `views/verify.py`. A PDF passes when **all** of these hold:
 3. **The issuer is named:** MEA or PEA (electricity), MWA or PWA (water), AIS, True or dtac (phone), a landlord or receipt (rent), a bank name (statement or mortgage), the Department of Land Transport (motorbike), a gold shop (gold), the Land Department (deed).
 4. **The account holder's full name appears**, exactly `Somchai Jaidee` (or `สมชาย ใจดี`) or `Nok Srisuk` (`นก ศรีสุข`). The *New user* persona accepts any name.
 5. **At least 3 different months** have dates, written as `15/05/2026`, `2026-05-15`, `May 2026` or `พ.ค. 2569` (Buddhist-era years are understood). Ownership documents only need one date.
-6. **Optional, bank statements only:** lines containing `personal transfer` / `transfer from` / `โอนเงินจาก` are counted and shown as *excluded*. This is the pitch's "personal transfer doesn't count" beat.
+6. **Bills need a due date and a paid date on each payment line** (electricity, water, phone, rent, mortgage), e.g. `Due 15/05/2026  Paid 10/05/2026  THB 512.00`, or in Thai `ครบกำหนด 15 พ.ค. 2569 ชำระเมื่อ 9 พ.ค. 2569 จำนวน 505.00 บาท`. A line with `Unpaid` / `ค้างชำระ` counts as overdue. At least 3 such payments are required. Paid after the due date means late, and the number of days late is recorded.
+7. **Optional, bank statements only:** lines containing `personal transfer` / `transfer from` / `โอนเงินจาก` are counted and shown as *excluded*. This is the pitch's "personal transfer doesn't count" beat.
 
 A good failing example for the demo is the same bill with a different name: it fails only on "Name matches account holder". Mark every file **SAMPLE**.
+
+### Bill payment records for Yash (due vs paid)
+`views/verify.py › bill_rows(proofs, vendor_id)` returns one row per bill payment in MASTER.md's **Business bills** shape: `vendor_id, bill_id, bill_type, period, due_date, paid_date, amount_thb, payee, account_matches_shop, evidence_ref`, plus `verified` (the proof passed every check), `on_time` and `days_late`. Yash's bill-regularity scoring should read only `verified = True` rows, as MASTER.md says. In the app, `st.session_state.proofs` holds the proofs; *Download my data* (Settings) includes these rows as `bill_payments`. **Until Yash's scorer is wired in**, the placeholder scales each bill's points by its on-time share, e.g. 5 of 6 on time gives a water bill +18 instead of +22.
 
 ## 6. Decisions made today (and why)
 
