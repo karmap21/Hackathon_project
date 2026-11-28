@@ -93,12 +93,12 @@ def score_card(result):
     score = result["score"]
     if score is None:
         number = label("More business history needed", "ต้องการประวัติธุรกิจเพิ่มเติม")
-        screens.md(f'<section class="vc-hero"><div class="vc-hero-label">{t("Your VendorCredit score")}</div>'
+        screens.md(f'<section class="vc-hero"><div class="vc-hero-label">{t("Your Soi Score")}</div>'
                    f'<div class="vc-empty-score">{number}</div></section>')
         return
     center = (f'<span class="vc-ring-label">{t("Credit score")}</span><span class="vc-ring-num">{score}</span>'
               f'<span class="vc-ring-of">{t("out of 850")}</span>')
-    screens.md(f'<section class="vc-hero"><div class="vc-hero-label">{t("Your VendorCredit score")}</div>'
+    screens.md(f'<section class="vc-hero"><div class="vc-hero-label">{t("Your Soi Score")}</div>'
                f'<div class="vc-hero-ring">{screens.ring(score, score, "lg", center)}'
                f'<span class="vc-band vc-ring-band">{screens.esc(result["band"] or "")}</span></div>'
                f'<div class="vc-flag" aria-hidden="true"></div></section>')
@@ -108,7 +108,8 @@ def home(key, result):
     display = profile_name(key)
     screens.md(f'<div class="vc-top"><div><h1 class="vc-hello">{t("Good morning")}, {screens.esc(display)}</h1>'
                f'<div class="vc-sub">{screens.esc(t(screens.PERSONAS[key]["kind"]))} · <span class="vc-sample">{t("Sample data")}</span></div>'
-               f'</div><div class="vc-avatar">{screens.esc(display[0])}</div></div>')
+               '</div><img class="soi-home-logo" src="app/static/branding/soi-score-home.png" '
+               'width="112" height="42" alt="Soi Score"></div>')
     score_card(result)
     stats = result["summary"]
     st.button(t("Add evidence"), key="cta-add", on_click=screens.go, args=("Evidence",),
@@ -279,7 +280,7 @@ def profile(key, result):
             (label("Documents", "เอกสาร"), len(result["documents"])),
             (t("Verified"), sum(d["status"] == "verified" for d in result["documents"]))]
     fields = "".join(f'<div><dt>{name}</dt><dd>{value}</dd></div>' for name, value in meta)
-    screens.md(f'<section class="vc-report-card"><div class="vc-rc-top">{t("VendorCredit score report")}'
+    screens.md(f'<section class="vc-report-card"><div class="vc-rc-top">{t("Soi Score report")}'
                f'<span class="vc-sample on-navy">{t("Sample")}</span></div>'
                f'<div class="vc-rc-main">{face}<div class="vc-rc-who"><b>{screens.esc(profile_name(key))}</b>'
                f'<span>{screens.esc(t(screens.PERSONAS[key]["kind"]))}</span>'
@@ -314,7 +315,7 @@ def download_report(key, result):
     stats = result["summary"]
     if stats["sales_count"] or result["wages"] or stats["verified_bills_count"] or result["assets"]:
         st.download_button(t("Download PDF statement"), report_bytes(key, result),
-                           file_name=f"VendorCredit_{key}.pdf", mime="application/pdf", key="dl-statement",
+                           file_name=f"SoiScore_{key}.pdf", mime="application/pdf", key="dl-statement",
                            type="primary", icon=":material/download:", width="stretch")
 
 
@@ -324,7 +325,7 @@ def report(key, result):
     score_line = f"{score} / 850" if score is not None else t("Not yet scored")
     stats = result["summary"]
     screens.md(f'<section class="vc-report-card vc-statement"><div class="vc-rc-top">'
-               f'<span>{t("VendorCredit score report")}</span><span class="vc-sample on-navy">{t("Sample")}</span>'
+               f'<span>{t("Soi Score report")}</span><span class="vc-sample on-navy">{t("Sample")}</span>'
                f'</div><div class="vc-st-period">{screens.esc(profile_name(key))}</div>'
                f'<dl class="vc-st-grid"><div><dt>{t("Credit score")}</dt><dd>{score_line}</dd></div>'
                f'<div><dt>{t("Business sales")}</dt><dd>{format_baht(stats["sales_thb"])}</dd></div>'

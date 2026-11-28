@@ -1,4 +1,4 @@
-"""VendorCredit merchant demo with classified business income and verified business bills.
+"""Soi Score merchant demo with classified business income and verified business bills.
 
 Run:  python -m streamlit run app.py
 Phone on the same Wi-Fi:  python -m streamlit run app.py --server.address 0.0.0.0
@@ -10,7 +10,7 @@ import json
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="VendorCredit", page_icon=":material/verified_user:", layout="centered",
+st.set_page_config(page_title="Soi Score", page_icon=":material/verified_user:", layout="centered",
                    initial_sidebar_state="collapsed")
 
 from views import merchant_ui  # noqa: E402
@@ -41,6 +41,10 @@ result = merchant_ui.assessment(profile_id)
 
 st.selectbox(merchant_ui.label("Demo profile", "โปรไฟล์สาธิต"), merchant_ui.PROFILE_IDS,
              key="persona", format_func=merchant_ui.profile_name)
+
+if st.session_state.tab == "Settings":
+    st.markdown('<div class="soi-credits" role="contentinfo"><strong>Soi Score</strong>'
+                '<span>by Karma, Yash, Diya, Adi, Rishab</span></div>', unsafe_allow_html=True)
 
 with st.container(key="tabbar"):
     st.segmented_control("Navigation", list(TABS), key="tab", format_func=lambda k: f"{TABS[k]} {t(k)}",

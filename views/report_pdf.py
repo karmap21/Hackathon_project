@@ -1,4 +1,4 @@
-"""A4 payment statement PDF in the VendorCredit design language.
+"""A4 payment statement PDF in the Soi Score design language.
 
 Navy header with the Thai flag stripe, a summary panel, one table per section
 with on-time / late / excluded markers, and a sample-data footer on every page.
@@ -67,7 +67,7 @@ class Statement(FPDF):
         self.set_xy(16, 9)
         self.set_text_color(255, 255, 255)
         self.set_font(self.family, "B", 15)
-        self.cell(100, 7, "VendorCredit")
+        self.cell(100, 7, "Soi Score")
         self.set_xy(16, 17)
         self.set_font(self.family, "", 9.5)
         self.set_text_color(210, 214, 235)
@@ -88,7 +88,7 @@ class Statement(FPDF):
         self.line(16, self.get_y() - 2, 194, self.get_y() - 2)
         self.set_font(self.family, "", 7.5)
         self.set_text_color(*INK3)
-        self.cell(120, 5, f"SAMPLE DATA · Not a real statement · Issued {_date_text(self.issued)} by VendorCredit")
+        self.cell(120, 5, f"SAMPLE DATA · Not a real statement · Issued {_date_text(self.issued)} by Soi Score")
         self.cell(58, 5, f"Page {self.page_no()} of {{nb}}", align="R")
 
     # Building blocks

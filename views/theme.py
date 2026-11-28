@@ -1,4 +1,4 @@
-"""Design tokens, global CSS and icons for VendorCredit.
+"""Design tokens, global CSS and icons for Soi Score.
 
 Palette authored in OKLCH, drawn from the Thai flag (deep navy, flag red,
 white) plus temple gold for the score. Anuphan (Cadson Demak, Thai + Latin)
@@ -141,6 +141,12 @@ html, body, .stApp { font-family: var(--font); color: var(--ink); background: va
 [data-testid="stMarkdownContainer"]:has([class*="vc-"]) { margin-bottom: 0 !important; }
 
 /* Header */
+.soi-home-logo { display: block; flex: none; width: clamp(88px, 26vw, 112px); height: auto;
+  border-radius: 10px; }
+.soi-credits { text-align: center; border-top: 1px solid var(--hair); padding: 18px 0 4px;
+  color: var(--ink-2); font-size: 0.88rem; }
+.soi-credits strong { display: block; color: var(--navy); font-size: 1.05rem; }
+.soi-credits span { display: block; margin-top: 3px; }
 .vc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 0; }
 .vc-top h1.vc-hello, h1.vc-title { font-family: var(--font) !important; }
 .vc-top h1.vc-hello { font-size: 1.45rem !important; font-weight: 650; letter-spacing: -0.02em !important; line-height: 1.2 !important; margin: 0; padding: 0 !important; }

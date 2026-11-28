@@ -1,6 +1,6 @@
-﻿# VendorCredit
+﻿# Soi Score
 
-VendorCredit turns a fictional Thai merchant’s mixed bank statement and business bills into a cash-flow report the merchant can download. The demo opens with Diya’s sample PDFs already loaded.
+Soi Score turns a fictional Thai merchant’s mixed bank statement and business bills into a cash-flow report the merchant can download. The demo opens with Diya’s sample PDFs already loaded.
 
 ## Run locally
 

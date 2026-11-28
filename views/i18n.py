@@ -41,9 +41,9 @@ TH: dict[str, str] = {
     "Sample data": "ข้อมูลตัวอย่าง", "Sample": "ตัวอย่าง", "Sample report": "รายงานตัวอย่าง",
     # Home
     "Good morning": "สวัสดีตอนเช้า",
-    "Welcome to VendorCredit": "ยินดีต้อนรับสู่ VendorCredit",
+    "Welcome to Soi Score": "ยินดีต้อนรับสู่ Soi Score",
     "Let’s build your first credit score": "มาสร้างคะแนนเครดิตแรกของคุณกัน",
-    "Your VendorCredit score": "คะแนน VendorCredit ของคุณ",
+    "Your Soi Score": "คะแนน Soi Score ของคุณ",
     "Credit score": "คะแนนเครดิต", "out of 850": "จาก 850", "of 850": "จาก 850",
     "Add {n} more piece(s) of evidence to get your first score": "เพิ่มหลักฐานอีก {n} รายการเพื่อรับคะแนนแรกของคุณ",
     "Bills, rent or mortgage payments and things you own all count.": "ค่าบิล ค่าเช่าหรือค่าผ่อนบ้าน และทรัพย์สินของคุณนับรวมทั้งหมด",
@@ -79,7 +79,7 @@ TH: dict[str, str] = {
     "Somchai": "สมชาย", "Nok": "นก", "New user": "ผู้ใช้ใหม่", "New applicant": "ผู้สมัครใหม่",
     "Noodle stall owner · Bang Rak": "เจ้าของร้านก๋วยเตี๋ยว · บางรัก",
     "Delivery rider · Lat Phrao": "ไรเดอร์ส่งอาหาร · ลาดพร้าว",
-    "New to VendorCredit": "ผู้ใช้ใหม่ของ VendorCredit",
+    "New to Soi Score": "ผู้ใช้ใหม่ของ Soi Score",
     # Catalogue details, reasons and notes
     "MEA · 12 of 12 months paid on time": "กฟน. · จ่ายตรงเวลา 12 จาก 12 เดือน",
     "MWA · 12 of 12 months paid on time": "กปน. · จ่ายตรงเวลา 12 จาก 12 เดือน",
@@ -110,7 +110,7 @@ TH: dict[str, str] = {
     "Your score report": "รายงานคะแนนเครดิต",
     "Share it with any bank or lender you choose.": "แชร์ให้ธนาคารหรือผู้ให้กู้ที่คุณเลือก",
     "to go": "รายการ", "Not yet scored": "ยังไม่มีคะแนน", "Issued": "ออกเมื่อ", "Not yet": "ยังไม่ออก",
-    "VendorCredit score report": "รายงานคะแนน VendorCredit",
+    "Soi Score report": "รายงานคะแนน Soi Score",
     "Download score report": "ดาวน์โหลดรายงานคะแนน",
     "Add {n} more verified piece(s) of evidence to unlock your report.": "เพิ่มหลักฐานที่ยืนยันแล้วอีก {n} รายการเพื่อเปิดรายงาน",
     "{n} verified": "ยืนยันแล้ว {n}", " · {n} not counted": " · ไม่นับรวม {n}", "Nothing added yet": "ยังไม่ได้เพิ่ม",
@@ -166,7 +166,7 @@ TH: dict[str, str] = {
     "Under Thailand’s PDPA you can see, download and delete what we hold about you.":
         "ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล คุณสามารถดู ดาวน์โหลด และลบข้อมูลของคุณได้",
     "Help & about": "ช่วยเหลือและเกี่ยวกับ",
-    "VendorCredit 0.9 · hackathon demo with sample data only.": "VendorCredit 0.9 · เดโมสำหรับแฮกกาธอน ใช้ข้อมูลตัวอย่างเท่านั้น",
+    "Soi Score 0.9 · hackathon demo with sample data only.": "Soi Score 0.9 · เดโมสำหรับแฮกกาธอน ใช้ข้อมูลตัวอย่างเท่านั้น",
     "Built by The Claudians of the Galaxy for the TSIN × OpenAI Codex Hackathon.":
         "สร้างโดยทีม The Claudians of the Galaxy สำหรับ TSIN × OpenAI Codex Hackathon",
     "Sign out": "ออกจากระบบ", "You’re signed out": "คุณออกจากระบบแล้ว",
@@ -185,8 +185,8 @@ TH: dict[str, str] = {
     "Link a bank app": "เชื่อมแอปธนาคาร", "{bank} will share, read-only:": "{bank} จะแชร์ข้อมูล (อ่านอย่างเดียว):",
     "6 months of account statements": "รายการเดินบัญชี 6 เดือน",
     "Incoming and outgoing payments, with dates": "รายการเงินเข้าและออก พร้อมวันที่",
-    "VendorCredit can’t move money or see your password. You can revoke this in Settings.":
-        "VendorCredit ไม่สามารถโอนเงินหรือเห็นรหัสผ่านของคุณ คุณยกเลิกได้ในหน้าตั้งค่า",
+    "Soi Score can’t move money or see your password. You can revoke this in Settings.":
+        "Soi Score ไม่สามารถโอนเงินหรือเห็นรหัสผ่านของคุณ คุณยกเลิกได้ในหน้าตั้งค่า",
     "Allow read-only access": "อนุญาตการอ่านอย่างเดียว", "Linked: {banks}. ": "เชื่อมแล้ว: {banks} ",
     "Demo: no real bank connection.": "สาธิต: ไม่มีการเชื่อมต่อธนาคารจริง",
     "Proof: {file}": "หลักฐาน: {file}", "Needs proof: {hint}": "ต้องมีหลักฐาน: {hint}",

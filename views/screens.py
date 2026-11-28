@@ -131,7 +131,7 @@ def hero(r: ScoreResult) -> None:
         steps = "".join(f'<i class="{"on" if i < done else ""}"></i>' for i in range(MIN_ITEMS))
         md(f"""
         <section class="vc-hero" aria-label="{esc(t('Your credit score'))}">
-          <div class="vc-hero-top"><span class="vc-hero-label">{t("Your VendorCredit score")}</span></div>
+          <div class="vc-hero-top"><span class="vc-hero-label">{t("Your Soi Score")}</span></div>
           <div class="vc-empty-score">{tp("Add {n} more piece(s) of evidence to get your first score", r.needed)}</div>
           <div class="vc-hero-foot">{t("Bills, rent or mortgage payments and things you own all count.")}</div>
           <div class="vc-steps" aria-hidden="true">{steps}</div>
@@ -149,7 +149,7 @@ def hero(r: ScoreResult) -> None:
               f'<span class="vc-ring-of">{t("out of 850")}</span>')
     md(f"""
     <section class="vc-hero" aria-label="{esc(t('Your credit score'))}">
-      <div class="vc-hero-top"><span class="vc-hero-label">{t("Your VendorCredit score")}</span>{delta}</div>
+      <div class="vc-hero-top"><span class="vc-hero-label">{t("Your Soi Score")}</span>{delta}</div>
       <div class="vc-hero-ring">{ring(r.score, start, "lg", center)}
         <span class="vc-band vc-ring-band">{esc(band_text(r))} · {esc(r.band)}</span></div>
       <div class="vc-hero-foot">{tp("Built from {n} verified piece(s) of sample evidence", n)}</div>
@@ -211,7 +211,7 @@ def home() -> None:
     p = PERSONAS[st.session_state.persona]
     r = score(st.session_state.evidence)
     if not p["evidence"] and not st.session_state.evidence and st.session_state.persona == "new":
-        md(f"""<div class="vc-top"><div><h1 class="vc-hello">{t("Welcome to VendorCredit")}</h1>
+        md(f"""<div class="vc-top"><div><h1 class="vc-hello">{t("Welcome to Soi Score")}</h1>
             <div class="vc-sub">{lead("ยินดีต้อนรับ", "Let’s build your first credit score")}</div></div></div>""")
     else:
         md(f"""<div class="vc-top"><div><h1 class="vc-hello">{t("Good morning")}, {esc(t(p['name']))}</h1>
@@ -534,7 +534,7 @@ def evidence() -> None:
         if pick:
             md(f"""<div class="vc-consent"><b>{esc(t("{bank} will share, read-only:", bank=bank(pick)))}</b>
                 <ul><li>{t("6 months of account statements")}</li><li>{t("Incoming and outgoing payments, with dates")}</li></ul>
-                <span>{t("VendorCredit can’t move money or see your password. You can revoke this in Settings.")}</span></div>""")
+                <span>{t("Soi Score can’t move money or see your password. You can revoke this in Settings.")}</span></div>""")
             st.button(t("Allow read-only access"), type="primary", icon=":material/verified_user:", width="stretch",
                       on_click=_approve_link, key="link-approve")
         md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>'
@@ -617,8 +617,8 @@ def profile() -> None:
             (t("Verified"), str(len(r.counted))), (t("Not counted"), str(len(not_counted)))]
     meta_html = "".join(f"<div><dt>{k}</dt><dd class='vc-num'>{esc(v)}</dd></div>" for k, v in meta)
     md(f"""
-    <section class="vc-report-card" aria-label="{esc(t('VendorCredit score report'))}">
-      <div class="vc-rc-top"><span>{t("VendorCredit score report")}</span><span class="vc-sample on-navy">{t("Sample")}</span></div>
+    <section class="vc-report-card" aria-label="{esc(t('Soi Score report'))}">
+      <div class="vc-rc-top"><span>{t("Soi Score report")}</span><span class="vc-sample on-navy">{t("Sample")}</span></div>
       <div class="vc-rc-main">{face}
         <div class="vc-rc-who"><b>{esc(person_name(p))}</b><span>{esc(t(p['kind'])).replace(' · ', '<br>')}</span>{band}</div></div>
       <dl class="vc-rc-meta">{meta_html}</dl>
@@ -626,7 +626,7 @@ def profile() -> None:
     </section>""")
 
     st.download_button(t("Download score report"), data=_report(r, p), type="primary", icon=":material/download:",
-                       file_name=f"VendorCredit_score_{st.session_state.persona}.txt", mime="text/plain",
+                       file_name=f"SoiScore_score_{st.session_state.persona}.txt", mime="text/plain",
                        width="stretch", disabled=r.score is None, key="dl-report")
     if r.score is None:
         md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>'
@@ -697,7 +697,7 @@ def report() -> None:
     pdf = build_pdf(p["name"] if st.session_state.persona != "new" else "New applicant", p["kind"], sections,
                     f"{r.score} · {r.band_label}" if r.score else "Not yet scored")
     st.download_button(t("Download PDF statement"), data=pdf, type="primary", icon=":material/picture_as_pdf:",
-                       file_name=f"VendorCredit_statement_{st.session_state.persona}.pdf", mime="application/pdf",
+                       file_name=f"SoiScore_statement_{st.session_state.persona}.pdf", mime="application/pdf",
                        width="stretch", disabled=not sections, key="dl-statement")
     if not sections:
         md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>'
@@ -880,9 +880,9 @@ def settings() -> None:
                   "shared_with": [BANKS[k][0] for k, _, _ in st.session_state.get("sent", [])],
                   "language": st.session_state.get("lang", "en"),
                   "bill_payments": verify.bill_rows(st.session_state.get("proofs", []), st.session_state.persona),
-                  "note": "Sample data from the VendorCredit demo"}
+                  "note": "Sample data from the Soi Score demo"}
         st.download_button(t("Download my data"), data=json.dumps(export, ensure_ascii=False, indent=2).encode("utf-8"),
-                           file_name="VendorCredit_my_data.json", mime="application/json", icon=":material/download:",
+                           file_name="SoiScore_my_data.json", mime="application/json", icon=":material/download:",
                            width="stretch", key="dl-mydata")
         if st.session_state.get("confirm_delete"):
             md(f'<div class="vc-field-error">{t("This removes all your evidence and shares. It can’t be undone.")}</div>')
@@ -899,7 +899,7 @@ def settings() -> None:
 
     with st.container(key="panel-help"):
         _panel_head("Help & about", "ช่วยเหลือและเกี่ยวกับ")
-        md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("VendorCredit 0.9 · hackathon demo with sample data only.")} '
+        md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("Soi Score 0.9 · hackathon demo with sample data only.")} '
            f'{t("Built by The Claudians of the Galaxy for the TSIN × OpenAI Codex Hackathon.")}</span></div>')
 
     with st.container(key="danger-signout"):
