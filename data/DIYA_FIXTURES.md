@@ -47,3 +47,7 @@ Run `python3 -m unittest discover -s tests -p 'test_diya*.py'` from the reposito
 ### Provisional pitch figures from the team modules
 
 With seed 42 and as of 31 October 2026, a local assembly of the classifier on main, Yash’s scorecard and Rishabh’s policy produced Somchai’s score of 747 (Band B) and a ฿12,000 illustrative offer at ฿1,083.10/month. River scored 734 (Band B) and went to manual review with zero offered exposure. Check those values on the shared app before updating slides. The ฿1,066.19 figure is the worked Band A example.
+
+### Utility and collateral checks
+
+Two more tests passed against Rishabh’s branch. Six synthetic electricity bills name MEA and match Dao’s shop. The MWA water bill was rejected because its account belongs to the landlord. In S09, the freezer is the only asset with supported shop ownership and still needs a lien check. The oven is leased and the mixer lacks ownership evidence. The fixture now includes synthetic purchase prices and ages to support valuation.
