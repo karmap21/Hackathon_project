@@ -90,14 +90,17 @@ def load_fixtures(seed: int = 42) -> Fixtures:
             add_inflow(vendor_id, WINDOW_END, 2000, "personal_transfer", "mixed_account", "personal_transfer")
             add_inflow(vendor_id, WINDOW_END, 3000, "business_sale", "mixed_account", "personal_transfer")
 
-    for asset_id, asset_type, claim, evidence_type in (
-        ("A01", "Freezer", "owned", "ownership_document"),
-        ("A02", "Oven", "leased", "lease_document"),
-        ("A03", "Mixer", "owned", None),
+    for asset_id, asset_type, claim, evidence_type, purchase_price, age_years in (
+        ("A01", "Freezer", "owned", "ownership_document", 24000, 2),
+        ("A02", "Oven", "leased", "lease_document", 18000, 3),
+        ("A03", "Mixer", "owned", None, 8000, 1),
     ):
         reference = f"ASSET-{asset_id}" if evidence_type else None
         fields = dict(vendor_id="S09", asset_id=asset_id, evidence_ref=reference)
-        fixtures.asset_claims.append(dict(**fields, asset_type=asset_type, ownership_claim=claim))
+        fixtures.asset_claims.append(dict(
+            **fields, asset_type=asset_type, ownership_claim=claim,
+            purchase_price_thb=purchase_price, age_years=age_years,
+        ))
         if evidence_type:
             fixtures.asset_evidence.append(dict(
                 **fields, evidence_type=evidence_type, encumbrance_status="unknown",
@@ -108,12 +111,12 @@ def load_fixtures(seed: int = 42) -> Fixtures:
             vendor_id="S06", bill_id=f"B-S06-{month:02d}", bill_type="electricity",
             period=f"2026-{month:02d}", due_date=f"2026-{month:02d}-20",
             paid_date=f"2026-{month:02d}-{24 if month in (7, 9) else 18}",
-            amount_thb=950, account_matches_shop=True, evidence_ref=f"BILL-E-{month:02d}",
+            amount_thb=950, payee="MEA", account_matches_shop=True, evidence_ref=f"BILL-E-{month:02d}",
         ))
     fixtures.business_bills.append(dict(
         vendor_id="S06", bill_id="B-S06-WATER", bill_type="water", period="2026-10",
         due_date="2026-10-20", paid_date="2026-10-18", amount_thb=300,
-        account_matches_shop=False, evidence_ref="BILL-W-10",
+        payee="MWA", account_matches_shop=False, evidence_ref="BILL-W-10",
     ))
     fixtures.business_liabilities.extend([
         dict(vendor_id="S04", liability_id="L-S04-01", lender_type="bank",
