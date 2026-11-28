@@ -1,6 +1,6 @@
 # UI handover: VendorCredit app (Adi)
 
-**For:** Karma, Rishabh, Yash, Diya · **Written:** Sat 28 Nov 2026, 14:15 · **Branch:** `adi/ui` · **Open PR:** [#7](https://github.com/karmap21/Hackathon_project/pull/7) → `main`
+**For:** Karma, Rishabh, Yash, Diya · **Written:** Sat 28 Nov 2026, 14:15 (updated 14:35: Profile redesign, spacing fix) · **Branch:** `adi/ui` · **Open PR:** [#7](https://github.com/karmap21/Hackathon_project/pull/7) → `main`
 
 This file covers what the UI does, how to run it, how the backend plugs in, and what's still open. The design system is in [DESIGN.md](DESIGN.md) and every AI-assisted step is in [ADI_AI_LOG.md](ADI_AI_LOG.md).
 
@@ -32,7 +32,7 @@ A bottom menu switches between three screens:
 |---|---|
 | **Home** | Greeting ("Good morning, Somchai", plus a *Sample data* tag). A **big navy score tile** with an open ring that fills red → yellow → green up to the score, checkpoint lines at 550 / 650 / 750, the number counting up, and a band badge ("Fair · C"). An **Add evidence** button. *What's building your score* (top 3 reasons with points). *Needs attention* (evidence that doesn't count, with how to fix it). *Raise your score next* (tappable suggestions). Scrolling down collapses the big tile into a **compact tile** ("Your credit score is 566") pinned at the top |
 | **Evidence** | The compact score tile is pinned at the top, so the score visibly rises as you tap. Tappable rows grouped as Bills / Housing / Income / Collateral; tapping adds a **sample** document (simulated upload). *Your evidence* lists each item as **Verified** (counts), **Checking** (counts once confirmed) or **Not counted** (with the reason) |
-| **Profile** | The score report: a big score, band, verified count, not-counted count and date. **Download score report** (a .txt file). A privacy note. A *Demo person* switch (Somchai · stall / Nok · rider / New user) |
+| **Profile** | Leads with a navy **score report card**, a shareable object: a medium ring with the score, name, kind, band, and an *Issued / Verified / Not counted* strip. Then **Download score report** (a .txt file, greyed out until there's a score). *What your report includes*: Bills / Housing / Income / Collateral with counts and points. *Left out of your score*: each excluded item with its reason. A privacy note. *Demo person* switch last (Somchai · stall / Nok · rider / New user) |
 
 **Menu:** a floating Liquid Glass capsule. A glass oval slides to the selected tab. Scrolling down collapses it into a glass circle showing the current tab's icon; scrolling up or tapping the circle expands it.
 
@@ -116,6 +116,9 @@ The placeholder rule is: 450 + points for each **verified** item, clamped to 300
 
 ---
 
+### Spacing (fixed 14:30)
+Streamlit gives every markdown block `margin-bottom: -16px`, which silently cancelled the gap between tiles on every screen. `views/theme.py` cancels it for our HTML tiles. Keep this rhythm when adding anything: **16px between tiles, 10px between rows in a group, 28px above a section heading.**
+
 ## 6. Decisions made today (and why)
 
 | Decision | Why |
@@ -135,10 +138,11 @@ The placeholder rule is: 450 + points for each **verified** item, clamped to 300
 | Who | What |
 |---|---|
 | **Karma** | Merge PR #7. Connect the real score to `score()` (§5). Add backend dependencies to `requirements.txt`. Decide whether we deploy to Streamlit Cloud |
-| **Yash** | Confirm the score's inputs and outputs fit `ScoreResult`, especially the reason sentences |
+| **Yash** | Your scorecard on `yash/scoring` scores fixture shops from sales and bills. The UI scores a list of evidence the user taps. Agree with Karma how to bridge them (e.g. map your factor points such as `bills_points` and `regularity_points` onto the UI's evidence rows, or have `score()` call your model for the selected persona's shop). Confirm the reason sentences fit `ScoreResult.contributions` |
 | **Rishabh** | The deck can use phone captures of each state: open the demo links in §4. PNGs are on Adi's laptop in `pitch/screens/` (not committed). Note that MASTER.md still treats bills as lender evidence that doesn't change the score, while the UI scores them; agree which story the pitch tells |
 | **Diya** | The transfer beat is on Evidence → Income (§3). The fixtures' S01–S10 shops aren't used by the UI yet; it uses its own Somchai / Nok / New user sample |
-| **A Thai speaker** | Check the Thai subtitles: ที่มาของคะแนน, ต้องแก้ไข, เพิ่มคะแนนของคุณ, ค่าบิล, ที่อยู่อาศัย, รายได้, หลักประกัน, plus the item names in `CATALOGUE` |
+| **Team decision** | Rishabh's latest MASTER.md (branch `rishabh/intake-review-policy`) says collateral gets a **value estimate kept outside the score**, while the UI's placeholder gives collateral points (motorbike +20, gold +15). Decide which story the pitch tells. If collateral stays outside, set those items' points to 0 in `CATALOGUE` and show the estimate instead. The same MASTER.md has Yash scoring **bill regularity**, which supports the score-from-bills story |
+| **A Thai speaker** | Check the Thai subtitles: ที่มาของคะแนน, ต้องแก้ไข, เพิ่มคะแนนของคุณ, ค่าบิล, ที่อยู่อาศัย, รายได้, หลักประกัน, สิ่งที่อยู่ในรายงาน, ไม่นับรวมในคะแนน, plus the item names in `CATALOGUE` |
 
 **Known limits**
 - The menu's collapse uses `streamlit.components.v1.html`. Streamlit warns it's deprecated, but it works on the pinned 1.67.

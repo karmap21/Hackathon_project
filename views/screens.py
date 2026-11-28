@@ -261,13 +261,13 @@ def profile() -> None:
         face = ('<div class="vc-report-empty" aria-hidden="true">'
                 f'<span>{r.needed}</span><small>to go</small></div>')
         band = '<span class="vc-band muted">Not yet scored</span>'
-    meta = [("Issued", issued), ("Verified", str(len(r.counted))), ("Not counted", str(len(not_counted)))]
+    meta = [("Issued", issued if r.score is not None else "Not yet"), ("Verified", str(len(r.counted))), ("Not counted", str(len(not_counted)))]
     meta_html = "".join(f"<div><dt>{k}</dt><dd class='vc-num'>{esc(v)}</dd></div>" for k, v in meta)
     md(f"""
     <section class="vc-report-card" aria-label="Score report card">
       <div class="vc-rc-top"><span>VendorCredit score report</span><span class="vc-sample on-navy">Sample</span></div>
       <div class="vc-rc-main">{face}
-        <div class="vc-rc-who"><b>{esc(name)}</b><span>{esc(p['kind'])}</span>{band}</div></div>
+        <div class="vc-rc-who"><b>{esc(name)}</b><span>{esc(p['kind']).replace(' · ', '<br>')}</span>{band}</div></div>
       <dl class="vc-rc-meta">{meta_html}</dl>
       <div class="vc-flag" aria-hidden="true"></div>
     </section>""")
@@ -300,7 +300,7 @@ def profile() -> None:
     if not_counted:
         md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>Left out of your score</h2>
              <div class="vc-th-h" lang="th">ไม่นับรวมในคะแนน</div></div>
-             <ul class="vc-list">{"".join(evidence_item(e, False) for e in not_counted)}</ul></section>""")
+             <ul class="vc-list vc-list-sm">{"".join(evidence_item(e, False) for e in not_counted)}</ul></section>""")
 
     md('<section class="vc-card"><div class="vc-note">' + icon("lock", 18, 1.75) +
        '<span><b>Only summaries are shared.</b> Account numbers, names of the people who pay you, and photos of '
@@ -309,7 +309,7 @@ def profile() -> None:
     md('<div class="vc-section vc-stack"><h2>Demo person</h2>'
        '<div class="vc-th-h">Switch the sample person for the demo. This resets their evidence.</div></div>')
     choice = st.segmented_control("Demo person", list(PERSONAS), format_func=lambda k: {
-        "somchai": "Somchai · stall", "nok": "Nok · rider", "new": "New user"}[k],
+        "somchai": "Somchai", "nok": "Nok", "new": "New user"}[k],
         default=st.session_state.persona, key="persona_pick", label_visibility="collapsed")
     if choice and choice != st.session_state.persona:
         set_persona(choice)

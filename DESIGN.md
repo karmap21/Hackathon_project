@@ -154,7 +154,7 @@ This is not a bank dashboard. There is no grid of equal metric tiles. Lists are 
 
 ## Colors
 
-The palette is the Thai flag on a cool grey ground, plus temple gold for the score, all authored in OKLCH (`TOKENS` in `views/theme.py`, emitted as `--<name>` custom properties).
+The palette is the Thai flag on a warm cream ground, plus temple gold for the score, all authored in OKLCH (`TOKENS` in `views/theme.py`, emitted as `--<name>` custom properties).
 
 ### Primary
 - **Flag Navy** (`navy`): the score card, the mini score bar, primary pills, the selected segment, the active tab label, the score number on white (report). **Deep Flag Navy** (`navy-2`) is for hover and pressed states and the navy stripe of the flag band.
@@ -206,7 +206,7 @@ The palette is the Thai flag on a cool grey ground, plus temple gold for the sco
 
 ## Layout
 
-A single phone column, max 480px, with an 18px gutter and 108px bottom padding plus the safe-area inset, so content clears the fixed tab bar. Vertical rhythm is a 14px stack gap. Sections open with 22px above their heading. Full height uses `100dvh`. The tab bar is fixed to the bottom, full-bleed, and centres its 480px row. On Evidence, the mini score bar is sticky at the top, with a canvas gradient fade beneath it. The snackbar sits 86px above the bottom edge, as wide as the column.
+A single phone column, max 480px, with an 18px gutter and 108px bottom padding plus the safe-area inset, so content clears the fixed tab bar. Vertical rhythm is a 16px stack gap between tiles, 10px between evidence rows in a group, and 28px above a section heading (16px below). Full height uses `100dvh`. The tab bar is fixed to the bottom, full-bleed, and centres its 480px row. On Evidence, the mini score bar is sticky at the top, with a canvas gradient fade beneath it. The snackbar sits 86px above the bottom edge, as wide as the column.
 
 The first viewport at about 412px: greeting with avatar and a Sample data chip, the navy score card, a full-width "Add evidence" pill, then the start of "What's building your score".
 
@@ -310,3 +310,10 @@ Inline SVGs (`icon()` in `views/theme.py`): 24-unit grid, round caps and joins. 
 - **Sliding oval:** one glass lens (`[role=radiogroup]::before`) sits behind the three tabs and slides to the selected one using `--i` (set via `:has(button:nth-of-type(n)[aria-checked=true])`) with a 460ms spring (`--spring: cubic-bezier(0.34, 1.3, 0.64, 1)`). The buttons themselves are always transparent.
 - **Collapse:** scrolling down more than 8px (past 60px from the top) collapses the capsule into a 68px glass circle at the bottom centre that shows only the current tab's icon. Scrolling up, returning to the top, or tapping the circle expands it again. The direction detection is a small script injected through `components.html` into the parent document (`app.py`, `NAV_JS`), because CSS can't read scroll direction. Reduced motion removes the springs.
 - Streamlit 1.67 logs a deprecation warning for `components.v1.html`, but it still works on the pinned version.
+
+## Update, 28 Nov 14:45: Profile report card and spacing
+
+- **Spacing root cause:** Streamlit sets `margin-bottom: -16px` on every `stMarkdownContainer`, which cancelled the stack gap so tiles touched. `[data-testid="stMarkdownContainer"]:has([class*="vc-"]) { margin-bottom: 0 }` restores it. Rhythm: **16 / 10 / 28.**
+- **Score report card (Profile):** a navy card like the Home hero (texture, OKLCH glows, flag band) that reads as a document. It has an issuer line ("VendorCredit score report") and a translucent *Sample* chip. Below that, a 112px ring (`vc-ring-md`, 10px stroke, **no ticks**, because they read as a minus sign beside the number) holds the score and "of 850", next to the name, then the kind and place on two lines, then the band chip. A strip below (`max-content` first column, `nowrap` values) shows Issued / Verified / Not counted. Unscored: a "N to go" circle, a "Not yet scored" chip and **Issued: Not yet**.
+- **Profile order:** report card → Download pill (`--sunken` with ink-3 text when disabled) → *What your report includes* (44px tiles by group) → *Left out of your score* (44px tiles) → privacy note → *Demo person* pills (Somchai / Nok / New user, one row at 360px).
+- The selected tab's label is navy; only its icon is red.

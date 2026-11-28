@@ -326,20 +326,27 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-rc-who span:not(.vc-band) { font-size: 0.9rem; color: rgb(255 255 255 / 0.72); }
 .vc-rc-who .vc-band { margin-top: 6px; }
 .vc-band.muted { background: rgb(255 255 255 / 0.14); color: white; }
-.vc-rc-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+.vc-rc-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr); margin: 0;
   border-top: 1px solid rgb(255 255 255 / 0.14); padding-top: 12px; }
 .vc-rc-meta > div + div { border-left: 1px solid rgb(255 255 255 / 0.14); padding-left: 12px; }
 .vc-rc-meta dt { font-size: 0.75rem; color: rgb(255 255 255 / 0.62); font-weight: 500; }
-.vc-rc-meta dd { margin: 2px 0 0; font-size: 1.05rem; font-weight: 650; }
+.vc-rc-meta dd { margin: 2px 0 0; font-size: 1.05rem; font-weight: 650; white-space: nowrap; }
+.vc-rc-meta > div:first-child { padding-right: 12px; }
+@media (max-width: 380px) { .vc-rc-meta dd { font-size: 0.95rem; } }
+.st-key-persona_pick, .st-key-persona_pick [data-testid="stButtonGroup"] { width: 100%% !important; }
+.st-key-persona_pick [role="radiogroup"] { flex-wrap: nowrap !important; width: 100%% !important; max-width: none !important; }
+.st-key-persona_pick button { flex: 1 1 auto; padding: 0 12px; }
+.st-key-tabbar button[aria-checked="true"] p { color: var(--navy) !important; }
+.vc-list-sm .vc-tile-sym { width: 44px; height: 44px; font-size: 22px; border-radius: var(--r-tile); }
 .vc-ring-md { --d: 112px; --t: 10px; }
-.vc-ring-md .vc-tick { height: 6px; margin-top: -3px; transform: rotate(var(--a)) translateY(calc(var(--d) / -2 + var(--t) + 6px)); }
+.vc-ring-md .vc-tick { display: none; }
 .vc-ring-num.md { font-size: 2rem; letter-spacing: -0.035em; }
 .vc-ring-md .vc-ring-of { font-size: 0.72rem; margin-top: -2px; }
 .vc-report-empty { width: 112px; height: 112px; flex: none; border-radius: 50%%; border: 10px solid rgb(255 255 255 / 0.13);
   display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .vc-report-empty span { font-size: 2rem; font-weight: 700; line-height: 1; }
 .vc-report-empty small { font-size: 0.75rem; color: rgb(255 255 255 / 0.65); }
-.vc-tile-sym.sm { width: 44px; height: 44px; font-size: 22px; border-radius: 12px; }
+.vc-tile-sym.sm { width: 44px; height: 44px; font-size: 22px; border-radius: var(--r-tile); }
 .vc-list-center li { align-items: center; }
 .vc-note-flat { padding: 0 4px; margin-top: -4px; }
 .vc-note b { color: var(--ink); font-weight: 600; }
