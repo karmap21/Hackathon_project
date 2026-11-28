@@ -502,6 +502,18 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .st-key-tabbar.vc-collapsed [role="radiogroup"] { gap: 0 !important; }
 .st-key-tabbar.vc-collapsed [role="radiogroup"]::before { width: 100%%; transform: none; }
 .st-key-navjs { display: none !important; }
+/* Hard-centre the bar's contents on every device: fixed heights, no inherited margins or labels */
+.st-key-tabbar { display: flex !important; align-items: center !important; justify-content: center !important;
+  height: 68px !important; box-sizing: border-box !important; }
+.st-key-tabbar > *, .st-key-tabbar [data-testid="stElementContainer"], .st-key-tabbar .st-key-tab,
+.st-key-tabbar [data-testid="stButtonGroup"] { margin: 0 !important; padding: 0 !important; width: 100%% !important;
+  height: 56px !important; min-height: 0 !important; display: flex !important; align-items: center !important; }
+.st-key-tabbar [data-testid="stWidgetLabel"] { display: none !important; }
+.st-key-tabbar [role="radiogroup"] { height: 56px !important; align-items: stretch !important; margin: 0 !important; }
+.st-key-tabbar button { height: 56px !important; min-height: 56px !important; margin: 0 !important; line-height: 1 !important; }
+.st-key-tabbar button > div, .st-key-tabbar button > div > span { height: 100%%; justify-content: center !important; align-items: center !important; }
+.st-key-tabbar button p { margin: 0 !important; line-height: 1.1 !important; }
+
 /* Accessibility: solid bar when transparency is reduced or contrast is raised; no springs when motion is reduced */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .st-key-tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--hair-strong); }
