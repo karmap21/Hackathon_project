@@ -1,4 +1,4 @@
-"""Paired River statements must yield identical inputs to the fitted model."""
+"""Paired River statements must yield identical inputs to the scoring model."""
 
 import importlib.util
 import unittest
@@ -12,7 +12,7 @@ from src.scenarios import AS_OF
     "The classifier and shared scoring modules are needed",
 )
 class RiverScoreParityTests(unittest.TestCase):
-    def test_personal_inflows_do_not_change_the_fitted_score(self):
+    def test_personal_inflows_do_not_change_the_score(self):
         import pandas as pd
         from pandas.testing import assert_frame_equal
 
