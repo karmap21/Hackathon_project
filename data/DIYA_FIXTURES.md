@@ -37,9 +37,9 @@ Codex built the seeded generator and a paired River fixture that preserves every
 
 ## Independent verification
 
-Run `python3 -m unittest discover -s tests -p 'test_diya*.py'` from the repository root. Fifteen tests passed using the fixture generator, the classifier from main, and the review, seasonality, obligations and policy modules from Rishabh’s workstream. Four shared-pipeline tests were skipped while the pipeline was pending.
+Run `python3 -m unittest discover -s tests -p 'test_diya*.py'` from the repository root. Sixteen tests passed using the fixture generator, the classifier from main, and the review, seasonality, obligations and policy modules from Rishabh’s workstream. Four shared-pipeline tests were skipped while the pipeline was pending.
 
 - River’s three statements produce identical accepted sales. Only the contradicted claim triggers referral.
 - Mali’s buyer concentration and surge trigger review. Pim’s fixed prices and Kanya’s expected seasonal dip clear review.
 - Policy checks use a fixed demo score. They confirm Somchai’s worked ฿1,066.19 monthly payment, ฿600 expected loss on that example, zero offer exposure from River, the existing-loan deduction for Lek and the release of Kanya’s old repayment when refinancing.
-- Once the shared scoring and pipeline modules are available, verify River’s score and reasons across the three variants and replace worked pitch figures with the actual demo output.
+- River’s accepted sales, features, score, demo risk estimate and reasons matched across all three variants against Yash’s transparent scorecard. Four shared-pipeline checks remain. Replace worked pitch figures with the shared app’s actual output before presenting.
