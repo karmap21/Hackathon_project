@@ -181,7 +181,7 @@ For a hypothetical fully drawn offer, `expected_loss_thb = pd_demo * principal_t
 | **Diya · Codex** | Backend generator, synthetic evidence, scenario catalogue and independent regression tests | Publish stable IDs, minimal CSV samples and expected decisions | Explain the lender referral and false-positive control |
 
 1. Karma publishes the baseline contract on the shared repo and opens an `integration` branch. Everyone branches from the same revision: `adi/ui`, `rishabh/intake-review-policy`, `yash/scoring`, `diya/fixtures-tests`, `karma/pipeline`.
-2. Push each workstream to the shared GitHub repo as it develops. Open a PR into `integration` with example input, output and the check that passed. Karma owns dependency changes. The producer and consumer agree any schema change before merging.
+2. Each teammate pushes their feature branch, opens a PR with base `integration` and merges their own PR after testing and satisfying any repository checks. Include an example input, output and the check that passed. Karma owns dependency changes. The producer and consumer agree any schema change before merging. [Team guide for pushing and merging](CONTRIBUTING.md)
 3. Merge fixtures and the accepted-sales schema first. Yash can build against sample accepted rows while Rishabh finishes classification. Integrate the classifier before running the scorer on mixed statements. Rishabh can test policy with stubbed scores. Adi can test the screens with sample output. Karma wires the real modules and runs every seeded case through both screen payloads.
 4. After the combined build passes on the pitching laptop, Karma merges the tested integration revision to the default branch, records its commit, checks deck and repository access, and submits by 17:30. Adi rehearses on that revision.
 5. Karma and Diya each capture a genuine Codex contribution with intent, change, verification and commit when available. The architecture review already caught missing coverage metadata. During coding, record one verified implementation example. Credit Claude Code work to its authors.
@@ -230,7 +230,7 @@ The published finalist format is three minutes plus two minutes of questions. Th
 
 ### Slideshow and live demo
 
-[Editable pitch deck](pitch/VendorCredit.pptx). Adi operates slides and localhost throughout. Each person has one continuous speaking segment. For the live portion, keep localhost open on the seeded example before the first slide. Deck slides 2–4 also support the story if the app needs a restart.
+[Offline HTML pitch](pitch/index.html) · [Speaker script](pitch/REHEARSAL.md) · [PowerPoint version](pitch/VendorCredit.pptx). Adi operates slides and localhost throughout. Each person has one continuous speaking segment. For the live portion, keep localhost open on the seeded example before the first slide. Deck slides 2–4 also support the story if the app needs a restart.
 
 | Elapsed | Speaker | Slide or live action |
 |---|---|---|
