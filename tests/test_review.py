@@ -64,6 +64,17 @@ class SeededReviewTests(unittest.TestCase):
         self.assertEqual(statuses, {"clean": False, "ordinary_transfer": False, "mixed": True})
 
 
+class PatternFlagTests(unittest.TestCase):
+    def test_gaming_flag_refers_the_shop(self):
+        roster = [dict(vendor_id="W2", store_name="Test", stall_type="Market shop", district="X")]
+        coverage = [dict(vendor_id="W2", coverage_start="2026-05-01", coverage_end=AS_OF)]
+        flags = [dict(vendor_id="W2", flag="round_trip", counterparty_ref="FRIEND-1",
+                      detail="฿78,000 of ฿78,000 received was sent back to the same account")]
+        row = review_payments([], [], [], coverage, roster, AS_OF, pattern_flags=flags).iloc[0]
+        self.assertTrue(row["review_required"])
+        self.assertIn("sent back", row["review_reasons"][0])
+
+
 class CoveredDailyTests(unittest.TestCase):
     def test_closures_are_zero_and_uncovered_days_absent(self):
         sales = [dict(tx_id="T1", vendor_id="V1", date="2026-05-02", amount=100.0, source_type="business_sale")]

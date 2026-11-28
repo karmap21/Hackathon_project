@@ -2,75 +2,141 @@
 
 Owner: Rishabh.
 
-Bills (electricity, water, stall rent) are **evidence for the lender**: how
-many were counted and how many were paid on time. They are not deducted from
-the budget again, because the stated budget is already after operating costs.
-Only bills whose account matches the shop count. A bill paid on or before its
-due date is on time (demo setting, no grace period). An unpaid bill counts as
-late once its due date has passed, and is ignored if it is not yet due.
+**Bills: collection and verification only.** Rishabh checks that each bill
+was paid to the right government utility for the shop's area, and that the
+account is in the shop's name. Verified bills, with their due and paid dates,
+go to Yash, whose scoring system judges how regularly they were paid. This
+module does not judge timeliness.
 
-Existing business loans are **subtracted from the repayment budget** in
-policy.py. Declared loans count the same as verified ones, because leaving
-out a debt someone told us about would be reckless. Business borrowing only,
-never personal or household debt.
+| Bill type   | Bangkok, Nonthaburi, Samut Prakan | Elsewhere                    |
+|-------------|-----------------------------------|------------------------------|
+| electricity | MEA (การไฟฟ้านครหลวง)              | PEA (การไฟฟ้าส่วนภูมิภาค)      |
+| water       | MWA (การประปานครหลวง)              | PWA (การประปาส่วนภูมิภาค)      |
+| stall_rent  | Not a utility: payee recorded, no government check               |
+
+Bills are not deducted from the budget again, because the stated budget is
+already after operating costs.
+
+**Existing business loans** are subtracted from the repayment budget in
+policy.py. Declared loans count the same as verified ones, because leaving out
+a debt someone told us about would be reckless. Business borrowing only, never
+personal or household debt.
 """
 from __future__ import annotations
-
-from datetime import date
 
 import pandas as pd
 
 from .ingest import IngestError
 
+METRO_PROVINCES = {"Bangkok", "Nonthaburi", "Samut Prakan"}
+BANGKOK_DISTRICTS = {
+    "Bang Rak", "Phra Nakhon", "Pathum Wan", "Dusit", "Chatuchak", "Din Daeng", "Khlong San",
+    "Huai Khwang", "Bang Kapi", "Lat Phrao", "Sathon", "Bang Na", "Yan Nawa", "Ratchathewi",
+    "Phaya Thai", "Bang Sue", "Thon Buri", "Bangkok Noi", "Khlong Toei", "Watthana",
+}
+UTILITIES = {
+    "MEA": ("mea", "การไฟฟ้านครหลวง", "metropolitan electricity authority"),
+    "PEA": ("pea", "การไฟฟ้าส่วนภูมิภาค", "provincial electricity authority"),
+    "MWA": ("mwa", "การประปานครหลวง", "metropolitan waterworks authority"),
+    "PWA": ("pwa", "การประปาส่วนภูมิภาค", "provincial waterworks authority"),
+}
+EXPECTED_UTILITY = {  # bill type -> (metro utility, provincial utility)
+    "electricity": ("MEA", "PEA"),
+    "water": ("MWA", "PWA"),
+}
+
 OBLIGATION_COLUMNS = [
-    "vendor_id", "bills_counted", "bills_on_time", "bills_on_time_share", "bills_excluded",
-    "bills_period", "monthly_bill_cost_thb", "existing_repayments_thb",
-    "outstanding_business_debt_thb", "informal_debt_thb", "liabilities", "obligation_notes",
+    "vendor_id", "bills_supplied", "bills_verified", "bills_rejected", "bills_period",
+    "existing_repayments_thb", "outstanding_business_debt_thb", "informal_debt_thb",
+    "liabilities", "obligation_notes",
+]
+VERIFIED_BILL_COLUMNS = [
+    "bill_id", "vendor_id", "bill_type", "period", "due_date", "paid_date", "amount_thb",
+    "payee", "payee_utility", "payee_check", "account_matches_shop", "verified", "check_reason",
 ]
 
 
 def _records(table) -> pd.DataFrame:
-    return table.copy() if isinstance(table, pd.DataFrame) else pd.DataFrame(list(table))
+    return table.copy() if isinstance(table, pd.DataFrame) else pd.DataFrame(list(table or []))
 
 
 def _blank(value) -> bool:
     return value is None or (isinstance(value, float) and pd.isna(value)) or str(value).strip() == ""
 
 
-def _bill_rows(bills, as_of: date) -> dict:
-    """Per-shop bill summary. Returns {vendor_id: dict}."""
+def region_of(district=None, province=None) -> str:
+    """'metro', 'provincial' or 'unknown' from the shop's province or Bangkok district."""
+    if not _blank(province):
+        return "metro" if str(province).strip() in METRO_PROVINCES else "provincial"
+    if not _blank(district) and str(district).strip() in BANGKOK_DISTRICTS:
+        return "metro"
+    return "unknown"
+
+
+def utility_of(payee) -> str | None:
+    """Map a payee name or code to MEA, PEA, MWA or PWA, or None."""
+    if _blank(payee):
+        return None
+    text = str(payee).strip().lower()
+    for code, names in UTILITIES.items():
+        if text == names[0] or any(name in text for name in names[1:]):
+            return code
+    return None
+
+
+def _check_payee(bill_type, payee, region) -> tuple[str, str | None, str]:
+    """Return (payee_check, utility_code, reason). Check is pass, fail, missing or not_applicable."""
+    expected = EXPECTED_UTILITY.get(bill_type)
+    code = utility_of(payee)
+    if expected is None:
+        return "not_applicable", code, f"{bill_type} is not a government utility bill; payee recorded only"
+    if _blank(payee):
+        return "missing", None, "Payee not shown on the bill"
+    allowed = {"metro": {expected[0]}, "provincial": {expected[1]}, "unknown": set(expected)}[region]
+    if code in allowed:
+        return "pass", code, f"Paid to {code}, the right {bill_type} utility for this area"
+    if code in expected:
+        return "fail", code, f"Paid to {code}, but this area is served by {' or '.join(sorted(allowed))}"
+    return "fail", code, f"Payee '{payee}' is not a government {bill_type} utility"
+
+
+def verify_bills(bills, roster) -> pd.DataFrame:
+    """One row per bill with payee and account-name checks. Hand the `verified` rows to Yash."""
     frame = _records(bills)
     if frame.empty:
-        return {}
+        return pd.DataFrame(columns=VERIFIED_BILL_COLUMNS)
     if frame["bill_id"].duplicated().any():
-        raise IngestError(f"business_bills has duplicate bill_id values: {frame.loc[frame['bill_id'].duplicated(), 'bill_id'].head(3).tolist()}")
+        raise IngestError("business_bills has duplicate bill_id values")
+    shops = {row["vendor_id"]: row for row in _records(roster).to_dict(orient="records")}
+    rows = []
+    for bill in frame.to_dict(orient="records"):
+        shop = shops.get(bill["vendor_id"], {})
+        region = region_of(shop.get("district"), shop.get("province"))
+        payee = bill.get("payee")
+        check, code, reason = _check_payee(bill["bill_type"], payee, region)
+        matches = bool(bill.get("account_matches_shop"))
+        if not matches:
+            reason = "Account is not in the shop's name. " + reason
+        rows.append(dict(
+            bill_id=bill["bill_id"], vendor_id=bill["vendor_id"], bill_type=bill["bill_type"],
+            period=bill.get("period"), due_date=bill.get("due_date"),
+            paid_date=None if _blank(bill.get("paid_date")) else bill.get("paid_date"),
+            amount_thb=float(bill.get("amount_thb") or 0), payee=None if _blank(payee) else payee,
+            payee_utility=code, payee_check=check, account_matches_shop=matches,
+            verified=matches and check in ("pass", "not_applicable"), check_reason=reason,
+        ))
+    return pd.DataFrame(rows, columns=VERIFIED_BILL_COLUMNS)
+
+
+def _bill_summary(checked: pd.DataFrame) -> dict:
     summary = {}
-    for vendor_id, rows in frame.groupby("vendor_id"):
-        matches = rows["account_matches_shop"].astype(bool)
-        counted, excluded = rows[matches], rows[~matches]
-        on_time = late = 0
-        periods = []
-        for bill in counted.itertuples(index=False):
-            due = date.fromisoformat(str(bill.due_date)[:10])
-            if _blank(bill.paid_date):
-                if due < as_of:
-                    late += 1
-                    periods.append(str(bill.period))
-                continue
-            paid = date.fromisoformat(str(bill.paid_date)[:10])
-            on_time += paid <= due
-            late += paid > due
-            periods.append(str(bill.period))
-        assessed = on_time + late
-        months = counted["period"].nunique()
+    for vendor_id, rows in checked.groupby("vendor_id"):
+        ok = rows[rows["verified"].astype(bool)]
+        periods = sorted(str(p) for p in ok["period"].dropna())
         summary[vendor_id] = dict(
-            bills_counted=assessed,
-            bills_on_time=on_time,
-            bills_on_time_share=(on_time / assessed) if assessed else None,
-            bills_excluded=len(excluded),
-            bills_period=f"{min(periods)} to {max(periods)}" if periods else None,
-            monthly_bill_cost_thb=round(float(counted["amount_thb"].sum()) / months, 2) if months else None,
-            excluded_types=sorted(excluded["bill_type"].astype(str).unique()),
+            bills_supplied=len(rows), bills_verified=len(ok), bills_rejected=len(rows) - len(ok),
+            bills_period=f"{periods[0]} to {periods[-1]}" if periods else None,
+            rejected_reasons=rows.loc[~rows["verified"].astype(bool), "check_reason"].tolist(),
         )
     return summary
 
@@ -102,34 +168,30 @@ def _liability_rows(liabilities) -> dict:
     return summary
 
 
-def assess_obligations(bills, liabilities, roster, as_of, coverage=None) -> pd.DataFrame:
-    """One row per rostered shop with its bill record and existing business loans.
+def assess_obligations(bills, liabilities, roster, as_of=None, coverage=None) -> pd.DataFrame:
+    """One row per rostered shop: bill verification counts and existing business loans.
 
-    `coverage` is accepted for the shared signature but not needed yet.
+    The bill-by-bill records for Yash come from `verify_bills(bills, roster)`.
+    `as_of` and `coverage` are accepted for the shared signature.
     """
-    as_of_day = date.fromisoformat(str(as_of)[:10])
-    bill_info = _bill_rows(bills, as_of_day)
+    bill_info = _bill_summary(verify_bills(bills, roster))
     loan_info = _liability_rows(liabilities)
     rows = []
     for vendor_id in _records(roster)["vendor_id"]:
         bill = bill_info.get(vendor_id, {})
         loan = loan_info.get(vendor_id, {})
         notes = []
-        if not bill.get("bills_counted"):
+        if not bill.get("bills_supplied"):
             notes.append("No business bills supplied")
-        if bill.get("bills_excluded"):
-            notes.append(f"{bill['bills_excluded']} bill(s) excluded because the account is not in the shop's name "
-                         f"({', '.join(bill['excluded_types'])})")
+        notes.extend(bill.get("rejected_reasons", []))
         if loan.get("informal_debt_thb"):
             notes.append(f"Declared informal business debt of ฿{loan['informal_debt_thb']:,.0f}")
         rows.append(dict(
             vendor_id=vendor_id,
-            bills_counted=int(bill.get("bills_counted", 0)),
-            bills_on_time=int(bill.get("bills_on_time", 0)),
-            bills_on_time_share=bill.get("bills_on_time_share"),
-            bills_excluded=int(bill.get("bills_excluded", 0)),
+            bills_supplied=int(bill.get("bills_supplied", 0)),
+            bills_verified=int(bill.get("bills_verified", 0)),
+            bills_rejected=int(bill.get("bills_rejected", 0)),
             bills_period=bill.get("bills_period"),
-            monthly_bill_cost_thb=bill.get("monthly_bill_cost_thb"),
             existing_repayments_thb=loan.get("existing_repayments_thb", 0.0),
             outstanding_business_debt_thb=loan.get("outstanding_business_debt_thb", 0.0),
             informal_debt_thb=loan.get("informal_debt_thb", 0.0),

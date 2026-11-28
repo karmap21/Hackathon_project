@@ -1,181 +1,169 @@
 # Rishabh's modules: handoff notes
 
-Branch: `rishabh/intake-review-policy`. Built with Claude Code. Libraries: **pandas only** (already in the team's list, no new dependencies). Python 3.11+.
-
-Run the tests from the repository root:
+Branch: `rishabh/intake-review-policy`. Built with Claude Code. Libraries: pandas and NumPy only. Python 3.11+.
 
 ```
 python -m unittest discover -s tests
 ```
 
+**My job:** tell business money from personal money, check payments for gaming, verify bills, estimate collateral, and turn the score into a loan offer. **Yash** scores the business and judges how regularly bills are paid.
+
 ## Status
 
-| Module | Status | Used by |
+| Module | What it does | Used by |
 |---|---|---|
-| `src/ingest.py` | Done, tested | Called inside `classify.py`. Anyone can reuse `prepare_inflows` |
-| `src/classify.py` | Done, tested | **Yash** (accepted sales), `review.py` (audit), **Karma** (pipeline), **Adi** (lender summary) |
-| `src/review.py` | Done, tested | `policy.py`, **Karma** (pipeline), **Adi** (review reasons on both screens) |
-| `src/seasonality.py` | Done, tested | `review.py`, `policy.py` |
-| `src/obligations.py` | Done, tested | `policy.py`, **Karma**, **Adi** (bills and loans on the lender screen) |
-| `src/policy.py` | Done, tested with placeholder scores until Yash's scorer lands | **Karma** (pipeline), **Adi** (offer screen, portfolio) |
-| `src/collateral.py` | To do | Karma, Adi |
+| `src/ingest.py` | Rejects broken input (duplicate IDs, unknown shops, bad amounts or dates) | Everything below |
+| `src/classify.py` | Payments **with** a merchant record: business sale or personal transfer | **Yash**, Karma |
+| `src/mixed_accounts.py` | Payments on a **mixed personal account**: customers, wages, family, own money, suppliers, staff, plus gaming flags | **Yash**, `review.py`, Karma |
+| `src/review.py` | Refers a shop to a human reviewer | `policy.py`, Karma, Adi |
+| `src/seasonality.py` | Seasonal pattern per stall type, quiet-month receipts | `review.py`, `policy.py` |
+| `src/obligations.py` | Bill payee checks, existing business loans | **Yash** (verified bills), `policy.py`, Adi |
+| `src/collateral.py` | Asset estimate, lendable value, collateral status | Karma, Adi |
+| `src/policy.py` | Status, band, amount, monthly payment, expected loss, portfolio | Karma, Adi |
 
-## How to use the classifier
+## 1. Business vs personal money
+
+### Accounts with merchant records: `classify.py`
 
 ```python
-from src.data import load_fixtures
-from src.classify import classify_receipts, audit_summary
-
-data = load_fixtures(42)
-accepted_sales, audit = classify_receipts(
-    data.raw_inflows, data.sale_evidence,
-    roster=data.roster, coverage=data.coverage,   # optional extra checks
-)
-lender_counts = audit_summary(audit)
+accepted_sales, audit = classify_receipts(d.raw_inflows, d.sale_evidence, roster=d.roster, coverage=d.coverage)
 ```
 
-Both inputs can be Diya's lists of records or pandas DataFrames. Everything returned is a pandas DataFrame.
-
-### `accepted_sales` → Yash
-
-One row per accepted business sale, sorted by `vendor_id, date, tx_id`.
-
-| Column | Type | Notes |
-|---|---|---|
-| `tx_id` | str | Unique |
-| `vendor_id` | str | |
-| `date` | str | `YYYY-MM-DD` |
-| `amount` | float | THB, always positive |
-| `source_type` | str | Always `business_sale` |
-
-Use this for **both training and scoring**. Never read `raw_inflows` directly for features, or personal transfers will leak into the score.
-
-### `audit` → review.py, Karma
-
-One row per inflow: `tx_id, vendor_id, date, amount, claimed_type, evidence_type, classification, reason, conflicting_claim`.
-
-### `audit_summary(audit)` → Adi (lender screen)
-
-One row per shop: `vendor_id, business_sales, personal_transfers, unresolved, conflicting_claims, excluded_thb`. Counts only, no transaction detail, so it is safe to show.
-
-## Classification rules
-
-An inflow is matched to its source record on `vendor_id`, `evidence_ref` and `amount` (compared in satang so floats never mismatch). The shop's own label is never enough on its own.
-
-| Shop claims | Source record says | Result | Flagged for review? |
+| Shop claims | Source record says | Result | Flagged? |
 |---|---|---|---|
 | business sale | merchant settlement | `business_sale` (counts) | no |
-| personal transfer | personal transfer | `personal_transfer` (excluded) | no |
-| business sale | personal transfer | `personal_transfer` (excluded) | **yes**, conflicting claim |
-| personal transfer | merchant settlement | `unresolved` (excluded) | no |
-| anything | no single matching record | `unresolved` (excluded) | no |
-| anything | dated outside statement coverage | `unresolved` (excluded) | no |
+| personal transfer | personal transfer | excluded | no |
+| business sale | personal transfer | excluded | **yes** |
+| anything | no match, or outside statement dates | `unresolved`, excluded | no |
 
-## How to use the review step
+### Mixed personal accounts: `mixed_accounts.py`
+
+Most informal workers have one personal PromptPay account. Customers, employers paying from *their* personal accounts, family, friends and suppliers all use it. One transfer rarely says what it is, but the **relationship with each counterparty** does, so this classifies counterparties first.
 
 ```python
-from src.review import review_payments, covered_daily
-
-reviews = review_payments(accepted_sales, audit, data.trade_summaries,
-                          data.coverage, data.roster, as_of="2026-10-31")
+income, expenses, audit, counterparties, flags = classify_mixed_account(
+    transactions, declared_counterparties, as_of="2026-10-31")
 ```
 
-One row per rostered shop:
-
-| Column | Type | Notes |
+| Counterparty | How it's recognised | Counts as income? |
 |---|---|---|
-| `review_required` | bool | True means no automatic offer |
-| `review_reasons` | list[str] | Plain-English, with amounts and dates. Empty when not referred. Show these to the lender |
-| `top_business_buyer_share` | float or null | From the trade summary |
-| `final14_to_baseline_ratio` | float or NaN | Seasonally adjusted. NaN when it can't be measured, never 0 |
-| `final14_mean_thb`, `baseline_mean_thb`, `baseline_days` | float, float, int | The numbers behind the ratio |
-| `conflicting_claims` | int | From the classifier |
-| `measurement_notes` | list[str] | What couldn't be measured and why. Not reasons for referral |
+| Customer | 4 or fewer payments, each ฿1,000 or less, money not sent back | Yes, `business_sale` |
+| Employer, verified | Declared by the vendor, **verified** (employer letter, social security record), regular paydays (gap spread ≤ 3 days), steady amounts (variation ≤ 25%) | Yes, `wage_income` |
+| Employer, declared only | As above but not verified yet | **No** until verified. Shown as "waiting for employer confirmation" |
+| Family or friend | Declared, or a repeat or large payer that isn't a customer or a verified employer | No |
+| Own account, lender | Reported by the bank or declared | No (a loan is debt, not income) |
+| Supplier, staff (money out) | Declared, or a merchant with a stock memo ("ค่าของ", "วัตถุดิบ") | Business expense |
+| Anyone else (money out) | | Personal spending |
 
-**Rules** (demo thresholds, at the top of `review.py`):
+**Gaming checks** (sent to `review.py`, never change the score by themselves):
 
-1. Any claimed sale that the source record shows is a personal transfer refers the shop.
-2. Largest business buyer share **above 50%** *and* final-14-day mean **above 2×** the earlier mean refers the shop. The earlier period needs at least 28 covered days and positive sales.
-3. Daily receipts are divided by the stall type's seasonal index first (`src/seasonality.py`), so an expected rainy-season dip or festival peak alone never refers a shop.
-4. A missing measurement is reported in `measurement_notes` and never triggers a referral by itself.
+- `round_trip`: at least half the money received from someone is sent back to them. Catches a friend sending ฿3,000 every week and getting it back the next day.
+- `new_regular_payer`: a payer first seen in the last 60 days who provides at least 30% of all money in.
+- `declared_role_mismatch`: declared as an employer, but the payments look nothing like pay.
 
-**Seeded result:** only S02 (65% buyer share, 3.2× surge) and S08 (one ฿3,000 false sale claim) are referred. S05's fixed prices and S10's rainy-season dip are not. S03's trend is unavailable (14 days of history).
+Flags only apply to money that would otherwise count. Money from family is excluded anyway, so it can't inflate income.
 
-`covered_daily(accepted_sales, coverage, as_of)` returns `vendor_id, date, gross_receipts_thb, covered`: covered closures are 0 and uncovered days are absent. **Yash**, use this or tell me if your version differs, so review and features agree.
+`income` has the same columns as `accepted_sales` (`tx_id, vendor_id, date, amount, source_type`), so **Yash** can stack the two. `source_type` is `business_sale` or `wage_income`.
 
-## Seasonal profiles
+Counterparties are pseudonymous refs. No names are stored.
 
-`src/seasonality.py` holds one 12-month index per stall type, averaging 1.0. These are **demo assumptions**, label them that way on screen. Juice, tea and som tam dip in the rainy season (June to October). Flowers peak in February, April and August. Every other stall type is flat. `monthly_index(stall_type, month)` and `low_season_index(stall_type)` are the lookups.
-
-## Bills, loans and the loan offer
-
-Full call order for **Karma's** `pipeline.py`:
+## 2. Review: `review.py`
 
 ```python
-from src.classify import classify_receipts
-from src.review import review_payments, covered_daily
-from src.seasonality import seasonal_receipts
-from src.obligations import assess_obligations
-from src.policy import assess_offers, summarise_portfolio
+reviews = review_payments(accepted_sales, audit, d.trade_summaries, d.coverage, d.roster, as_of,
+                          pattern_flags=flags)   # flags from mixed accounts, optional
+```
 
-accepted, audit = classify_receipts(d.raw_inflows, d.sale_evidence, roster=d.roster, coverage=d.coverage)
-daily = covered_daily(accepted, d.coverage, as_of)            # also the chart data
-reviews = review_payments(accepted, audit, d.trade_summaries, d.coverage, d.roster, as_of)
-seasonal = seasonal_receipts(daily, d.roster)
+A shop is referred when there's a false sale claim, a gaming flag, or one business buyer over 50% of sales **and** a final-14-day surge over 2× (seasonally adjusted, 28+ earlier covered days). Columns: `review_required`, `review_reasons` (show to the lender), `top_business_buyer_share`, `final14_to_baseline_ratio`, `measurement_notes`. Seeded result: only S02 and S08 are referred.
+
+`covered_daily(accepted_sales, coverage, as_of)` gives the daily history (closures 0, uncovered days absent). **Yash**, use this so review and features agree.
+
+## 3. Bills: `obligations.py`
+
+**I collect and verify; Yash judges regularity.**
+
+```python
+checked = verify_bills(d.business_bills, d.roster)      # one row per bill, for Yash
+yash_input = checked[checked["verified"]]               # due_date and paid_date included
+```
+
+| Bill | Bangkok, Nonthaburi, Samut Prakan | Elsewhere |
+|---|---|---|
+| Electricity | MEA (การไฟฟ้านครหลวง) | PEA (การไฟฟ้าส่วนภูมิภาค) |
+| Water | MWA (การประปานครหลวง) | PWA (การประปาส่วนภูมิภาค) |
+| Stall rent | Not a utility: payee recorded, no government check | |
+
+A bill is `verified` only if the payee is the right utility for the shop's area **and** the account is in the shop's name. `payee_check` is `pass`, `fail`, `missing` or `not_applicable`, and `check_reason` says why.
+
+`assess_obligations(bills, liabilities, roster, as_of)` gives per-shop `bills_supplied, bills_verified, bills_rejected`, plus **existing business loans** (`existing_repayments_thb`, `outstanding_business_debt_thb`, `informal_debt_thb`, `liabilities`). Declared loans count the same as verified ones.
+
+## 4. Collateral: `collateral.py`
+
+The vendor enters each asset with a few details. A **basic depreciation model** gives a rough estimate, not a valuation.
+
+```python
+register = assess_assets(asset_claims, asset_evidence, roster=d.roster, applications=d.applications)
+totals = collateral_summary(register)
+```
+
+| Asset | Details to ask for | Estimate | Lendable share |
+|---|---|---|---|
+| House, shophouse | Floor area (sq ft or m²), age, optional plot size (sq wah) | Area × build cost (฿15,000/m² house), −2%/year, never below 30%, plus land | 60% |
+| Condo | Floor area, age | Area × ฿60,000/m², −1.5%/year, never below 40% | 60% |
+| Land | Plot size (sq wah, or m² ÷ 4) | Size × ฿60,000 (Bangkok) or ฿8,000 (provincial) per sq wah | 60% |
+| Motorbike, car, pickup | Purchase price, age | −15%/year, never below 10% | 50% |
+| Freezer, oven, cart, mixer… | Purchase price, age, condition | Straight line over useful life (5–10 years) to 10% | 30% |
+| Gold | Weight in baht-weight | Weight × ฿45,000 | 80% |
+
+Condition: good ×1.0, fair ×0.85, poor ×0.6. Missing price or age falls back to a typical value and says so in `notes`. **All prices are demo assumptions.** Label them on screen.
+
+Example: a 2,400 sq ft house, 10 years old, comes to about ฿2.7m estimated and ฿1.6m lendable.
+
+| `collateral_status` | Meaning |
+|---|---|
+| `eligible` | Ownership document matches, no lien |
+| `eligible_pending_lien_check` | Ownership document matches, lien unknown |
+| `needs_ownership_document` | Claimed as owned, no matching document |
+| `not_owned` | Leased or someone else's |
+| `already_pledged` | Evidence shows an existing lien |
+| `financed_by_this_loan` | The item this loan buys can't also secure it |
+| `too_small` | Lendable value under ฿2,000 |
+| `needs_details` | Not enough details to estimate |
+
+Collateral stays outside the score and the automatic offer. The lender decides.
+
+## 5. Loan offer: `policy.py`
+
+```python
+seasonal = seasonal_receipts(covered_daily(accepted, d.coverage, as_of), d.roster)
 obligations = assess_obligations(d.business_bills, d.business_liabilities, d.roster, as_of)
-# features, scores = Yash's build_features(...) and score_vendors(...)
 assessments = assess_offers(features, scores, reviews, obligations, seasonal, d.applications)
 portfolio = summarise_portfolio(assessments, vendor_ids=d.scenario_ids)
 ```
 
-`scores` needs `vendor_id, score, pd_demo` (score null when unscorable). `features` can be `None`; if given, `history_sufficient = False` forces insufficient history.
+`scores` needs `vendor_id, score, pd_demo`. Status order: `insufficient_history` → `manual_review` → `no_offer` (band D, no budget left after existing loans, or a refinance that can't clear the balance) → `illustrative_offer`. Bands: A ≥ 750 at 12%, B ≥ 650 at 15%, C ≥ 550 at 18%. 12 months, no fees. Principal = the smallest of the request, the band cap (1.00/0.75/0.50 × quiet-month receipts) and what the budget affords.
 
-### `assess_offers` → one row per application
-
-Key fields for **Adi**: `status`, `band`, `principal_thb`, `annual_rate`, `term_months`, `payment_thb`, `next_step` (one sentence to show the vendor), `decision_reasons` (list, show to the lender). Also `existing_repayments_thb`, `available_budget_thb`, `low_season_monthly_receipts_thb`, `band_cap_thb`, `refinanced_payment_thb`, `monthly_saving_thb`, `bills_counted`, `bills_on_time_share`, `debt_service_ratio`, `policy_version`. Terms are null unless `status = illustrative_offer`.
-
-| Status (first match wins) | When |
-|---|---|
-| `insufficient_history` | No score, under 90 covered days, or no wholly covered month |
-| `manual_review` | `review.py` referred the shop |
-| `no_offer` | Band D, no budget left after existing loans, or a refinance the offer can't fully clear |
-| `illustrative_offer` | Everything else |
-
-Bands: A ≥ 750 at 12%, B ≥ 650 at 15%, C ≥ 550 at 18%, D below. 12 months, no fees. Principal = the smallest of the request, the band cap (1.00 / 0.75 / 0.50 × **low-season** monthly receipts) and what the budget affords. Expected loss = PD × principal × 50%. Amounts are rounded half-up to the satang.
-
-**Budget:** `available = stated budget − existing business repayments + the repayment of any loan being refinanced`. Declared loans count the same as verified ones.
-
-**Bills** are lender evidence only (count, on-time share, period). They don't reduce the budget again, because the stated budget is already after operating costs. Bills in someone else's name are excluded and noted.
-
-### Results with a placeholder score of 780 (replace with Yash's real scores)
-
-| Shop | Result |
-|---|---|
-| S01 Somchai | Offer, band A: **฿12,000 at ฿1,066.19/month** (limited by his request) |
-| S02 Mali, S08 River | Manual review, no terms |
-| S03 Noi | Insufficient history (14 days) |
-| S04 Lek | No offer: his ฿1,500/month bank loan uses the whole ฿1,500 budget |
-| S06 Dao | Offer. Lender sees 4 of 6 bills on time and 1 water bill excluded |
-| S10 Kanya | Refinance offer: **฿10,000 at ฿888.49/month instead of ฿2,500 to the informal lender, saving ฿1,611.51/month** |
-
-Portfolio, demo shops only: 5 offers, ฿52,000 offered, ฿1,040 expected loss at PD 4%. These change once real scores arrive.
-
-## What makes it fail loudly
-
-`ingest.IngestError` is raised, instead of returning a quietly wrong result, for: duplicate `tx_id`, blank IDs, a vendor missing from the roster, zero, negative or non-numeric amounts, dates not in `YYYY-MM-DD`, unknown `claimed_type`, missing columns, or two coverage intervals for one shop.
-
-## Checks that pass
-
-- River tea shop (S08): clean, ordinary-transfer and mixed versions give **identical accepted sales**. Only the ฿3,000 false sale claim is flagged.
-- Matches Diya's `data/river_accepted_sales.csv`.
-- Full seeded run: the only excluded inflows are S08's two transfers, and exactly one conflicting claim exists.
-- Every rejection case above has a test.
-- Review: only S02 and S08 are referred; River tea shop is referred only in the mixed version; the 50% and 2× thresholds are tested on both sides; a missing buyer share never refers.
-- Policy: Somchai's ฿1,066.19 to the satang, Kanya's refinance, Lek's zero budget, band edges 549/550, 649/650, 749/750, a flagged 850 scorer still reviewed, portfolio totals equal the sum of offers.
-- Obligations: Dao's 4 of 6 bills and excluded water bill, no bills = null not 0%, unpaid overdue bills count as late.
-- 65 tests pass on this branch, including Diya's (4 integration tests skip until `pipeline.py` lands).
+With a placeholder score of 780: Somchai ฿12,000 at **฿1,066.19/month**. Kanya refinances ฿10,000 at **฿888.49/month instead of ฿2,500 to the informal lender**. Lek gets no offer because his loan uses his whole budget. Mali and River go to review. Noi has insufficient history.
 
 ## What I need from others
 
-- **Yash:** agree one shared function for the daily history (covered zero-sales days = 0, uncovered days = unknown). `review.py` and `seasonality.py` need the same daily totals as your features.
-- **Karma:** call order in `pipeline.py` is `classify_receipts` → Yash's `build_features` → `review_payments` → `assess_offers`. The lender table and portfolio should use the demo scenario IDs only, not the 500 training shops.
+- **Diya:**
+  - Add a `payee` field to bills (e.g. `MEA` for Dao's electricity). Without it, no bill can be verified, so S06 currently shows 0 of 7 verified.
+  - Add mixed-account data in the account-transactions shape in MASTER.md, with declared counterparties. Include a verified employer, a friend posing as one, and a vendor with no merchant QR. `tests/test_mixed_accounts.py` has a small stand-in you can copy.
+  - Add asset details (size, age, price) to S09's claims.
+- **Yash:**
+  - Stack `accepted_sales` and the mixed-account `income` for features.
+  - Judge regularity from `verify_bills(...)` rows where `verified` is true.
+  - Use `covered_daily` for the daily history.
+- **Adi:**
+  - Assets tab fields: type, size (sq ft or m²), plot size, age or year, purchase price, condition, gold weight.
+  - "Who pays you?" tab where the vendor declares an employer, family or supplier and can upload employer proof.
+  - Bills tab with the payee.
+- **Karma:**
+  - Call `classify_mixed_account` for accounts without merchant records and pass its `flags` into `review_payments`.
+  - Keep the 500 training shops out of the portfolio.
+  - `requirements.txt` needs pandas, NumPy and scikit-learn.
+
+## Checks that pass
+
+91 tests, including Diya's (4 integration tests skip until `pipeline.py` lands). Highlights: River tea shop variants, Somchai's payment to the satang, MEA vs PEA by area, a friend posing as an employer caught by the round-trip check, unverified wages held back, a cart can't secure its own loan, and "car" isn't mistaken for "cart".

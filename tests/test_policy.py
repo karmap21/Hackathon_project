@@ -7,7 +7,7 @@ import unittest
 
 from src.classify import classify_receipts
 from src.data import load_fixtures
-from src.obligations import assess_obligations
+from src.obligations import assess_obligations, verify_bills
 from src.policy import (affordable_principal, assess_offers, band_for, money, monthly_payment,
                         summarise_portfolio)
 from src.review import covered_daily, review_payments
@@ -104,16 +104,15 @@ class ObligationTests(unittest.TestCase):
         d = load_fixtures(42)
         cls.obl = assess_obligations(d.business_bills, d.business_liabilities, d.roster, AS_OF).set_index("vendor_id")
 
-    def test_bakery_bills(self):
+    def test_bakery_bills_without_payee_are_not_verified(self):
+        # Diya's bills have no payee field yet, so electricity cannot be verified.
         dao = self.obl.loc["S06"]
-        self.assertEqual((dao["bills_counted"], dao["bills_on_time"], dao["bills_excluded"]), (6, 4, 1))
-        self.assertAlmostEqual(dao["bills_on_time_share"], 4 / 6)
-        self.assertEqual(dao["monthly_bill_cost_thb"], 950)
+        self.assertEqual((dao["bills_supplied"], dao["bills_verified"], dao["bills_rejected"]), (7, 0, 7))
+        self.assertTrue(any("not in the shop's name" in note for note in dao["obligation_notes"]))
 
-    def test_no_bills_is_null_not_zero(self):
+    def test_no_bills(self):
         somchai = self.obl.loc["S01"]
-        self.assertEqual(somchai["bills_counted"], 0)
-        self.assertTrue(somchai["bills_on_time_share"] is None or somchai["bills_on_time_share"] != somchai["bills_on_time_share"])
+        self.assertEqual(somchai["bills_supplied"], 0)
         self.assertIn("No business bills supplied", somchai["obligation_notes"])
 
     def test_declared_informal_loan_counts(self):
@@ -121,12 +120,48 @@ class ObligationTests(unittest.TestCase):
         self.assertEqual(kanya["existing_repayments_thb"], 2500)
         self.assertEqual(kanya["informal_debt_thb"], 10000)
 
-    def test_unpaid_overdue_bill_is_late(self):
-        bills = [dict(vendor_id="V1", bill_id="B1", bill_type="electricity", period="2026-10",
-                      due_date="2026-10-20", paid_date=None, amount_thb=500,
-                      account_matches_shop=True, evidence_ref="X")]
-        row = assess_obligations(bills, [], [dict(vendor_id="V1")], AS_OF).iloc[0]
-        self.assertEqual((row["bills_counted"], row["bills_on_time"]), (1, 0))
+
+class BillPayeeTests(unittest.TestCase):
+    ROSTER = [dict(vendor_id="BKK", district="Bang Rak"), dict(vendor_id="CNX", province="Chiang Mai"),
+              dict(vendor_id="UNK", district="Demo district")]
+
+    def check(self, vendor, bill_type, payee, matches=True):
+        bill = dict(vendor_id=vendor, bill_id="B1", bill_type=bill_type, period="2026-10",
+                    due_date="2026-10-20", paid_date="2026-10-18", amount_thb=500, payee=payee,
+                    account_matches_shop=matches)
+        return verify_bills([bill], self.ROSTER).iloc[0]
+
+    def test_bangkok_electricity_must_be_mea(self):
+        self.assertTrue(self.check("BKK", "electricity", "MEA")["verified"])
+        self.assertTrue(self.check("BKK", "electricity", "การไฟฟ้านครหลวง")["verified"])
+        wrong = self.check("BKK", "electricity", "PEA")
+        self.assertFalse(wrong["verified"])
+        self.assertIn("served by MEA", wrong["check_reason"])
+
+    def test_provincial_water_must_be_pwa(self):
+        self.assertTrue(self.check("CNX", "water", "Provincial Waterworks Authority")["verified"])
+        self.assertFalse(self.check("CNX", "water", "MWA")["verified"])
+
+    def test_unknown_area_accepts_either_utility(self):
+        self.assertTrue(self.check("UNK", "electricity", "PEA")["verified"])
+        self.assertTrue(self.check("UNK", "electricity", "MEA")["verified"])
+
+    def test_non_utility_payee_fails(self):
+        row = self.check("BKK", "electricity", "Somchai Personal")
+        self.assertEqual(row["payee_check"], "fail")
+
+    def test_missing_payee_and_wrong_name(self):
+        self.assertEqual(self.check("BKK", "water", None)["payee_check"], "missing")
+        self.assertFalse(self.check("BKK", "water", "MWA", matches=False)["verified"])
+
+    def test_stall_rent_is_recorded_not_checked(self):
+        row = self.check("BKK", "stall_rent", "Market office")
+        self.assertEqual(row["payee_check"], "not_applicable")
+        self.assertTrue(row["verified"])
+
+    def test_dates_are_passed_through_for_yash(self):
+        row = self.check("BKK", "electricity", "MEA")
+        self.assertEqual((row["due_date"], row["paid_date"]), ("2026-10-20", "2026-10-18"))
 
 
 class MathTests(unittest.TestCase):

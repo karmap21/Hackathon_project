@@ -4,7 +4,9 @@ Owner: Rishabh. One row per rostered shop. A shop is referred for manual
 review when either:
 
 1. Conflicting claim: an inflow the shop called a sale is a personal transfer
-   according to its source record (from classify.py).
+   according to its source record (from classify.py), or a gaming flag from
+   mixed_accounts.py (money sent back to the payer, a large new regular payer,
+   or a declared employer whose payments don't look like pay).
 2. Concentration plus surge: the largest commercial buyer takes more than 50%
    of sales AND the mean of the final 14 days is more than twice the earlier
    mean. The earlier period needs at least 28 covered days and a positive mean.
@@ -90,8 +92,14 @@ def _surge(days: pd.DataFrame, stall_type, as_of: date):
     return final_mean / baseline_mean, final_mean, baseline_mean, len(baseline), None
 
 
-def review_payments(accepted_sales, classification_audit, trade_summaries, coverage, roster, as_of):
-    """Return one review row per rostered shop. See the module docstring for the rules."""
+def review_payments(accepted_sales, classification_audit, trade_summaries, coverage, roster, as_of,
+                    pattern_flags=None):
+    """Return one review row per rostered shop. See the module docstring for the rules.
+
+    `pattern_flags` is the fifth output of mixed_accounts.classify_mixed_account
+    (round trips, new large regular payers, declared employers that don't look
+    like employers). Each flag refers the shop with its plain-English detail.
+    """
     as_of_day = date.fromisoformat(str(as_of)[:10])
     roster = _records(roster)
     daily = covered_daily(accepted_sales, coverage, as_of)
@@ -106,6 +114,10 @@ def review_payments(accepted_sales, classification_audit, trade_summaries, cover
     for row in _records(trade_summaries).itertuples(index=False):
         value = row.top_business_buyer_share
         shares[row.vendor_id] = None if value is None or pd.isna(value) else float(value)
+
+    gaming = {}
+    for flag in _records(pattern_flags or []).to_dict(orient="records"):
+        gaming.setdefault(flag["vendor_id"], []).append(flag["detail"])
 
     window = f"{(as_of_day - timedelta(days=FINAL_WINDOW_DAYS - 1)).isoformat()} to {as_of_day.isoformat()}"
     rows = []
@@ -124,6 +136,8 @@ def review_payments(accepted_sales, classification_audit, trade_summaries, cover
             reasons.append(
                 f"{conflict_count} inflow{'s' if conflict_count > 1 else ''} worth {_thb(amount)} "
                 "claimed as sales, but the source records show personal transfers")
+
+        reasons.extend(gaming.get(vendor_id, []))
 
         share = shares.get(vendor_id)
         if share is None:

@@ -41,7 +41,7 @@ ASSESSMENT_COLUMNS = [
     "requested_thb", "monthly_payment_budget_thb", "existing_repayments_thb", "released_repayment_thb",
     "available_budget_thb", "affordable_principal_thb", "band_cap_thb", "monthly_receipts_thb",
     "low_season_monthly_receipts_thb", "refinance_liability_id", "refinanced_payment_thb",
-    "monthly_saving_thb", "debt_service_ratio", "bills_counted", "bills_on_time_share", "policy_version",
+    "monthly_saving_thb", "debt_service_ratio", "bills_verified", "bills_rejected", "policy_version",
 ]
 
 
@@ -150,7 +150,7 @@ def assess_offers(features, scores, reviews, obligations, seasonal, applications
             refinance_liability_id=refinance_id, refinanced_payment_thb=money(released) if refinanced else None,
             monthly_saving_thb=None,
             debt_service_ratio=round(existing / monthly, 4) if monthly else None,
-            bills_counted=owed.get("bills_counted"), bills_on_time_share=owed.get("bills_on_time_share"),
+            bills_verified=owed.get("bills_verified"), bills_rejected=owed.get("bills_rejected"),
             policy_version=policy["version"],
         )
         reasons = row["decision_reasons"]
