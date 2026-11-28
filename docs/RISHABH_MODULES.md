@@ -64,6 +64,8 @@ income, expenses, audit, counterparties, flags = classify_mixed_account(
 
 Flags only apply to money that would otherwise count. Money from family is excluded anyway, so it can't inflate income.
 
+**"Who pays you?" questions.** `payers_to_confirm(counterparties)` lists the regular payers that look like pay but don't count yet, one card each for Adi's screen: `vendor_id, counterparty_ref, label` (for example "Salary"), `payments, monthly_amount_thb, first_seen, last_seen, declared, reason`. `declared` is true when the vendor already said "employer" and only proof is missing. Payers caught sending money back, or employers that don't pay like one, are never offered: they go to review. The vendor's answer comes back as a declaration (`declared_role` "employer" or "family", `verification_status` "verified" or "declared", `evidence_ref`). Re-run `classify_mixed_account` with it; only verified employers become `wage_income`. On Diya's packs, Mali gets one card ("Salary", 9 payments, about ฿6,350 a month), and answering yes with proof moves ฿57,600 into wages. Niran's ฿50,300 of contract shifts works the same way.
+
 `income` has the same columns as `accepted_sales` (`tx_id, vendor_id, date, amount, source_type`), so **Yash** can stack the two. `source_type` is `business_sale` or `wage_income`.
 
 Counterparties are pseudonymous refs. No names are stored.

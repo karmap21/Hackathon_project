@@ -139,6 +139,35 @@ class MixedAccountTests(unittest.TestCase):
         self.assertFalse(self.income["tx_id"].duplicated().any())
 
 
+class PayersToConfirmTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from src.mixed_accounts import payers_to_confirm
+        cls.b = build()
+        cls.result = classify_mixed_account(cls.b.rows, cls.b.declared, AS_OF.isoformat())
+        cls.items = {(i["vendor_id"], i["counterparty_ref"]): i for i in payers_to_confirm(cls.result[3])}
+
+    def test_asks_about_unconfirmed_pay_only(self):
+        self.assertEqual(set(self.items), {("W3", "EMP-3"), ("W4", "NEW-1")})
+
+    def test_declared_employer_only_needs_proof(self):
+        w3 = self.items[("W3", "EMP-3")]
+        self.assertTrue(w3["declared"])
+        self.assertEqual(w3["label"], "เงินเดือน")
+        self.assertAlmostEqual(w3["monthly_amount_thb"], 2400 * 30.44 / 7, delta=600)
+
+    def test_cheats_and_confirmed_employers_are_not_asked(self):
+        self.assertNotIn(("W2", "FRIEND-1"), self.items)   # money sent back: goes to review instead
+        self.assertNotIn(("W1", "EMP-1"), self.items)      # already verified
+
+    def test_verified_answer_makes_wages_count(self):
+        answer = dict(vendor_id="W3", counterparty_ref="EMP-3", declared_role="employer",
+                      verification_status="verified", evidence_ref="employer-letter.pdf")
+        income = classify_mixed_account(self.b.rows, self.b.declared + [answer], AS_OF.isoformat())[0]
+        self.assertGreater(income.loc[income["vendor_id"] == "W3", "amount"].sum(), 0)
+        self.assertEqual(set(income.loc[income["vendor_id"] == "W3", "source_type"]), {"wage_income"})
+
+
 class InputTests(unittest.TestCase):
     def test_rejects_bad_direction(self):
         row = dict(tx_id="1", vendor_id="V", date="2026-05-01", direction="sideways", amount=10,
