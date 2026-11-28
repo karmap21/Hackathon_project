@@ -16,6 +16,8 @@ Open [the local application](http://localhost:8501). Restart Streamlit after pul
 
 ## Presenter walkthrough
 
+For a phone demo on Windows, start the app on port 8501, then run `Start phone demo.cmd` and open the printed Cloudflare URL. Keep the laptop awake and both processes running.
+
 1. Select **Mali S.** on Home. Open **Evidence** to see which receipts and bills count. Add a bill from Niran’s folder to demonstrate the account-holder check.
 2. Switch to **Niran K.** and compare the payment dates and score. Switch to **Pim T.** to show what happens with 86 days of records. Yash’s calculator requires 90 days to issue a score.
 3. Open **Report**, download the PDF, and choose a bank to open its website. The merchant controls where to send the report. The demo does not transmit files to banks.
@@ -24,6 +26,6 @@ Open [the local application](http://localhost:8501). Restart Streamlit after pul
 
 The dated sample packs live in `data/live-demo/demo01`, `demo02`, and `demo03`. The common assessment date is 25 November 2026.
 
-Adi’s evidence checks read the PDF and match its holder. Rishabh’s reader reconciles statements, classifies individual transactions, checks bills and records items for review. Yash’s calculator receives eligible business sales, statement coverage and verified business bills. Personal transfers, wages and loan proceeds are excluded from business sales. Collateral estimates appear separately when a merchant supplies asset evidence. The screen and downloadable report use the same assessment.
+Adi’s evidence checks read the PDF and match its holder. Rishabh’s reader reconciles statements, classifies individual transactions, checks bills and records items for review. Yash’s calculator receives eligible business sales, verified employee wages, statement coverage and verified business bills. Personal transfers, wages and loan proceeds are excluded from business sales. Collateral estimates appear separately when a merchant supplies asset evidence. The screen and downloadable report use the same assessment.
 
 All three profiles are fictional. The 300–850 score is a hackathon demonstration of cash-flow reliability. A bank makes its own lending decision.

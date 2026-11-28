@@ -52,6 +52,33 @@ class MerchantReleaseTests(unittest.TestCase):
                 self.assertTrue(all(row["source_type"] == "business_sale" for row in result["sales"]))
                 self.assertEqual(sum(result["monthly_sales"].values()), sum(amount * count for (_, amount), count in expected.items()))
 
+    def test_verified_wages_and_collateral_flow_into_the_report(self):
+        from views.merchant_ui import report_bytes, report_sections
+
+        for profile, (total, kind) in {"demo01": (57600, "car"), "demo02": (50300, "house"),
+                                       "demo03": (0, "motorbike")}.items():
+            with self.subTest(profile=profile):
+                result = self.results[profile]
+                self.assertEqual(result["summary"]["verified_wages_thb"], total)
+                incoming = sum(row["direction"] == "in" for row in result["audit"])
+                self.assertEqual(incoming, len(result["sales"]) + len(result["wages"]) +
+                                 result["summary"]["excluded_inflows_count"])
+                wage_rows = [row for section in report_sections(result) if section.key == "wages" for row in section.rows]
+                self.assertEqual(sum(row.amount for row in wage_rows), total)
+                asset, = result["assets"]
+                self.assertEqual((asset["asset_type"], asset["collateral_status"]), (kind, "eligible_pending_lien_check"))
+                pdf = PdfReader(io.BytesIO(report_bytes(profile, result)))
+                report = " ".join(page.extract_text() for page in pdf.pages)
+                self.assertIn(kind, report)
+                if total:
+                    self.assertIn("Verified wages", report)
+                    docs = documents(profile)
+                    del docs["employer-letter.pdf"]
+                    without_proof = assess_profile(profile, docs)
+                    self.assertFalse(without_proof["wages"])
+                    self.assertEqual(without_proof["monthly_sales"], result["monthly_sales"])
+                    self.assertNotEqual(without_proof["score"], result["score"])
+
     def test_verified_bill_dates_and_amounts_match_each_source_register(self):
         for profile, result in self.results.items():
             with self.subTest(profile=profile):
@@ -99,10 +126,21 @@ class MerchantReleaseTests(unittest.TestCase):
         ])
         result = assess_profile("demo01", files)
         self.assertEqual(result["score"], self.results["demo01"]["score"])
-        asset, = result["assets"]
+        asset = next(a for a in result["assets"] if a["asset_type"] == "motorbike")
         self.assertEqual(asset["asset_type"], "motorbike")
         self.assertGreater(asset["estimated_value_thb"], 0)
-        self.assertIsNone(asset["lendable_value_thb"])
+        # Registered in the applicant's own name: counts as owned (sole trader), lien left to the lender
+        self.assertEqual(asset["collateral_status"], "eligible_pending_lien_check")
+        self.assertGreater(asset["lendable_value_thb"], 0)
+
+    def test_collateral_in_someone_elses_name_does_not_count(self):
+        files = documents("demo01")
+        files["motorbike.pdf"] = text_pdf([
+            "Vehicle registration | Department of Land Transport",
+            "Registered owner: Somchai J.", "Issued 01/10/2026", "Motorbike, 2 years old",
+        ])
+        result = assess_profile("demo01", files)
+        self.assertFalse(any(a["asset_type"] == "motorbike" for a in result["assets"]))
 
     def test_household_bill_and_conflicting_copies_do_not_count(self):
         base = ["Electricity bill | MEA", "Account holder: Mali S."]

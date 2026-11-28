@@ -118,8 +118,30 @@ def _period(row, start="covered_start", end="covered_end") -> str:
     return f"{_day(row[start])} to {_day(row[end])}"
 
 
+STREAM_LABELS = {"business_sale": "sales", "wage_income": "verified wages", "harvest_payment": "harvest payments"}
+
+
+def _stream_clause(p) -> str:
+    """One income stream on its own cycle, e.g. 'sales in 34 of 38 full weeks (varied 69%)'."""
+    label = STREAM_LABELS.get(p["stream"], p["stream"].replace("_", " "))
+    var = p.get("period_variation")
+    var_text = "" if _missing(var) else f" (varied {var:.0%})"
+    if p.get("cycle") == "payment":
+        return (f"{label}: {int(p['periods_with_income'])} of {int(p['payments_expected'])} expected payments, "
+                f"about every {p['typical_gap_days']:.0f} days{var_text}")
+    if p.get("cycle") in ("weekly", "monthly"):
+        unit = "weeks" if p["cycle"] == "weekly" else "months"
+        return f"{label} in {int(p['periods_with_income'])} of {int(p['cycles_observed'])} full {unit}{var_text}"
+    return f"{label}: too few payments to measure"
+
+
 def _regularity_reason(row, points: float) -> str:
     verb = "helped your score" if points >= HELPED_AT else "held your score back"
+    if row.get("cycle") == "mixed":
+        clauses = [_stream_clause(p) for p in row["income_streams"][:3]]
+        text = "; ".join(clauses)
+        return (f"Each income stream was judged on its own cycle: {text[0].upper()}{text[1:]} "
+                f"({_period(row, 'periods_start', 'periods_end')}). This {verb}.")
     var = row["period_variation"]
     var_text = "" if _missing(var) else f", and totals varied by {var:.0%} from one to the next"
     if row["cycle"] == "payment":

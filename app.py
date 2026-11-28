@@ -5,6 +5,8 @@ Phone on the same Wi-Fi:  python -m streamlit run app.py --server.address 0.0.0.
 """
 from __future__ import annotations
 
+import json
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -32,12 +34,13 @@ if st.session_state.get("tab") not in TABS:
     st.session_state.tab = last if last in TABS else "Home"
 st.session_state.last_tab = st.session_state.tab
 
-st.selectbox(merchant_ui.label("Demo profile", "โปรไฟล์สาธิต"), merchant_ui.PROFILE_IDS,
-             key="persona", format_func=merchant_ui.profile_name)
 profile_id = st.session_state.persona
 result = merchant_ui.assessment(profile_id)
 {"Home": merchant_ui.home, "Evidence": merchant_ui.evidence, "Report": merchant_ui.report,
  "Profile": merchant_ui.profile, "Settings": merchant_ui.settings}[st.session_state.tab](profile_id, result)
+
+st.selectbox(merchant_ui.label("Demo profile", "โปรไฟล์สาธิต"), merchant_ui.PROFILE_IDS,
+             key="persona", format_func=merchant_ui.profile_name)
 
 with st.container(key="tabbar"):
     st.segmented_control("Navigation", list(TABS), key="tab", format_func=lambda k: f"{TABS[k]} {t(k)}",
@@ -48,6 +51,12 @@ with st.container(key="tabbar"):
 NAV_JS = """<script>
 (() => {
   const w = window.parent, doc = w.document;
+  const screen = __SCREEN__;
+  if (w.__vcScreen !== screen) {
+    doc.querySelector('[data-testid="stMain"]')?.scrollTo(0, 0);
+    doc.querySelector('.st-key-tabbar')?.classList.remove('vc-collapsed');
+    w.__vcScreen = screen;
+  }
   if (w.__vcNav) return; w.__vcNav = true;
   const bar = () => doc.querySelector('.st-key-tabbar');
   let last = 0;
@@ -67,4 +76,5 @@ NAV_JS = """<script>
 })();
 </script>"""
 with st.container(key="navjs"):
-    components.html(NAV_JS, height=0)
+    screen = json.dumps(f"{profile_id}/{st.session_state.tab}")
+    components.html(NAV_JS.replace("__SCREEN__", screen), height=0)

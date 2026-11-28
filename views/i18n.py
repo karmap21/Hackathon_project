@@ -12,6 +12,30 @@ from datetime import date
 import streamlit as st
 
 TH: dict[str, str] = {
+    "Business sales in your statements": "ยอดขายธุรกิจในรายการเดินบัญชี",
+    "Business receipts": "รายการรับเงินจากลูกค้า", "Excluded inflows": "เงินเข้าที่ไม่นับ", "Verified bills": "บิลที่ยืนยันแล้ว",
+    "How payments were classified": "เหตุผลในการจำแนกเงินเข้า", "Counted as sales": "นับเป็นยอดขาย",
+    "Excluded from sales": "ไม่นับเป็นยอดขาย", "Customer payment": "เงินจากลูกค้า", "Personal transfer": "เงินโอนส่วนตัว",
+    "Own-account transfer": "โอนระหว่างบัญชีตนเอง", "Loan disbursement": "เงินกู้ที่ได้รับ", "Wages": "ค่าจ้าง",
+    "Unconfirmed wages": "ค่าจ้างที่ยังไม่ยืนยัน", "Unclassified payment": "เงินรับที่ยังจำแนกไม่ได้",
+    "Source": "ที่มา", "Source documents": "เอกสารต้นฉบับ", "All transaction decisions": "ผลการจำแนกรายการทั้งหมด",
+    "No incoming payments to show. Upload a statement to see how its payments are classified.":
+        "ยังไม่มีรายการเงินเข้า อัปโหลดรายการเดินบัญชีเพื่อดูผลการจำแนก",
+    "Date": "วันที่", "Amount (THB)": "จำนวนเงิน (บาท)", "Direction": "เงินเข้า/ออก",
+    "Classification": "ประเภท", "Reason": "เหตุผล", "Duplicate": "ซ้ำ", "Rejected": "ไม่ผ่าน", "Failed": "ไม่ผ่าน",
+    "Occasional small payments, like a customer": "ยอดรับเงินจำนวนเล็กน้อยเป็นครั้งคราว คล้ายการชำระเงินของลูกค้า",
+    "Marked as a family or personal payment": "รายการระบุว่าเป็นเงินจากครอบครัวหรือเงินส่วนตัว",
+    "Declared family or friend": "ผู้รับระบุว่าเป็นเงินจากครอบครัวหรือเพื่อน",
+    "Transfer between the person's own accounts": "เงินโอนระหว่างบัญชีของเจ้าของคนเดียวกัน",
+    "The statement identifies a loan transaction": "รายการเดินบัญชีระบุว่าเป็นธุรกรรมเงินกู้",
+    "Loan money, not income": "เป็นเงินกู้ซึ่งไม่นับเป็นรายได้", "Regular pay from a verified employer": "ค่าจ้างประจำจากนายจ้างที่ยืนยันแล้ว",
+    "Repeat or large personal payments, not customer sales": "เป็นเงินโอนส่วนตัวที่เกิดซ้ำหรือมียอดสูง",
+    "Regular pay from a declared employer, waiting for employer confirmation": "ค่าจ้างประจำที่รอนายจ้างยืนยัน",
+    "Declared employer, but the payments do not follow a regular pay pattern": "รูปแบบการจ่ายเงินไม่สอดคล้องกับค่าจ้างประจำ",
+    "Marked as wages, without a verified employer declaration": "รายการระบุว่าเป็นค่าจ้างและยังไม่มีหลักฐานยืนยันนายจ้าง",
+    "Money was received and sent back to the same payer": "มีเงินเข้าและโอนกลับไปยังผู้จ่ายรายเดิม",
+    "The payment pattern resembles wages.": "รูปแบบการชำระเงินคล้ายค่าจ้าง",
+    "Declared supplier": "ระบุว่าเป็นผู้จัดหาสินค้า", "Declared staff member": "ระบุว่าเป็นพนักงาน",
     # Tabs and shell
     "Home": "หน้าหลัก", "Evidence": "หลักฐาน", "Report": "รายงาน", "Profile": "โปรไฟล์", "Settings": "ตั้งค่า",
     "Sample data": "ข้อมูลตัวอย่าง", "Sample": "ตัวอย่าง", "Sample report": "รายงานตัวอย่าง",
