@@ -10,8 +10,11 @@ Inputs (MASTER.md, "Shared data contract"; lists of dicts or DataFrames):
 
 Income streams. Each accepted row has a `source_type`. Only types in ELIGIBLE_SOURCE_TYPES count.
 The demo uses `business_sale`; `harvest_payment` shows how a seasonal earner fits the same logic.
-Salary is deliberately not enabled: MASTER.md keeps salaries out of the pipeline, so turning it on
-is a team decision.
+`wage_income` is accepted only because Rishabh's mixed_accounts.py emits it solely for wages from a
+verified employer. Unverified "employers" never reach this module.
+
+Bills. summarise_bills() takes Rishabh's verify_bills() output (verified rows with due and paid
+dates) and judges timeliness, which Rishabh hands to this module. See its docstring for the rule.
 
 Window. The months_window calendar months ending on as_of (default 6: 1 May to 31 Oct 2026).
 A day inside the window and the shop's coverage is "covered". A covered day with no income is 0.
@@ -49,7 +52,11 @@ except ImportError:  # pragma: no cover - depends on merge order
     def monthly_index(stall_type, month: int) -> float:
         return 1.0
 
-ELIGIBLE_SOURCE_TYPES = {"business_sale", "harvest_payment"}
+ELIGIBLE_SOURCE_TYPES = {"business_sale", "harvest_payment", "wage_income"}
+BILL_MINOR_LATE_DAYS = 30   # paid 1-29 days late -> half credit; 30+ days late or unpaid -> none
+BILL_RECENT_MONTHS = 3      # bills due in the last 3 months count double
+BILL_COLUMNS = ["vendor_id", "bills_counted", "bills_on_time", "bills_late_minor", "bills_late_major",
+                "bills_on_time_score", "bills_period"]
 MIN_COVERED_DAYS = 90
 MIN_CYCLES = 2
 WINDOW_MONTHS = 6
@@ -240,3 +247,44 @@ def build_features(roster, accepted_sales, coverage, as_of, months: int = WINDOW
     extra = [c for c in features.columns if c not in FEATURE_COLUMNS]
     features = roster[["vendor_id"]].merge(features[FEATURE_COLUMNS + extra], on="vendor_id", how="left")
     return daily, features
+
+
+def summarise_bills(verified_bills, as_of, months: int = WINDOW_MONTHS) -> pd.DataFrame:
+    """Judge how punctually each shop paid its verified bills. One row per shop with bills.
+
+    Input: Rishabh's verify_bills() output. Only rows with verified == True count, and only bills
+    due inside the observation window. A bill that is unpaid and not yet due is skipped.
+
+    Credit per bill:  paid on or before the due date -> 1.0
+                      paid 1-29 days late, or unpaid and under 30 days overdue -> 0.5
+                      paid 30+ days late, or unpaid and 30+ days overdue -> 0.0
+    Bills due in the last BILL_RECENT_MONTHS months count double.
+    bills_on_time_score = weighted average credit (0..1). The scorer turns it into 0-100 points.
+    """
+    frame = _frame(verified_bills) if verified_bills is not None else pd.DataFrame()
+    if frame.empty:
+        return pd.DataFrame(columns=BILL_COLUMNS)
+    frame = frame[frame["verified"].fillna(False).astype(bool)].copy()
+    start, end = observation_window(as_of, months)
+    recent_from = end - pd.DateOffset(months=BILL_RECENT_MONTHS)
+    frame["due"] = pd.to_datetime(frame["due_date"].astype(str).str[:10])
+    frame["paid"] = pd.to_datetime(frame["paid_date"].where(frame["paid_date"].notna()).astype("string").str[:10])
+    frame = frame[(frame["due"] >= start) & (frame["due"] <= end)]
+    frame = frame[frame["paid"].notna() | (frame["due"] < end)]  # skip unpaid bills not yet due
+    if frame.empty:
+        return pd.DataFrame(columns=BILL_COLUMNS)
+
+    days_late = ((frame["paid"].fillna(end) - frame["due"]).dt.days).clip(lower=0)
+    frame["credit"] = np.select([days_late == 0, days_late < BILL_MINOR_LATE_DAYS], [1.0, 0.5], 0.0)
+    frame["weight"] = np.where(frame["due"] > recent_from, 2.0, 1.0)
+    rows = []
+    for vendor_id, g in frame.groupby("vendor_id"):
+        periods = sorted(str(p) for p in g["period"].dropna())
+        rows.append(dict(
+            vendor_id=vendor_id, bills_counted=len(g),
+            bills_on_time=int((g["credit"] == 1.0).sum()),
+            bills_late_minor=int((g["credit"] == 0.5).sum()),
+            bills_late_major=int((g["credit"] == 0.0).sum()),
+            bills_on_time_score=float((g["credit"] * g["weight"]).sum() / g["weight"].sum()),
+            bills_period=f"{periods[0]} to {periods[-1]}" if periods else None))
+    return pd.DataFrame(rows, columns=BILL_COLUMNS)

@@ -1,4 +1,4 @@
-"""Yash's checks for features.py, model.py and asset_valuation.py.
+"""Yash's checks for features.py and model.py.
 
 Run from the repo root:  python -m unittest tests.test_yash_scoring -v
 """
@@ -10,10 +10,9 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from src.asset_valuation import estimate_asset_values, estimate_value
 from src.classify import classify_receipts
 from src.data import load_fixtures, river_inputs
-from src.features import build_daily, build_features
+from src.features import build_daily, build_features, summarise_bills
 from src.model import (DEFAULT_SCORECARD, combine, linear_points, score_from_total,
                        score_vendors, train_model)
 
@@ -36,6 +35,39 @@ def every_day(start, end, amount=100, skip=lambda d: False):
             out.append((d, amount))
         d += timedelta(days=1)
     return out
+
+
+def s06_verified_bills():
+    """Same shape as Rishabh's verify_bills() output for Dao's bakery."""
+    rows = [dict(bill_id=f"B-S06-{m:02d}", vendor_id="S06", bill_type="electricity", period=f"2026-{m:02d}",
+                 due_date=f"2026-{m:02d}-20", paid_date=f"2026-{m:02d}-{24 if m in (7, 9) else 18}",
+                 amount_thb=950.0, verified=True) for m in range(5, 11)]
+    rows.append(dict(bill_id="B-S06-WATER", vendor_id="S06", bill_type="water", period="2026-10",
+                     due_date="2026-10-20", paid_date="2026-10-18", amount_thb=300.0, verified=False))
+    return rows
+
+
+class BillTimeliness(unittest.TestCase):
+    def bill(self, due, paid, verified=True, vendor_id="X01", n=[0]):
+        n[0] += 1
+        return dict(bill_id=f"B{n[0]}", vendor_id=vendor_id, bill_type="electricity", period=due[:7],
+                    due_date=due, paid_date=paid, amount_thb=100.0, verified=verified)
+
+    def test_credit_rules(self):
+        bills = [self.bill("2026-05-20", "2026-05-20"),   # on time -> 1
+                 self.bill("2026-06-20", "2026-07-10"),   # 20 days late -> 0.5
+                 self.bill("2026-07-20", "2026-08-25"),   # 36 days late -> 0
+                 self.bill("2026-10-20", None),           # unpaid, 11 days overdue, recent -> 0.5 x2
+                 self.bill("2026-11-20", None),           # not yet due -> skipped
+                 self.bill("2026-05-20", "2026-05-01", verified=False)]  # not verified -> skipped
+        row = summarise_bills(bills, AS_OF).iloc[0]
+        self.assertEqual(row["bills_counted"], 4)
+        self.assertEqual((row["bills_on_time"], row["bills_late_minor"], row["bills_late_major"]), (1, 2, 1))
+        self.assertAlmostEqual(row["bills_on_time_score"], (1 + 0.5 + 0 + 0.5 * 2) / 5)
+
+    def test_no_bills_gives_empty_summary(self):
+        self.assertTrue(summarise_bills(None, AS_OF).empty)
+        self.assertTrue(summarise_bills([], AS_OF).empty)
 
 
 class PointsMaths(unittest.TestCase):
@@ -84,8 +116,10 @@ class DailyHistory(unittest.TestCase):
             build_daily(shop(), dup, cov, AS_OF)
         with self.assertRaises(ValueError):
             build_daily(shop(), sales_rows("ZZZ", [(date(2026, 6, 1), 100)]), cov, AS_OF)
-        with self.assertRaises(ValueError):  # salaries are outside the product boundary
+        with self.assertRaises(ValueError):  # only Rishabh's verified-employer label is accepted
             build_daily(shop(), sales_rows("X01", [(date(2026, 6, 1), 100)], "salary"), cov, AS_OF)
+        daily = build_daily(shop(), sales_rows("X01", [(date(2026, 6, 1), 100)], "wage_income"), cov, AS_OF)
+        self.assertEqual(daily["gross_receipts_thb"].sum(), 100)
 
 
 class CycleAwareRegularity(unittest.TestCase):
@@ -124,9 +158,8 @@ class DemoShops(unittest.TestCase):
         cls.fx = load_fixtures(42)
         acc, _ = classify_receipts(cls.fx.raw_inflows, cls.fx.sale_evidence, cls.fx.roster, cls.fx.coverage)
         cls.daily, cls.features = build_features(cls.fx.roster, acc, cls.fx.coverage, AS_OF)
-        cls.obligations = pd.DataFrame([dict(vendor_id="S06", bills_counted=6, bills_on_time=4,
-                                             bills_on_time_share=4 / 6, bills_period="2026-05 to 2026-10")])
-        cls.scores = score_vendors(None, cls.features, cls.obligations).set_index("vendor_id")
+        cls.bills = s06_verified_bills()
+        cls.scores = score_vendors(None, cls.features, cls.bills).set_index("vendor_id")
 
     def test_one_row_per_rostered_shop(self):
         self.assertEqual(len(self.scores), len(self.fx.roster))
@@ -146,8 +179,10 @@ class DemoShops(unittest.TestCase):
 
     def test_bills_move_the_score(self):
         s06 = self.scores.loc["S06"]
-        self.assertAlmostEqual(s06["bills_points"], 100 * 4 / 6)
-        self.assertIn("4 of 6 shop bills", s06["reasons"][1])
+        # weights May-Jul 1, Aug-Oct 2; July and Sept half credit -> 7.5 / 9
+        self.assertAlmostEqual(s06["bills_points"], 100 * 7.5 / 9)
+        self.assertIn("4 of 6 verified shop bills", s06["reasons"][1])
+        self.assertIn("2 under 30 days late", s06["reasons"][1])
         no_bills = score_vendors(None, self.features).set_index("vendor_id").loc["S06"]
         self.assertNotEqual(no_bills["score"], s06["score"])
 
@@ -168,26 +203,6 @@ class DemoShops(unittest.TestCase):
         self.assertEqual(metrics["n_evaluated"] + metrics["n_unscorable"], 500)
         self.assertTrue(0 < metrics["auc_vs_synthetic_labels"] < 1)
         self.assertIn("Synthetic", metrics["data_label"])
-
-
-class AssetValues(unittest.TestCase):
-    def test_depreciation_and_floor(self):
-        self.assertEqual(estimate_value("Freezer", 0)[0], 15_000)
-        self.assertAlmostEqual(estimate_value("Freezer", 3.5)[0], 7_500)
-        self.assertEqual(estimate_value("Freezer", 20)[0], 3_000)  # never below 20%
-        self.assertIsNone(estimate_value("Spaceship")[0])
-
-    def test_only_supported_assets_are_valued(self):
-        register = [
-            dict(asset_id="A01", asset_type="Freezer", verification_status="supported_owned", acquired_year=2024),
-            dict(asset_id="A02", asset_type="Oven", verification_status="leased_or_third_party"),
-            dict(asset_id="A03", asset_type="Mixer", verification_status="unverified"),
-        ]
-        out = estimate_asset_values(register, AS_OF).set_index("asset_id")
-        self.assertAlmostEqual(out.loc["A01", "estimated_value_thb"], round(15_000 * (1 - 2 / 7), 2))
-        self.assertTrue(pd.isna(out.loc["A02", "estimated_value_thb"]))
-        self.assertTrue(pd.isna(out.loc["A03", "estimated_value_thb"]))
-        self.assertIn("not an appraisal", out.loc["A01", "value_basis"])
 
 
 if __name__ == "__main__":

@@ -10,8 +10,9 @@ How a score is made
        regularity  50%  average of
                           - period_coverage:  share of the shop's own cycles with income (0% -> 0, 100% -> 100)
                           - period_variation: how much cycle totals vary (100% -> 0, 0% -> 100)
-       bills       30%  share of the shop's bills paid by the due date, from Rishabh's obligations.py
-                          (0% -> 0, 100% -> 100). Needs at least MIN_BILLS counted bills.
+       bills       30%  punctuality of the shop's verified bills (features.summarise_bills): on time
+                          = full credit, 1-29 days late = half, 30+ days late or unpaid = none, last
+                          3 months count double (0 -> 0, 1 -> 100). Needs at least MIN_BILLS bills.
        history     20%  covered days of records (90 -> 0, 365 -> 100)
    A factor that cannot be measured (e.g. no bills) is dropped and the others are scaled up so
    the weights still add to 1. It is never counted as zero.
@@ -33,6 +34,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
+
+from .features import BILL_COLUMNS, summarise_bills
 
 DATA_LABEL = ("Synthetic data. Demo scorecard with fixed, judgement-based weights; "
               "not an NCB credit score and not validated on real repayments.")
@@ -97,7 +100,7 @@ def factor_points(row, card: Scorecard = DEFAULT_SCORECARD) -> dict:
     enough_bills = not _missing(counted) and counted >= MIN_BILLS
     return {
         "regularity": sum(parts) / len(parts) if parts else float("nan"),
-        "bills": linear_points(row.get("bills_on_time_share"), *card.bills_anchor) if enough_bills else float("nan"),
+        "bills": linear_points(row.get("bills_on_time_score"), *card.bills_anchor) if enough_bills else float("nan"),
         "history": linear_points(row.get("covered_days"), *card.history_anchor),
     }
 
@@ -137,7 +140,14 @@ def _bills_reason(row, points: float) -> str:
     verb = "helped your score" if points >= HELPED_AT else "held your score back"
     period = row.get("bills_period")
     when = f" ({period})" if isinstance(period, str) else ""
-    return f"{int(row['bills_on_time'])} of {int(counted)} shop bills were paid by the due date{when}. This {verb}."
+    late = []
+    if row.get("bills_late_minor"):
+        late.append(f"{int(row['bills_late_minor'])} under 30 days late")
+    if row.get("bills_late_major"):
+        late.append(f"{int(row['bills_late_major'])} 30+ days late or unpaid")
+    late_text = f", {' and '.join(late)}" if late else ""
+    return (f"{int(row['bills_on_time'])} of {int(counted)} verified shop bills were paid by the due date"
+            f"{late_text}{when}. This {verb}.")
 
 
 def _history_reason(row, points: float) -> str:
@@ -157,26 +167,26 @@ def explain(row, points: dict) -> list[str]:
 
 # ---------------------------------------------------------------- public interface
 
-def _with_obligations(features, obligations) -> pd.DataFrame:
+def _with_bills(features, verified_bills) -> pd.DataFrame:
     frame = features.copy() if isinstance(features, pd.DataFrame) else pd.DataFrame(list(features))
-    cols = ["bills_counted", "bills_on_time", "bills_on_time_share", "bills_period"]
+    cols = [c for c in BILL_COLUMNS if c != "vendor_id"]
     frame = frame.drop(columns=[c for c in cols if c in frame.columns])
-    if obligations is None:
+    if verified_bills is None or frame.empty:
         return frame.assign(**{c: None for c in cols})
-    obs = obligations.copy() if isinstance(obligations, pd.DataFrame) else pd.DataFrame(list(obligations))
-    obs = obs[["vendor_id"] + [c for c in cols if c in obs.columns]]
-    return frame.merge(obs, on="vendor_id", how="left")
+    as_of = pd.Timestamp(frame["window_end"].iloc[0])
+    months = (as_of.to_period("M") - pd.Timestamp(frame["window_start"].iloc[0]).to_period("M")).n + 1
+    summary = summarise_bills(verified_bills, as_of, months)
+    return frame.merge(summary, on="vendor_id", how="left")
 
 
-def score_vendors(model: Scorecard | None, features, obligations=None) -> pd.DataFrame:
+def score_vendors(model: Scorecard | None, features, verified_bills=None) -> pd.DataFrame:
     """One row per vendor_id: vendor_id, pd_demo, score, reasons (+ points breakdown).
 
-    `obligations` is Rishabh's assess_obligations() output (bills_counted, bills_on_time,
-    bills_on_time_share, bills_period). Pass None until it is wired in; bills are then
-    treated as not supplied.
+    `verified_bills` is Rishabh's verify_bills() output. Timeliness is judged here by
+    features.summarise_bills(). Pass None and bills are treated as not supplied.
     """
     card = model or DEFAULT_SCORECARD
-    frame = _with_obligations(features, obligations)
+    frame = _with_bills(features, verified_bills)
     out = []
     for _, row in frame.iterrows():
         sufficient = row.get("history_sufficient")
@@ -209,7 +219,7 @@ def _auc(labels: np.ndarray, risk: np.ndarray) -> float:
     return float((ranks[labels == 1].sum() - pos * (pos + 1) / 2) / (pos * neg))
 
 
-def train_model(features, labels, seed: int = 42, obligations=None, exclude_ids=None):
+def train_model(features, labels, seed: int = 42, verified_bills=None, exclude_ids=None):
     """Keep MASTER.md's interface. The scorecard has fixed weights, so nothing is fitted.
 
     Returns (scorecard, metrics). Metrics report how well the fixed weights rank the
@@ -217,7 +227,7 @@ def train_model(features, labels, seed: int = 42, obligations=None, exclude_ids=
     """
     card = DEFAULT_SCORECARD
     labels = labels.copy() if isinstance(labels, pd.DataFrame) else pd.DataFrame(list(labels))
-    scores = score_vendors(card, features, obligations).merge(labels[["vendor_id", "defaulted"]], on="vendor_id")
+    scores = score_vendors(card, features, verified_bills).merge(labels[["vendor_id", "defaulted"]], on="vendor_id")
     exclude = set(exclude_ids or [])
     keep = ~scores["vendor_id"].astype(str).str.match(DEMO_ID_PATTERN) & ~scores["vendor_id"].isin(exclude)
     scored = scores[keep & scores["pd_demo"].notna()]
