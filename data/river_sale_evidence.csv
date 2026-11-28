@@ -1,0 +1,6 @@
+vendor_id,amount,evidence_ref,evidence_type
+S08,55,E-S08-0011297,merchant_settlement
+S08,65,E-S08-0011298,merchant_settlement
+S08,75,E-S08-0011299,merchant_settlement
+S08,2000,E-S08-0013137,personal_transfer
+S08,3000,E-S08-0013138,personal_transfer

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123e35">
+<title>VendorCredit · The Claudians of the Galaxy</title>
+<style>
+  :root { --paper:#fbf6e9; --ink:#103b32; --green:#136453; --light:#c8f2cc; --rule:#abc5b4; --sans:"Segoe UI",Arial,sans-serif; --serif:Georgia,"Times New Roman",serif; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.4 var(--sans) }
+  body.dark { background:var(--ink) }
+  .slide { min-height:100vh; min-height:100svh; padding:clamp(25px,6vh,80px) 7vw 5.6rem; display:flex; flex-direction:column; justify-content:center; gap:clamp(14px,3vh,34px); max-width:1900px; margin:auto }
+  .slide[hidden] { display:none }
+  .dark-slide { color:var(--paper) }
+  .eyebrow { margin:0; font-weight:650; font-size:clamp(16px,1.55vw,27px); color:var(--green) }
+  .dark-slide .eyebrow,.dark-slide .accent { color:var(--light) }
+  h1,h2,p,figure,dl,dd { margin:0 }
+  h1,h2,.number { font-family:var(--serif); font-weight:400; line-height:1.04; letter-spacing:-.045em }
+  h1 { font-size:clamp(52px,min(7.9vw,13vh),154px); max-width:16ch }
+  h2 { font-size:clamp(40px,min(5.1vw,9vh),102px); max-width:23ch }
+  .lead { font-size:clamp(24px,2.55vw,49px); line-height:1.26; max-width:49ch }
+  .body { font-size:clamp(20px,1.85vw,35px); max-width:66ch }
+  .fine { font-size:clamp(15px,1.25vw,25px); max-width:85ch; line-height:1.45 }
+  .rule { border-top:1px solid var(--rule); padding-top:clamp(13px,2.3vh,26px) }
+  .quote { display:grid; grid-template-columns:1fr 1fr; gap:4vw; border-block:1px solid var(--rule); padding:clamp(16px,3.6vh,45px) 0 }
+  .quote dt,.profile dt { font-size:clamp(17px,1.55vw,29px); font-weight:600 }
+  .number { display:block; color:var(--green); font-size:clamp(45px,min(6vw,10vh),110px); margin-top:.14em; font-variant-numeric:lining-nums tabular-nums }
+  .profile { max-width:1100px; border-top:1px solid var(--rule) }
+  .profile div { display:grid; grid-template-columns:minmax(9rem,1fr) 2.2fr; gap:2vw; align-items:baseline; border-bottom:1px solid var(--rule); padding:clamp(9px,2vh,25px) 0 }
+  .profile dd { font-size:clamp(18px,1.8vw,34px) }
+  .outcome { color:var(--light); font-family:var(--serif); font-size:clamp(32px,3.7vw,70px); line-height:1.1 }
+  strong { font-weight:650 }
+  .controls { position:fixed; bottom:0; left:0; right:0; min-height:52px; padding:6px 3vw; display:flex; align-items:center; gap:.4rem; background:var(--paper); color:var(--ink); z-index:3 }
+  .dark .controls { background:var(--ink); color:var(--paper) }
+  .count { margin-right:auto; font-variant-numeric:tabular-nums }
+  button { font:inherit; color:inherit; background:transparent; padding:.35em .7em; border:1px solid transparent; border-radius:4px; cursor:pointer }
+  button:hover,button:focus-visible { border-color:currentColor }
+  button:disabled { opacity:.32; cursor:default }
+  .controls button { font-size:15px }
+  .controls .arrow { font-size:22px; line-height:1 }
+  dialog { color:var(--ink); background:var(--paper); border:1px solid var(--ink); padding:clamp(23px,4vw,50px); max-width:min(730px,90vw); max-height:86vh; overflow:auto }
+  dialog::backdrop { background:#061b16ba }
+  dialog h3 { margin:0 0 .8rem; font-size:1.5rem }
+  dialog p { margin:.8rem 0; font-size:1.1rem }
+  dialog a { color:var(--green) }
+  dialog button { border:1px solid var(--rule); margin-top:.7rem }
+  @media(max-width:640px) { .slide{padding-inline:6vw}.quote{gap:2vw}.number{font-size:clamp(34px,8vw,52px)}.profile div{grid-template-columns:1fr;gap:3px}.controls{padding-inline:4vw} }
+  @media print { @page{size:landscape;margin:0}.slide,.slide[hidden]{display:flex!important;height:100vh;break-after:page;background:var(--paper);padding:6vh 7vw}.slide:last-child{break-after:auto}.dark-slide{background:var(--ink)!important;color:var(--paper)!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.controls,dialog{display:none!important} }
+</style>
+</head>
+<body class="dark">
+<main aria-label="VendorCredit pitch">
+  <section class="slide dark-slide" aria-labelledby="s1">
+    <p class="eyebrow">VendorCredit</p>
+    <h1 id="s1">Can Somchai finance his next noodle cart?</h1>
+    <p class="lead">His Bangkok stall has six months of PromptPay receipts. The cart costs ฿12,000. What can he show a lender?</p>
+    <p class="fine rule">The Claudians of the Galaxy &nbsp;/&nbsp; Financial Inclusion<br>Fictional merchant and sample transactions</p>
+    <template><h3>Rishabh · 0:00–0:30</h3><p>Meet Somchai. He sells noodles in Bangkok and needs twelve thousand baht for a new cart. Customers pay him by QR, so he has months of receipts. A lender still has to work out which payments were sales and whether the stall can carry a monthly repayment. VendorCredit turns those receipts into a business profile Somchai can explain and share.</p><p><strong>Handoff.</strong> Adi shows what the cart would cost. <a href="https://www.oecd.org/en/publications/financing-smes-and-entrepreneurs-2026_bb7fc5c4-en/thailand_82ede51e-en.html">Background on Thai SME financing barriers</a></p></template>
+  </section>
+  <section class="slide" aria-labelledby="s2" hidden>
+    <h2 id="s2">What would the cart cost each month?</h2>
+    <dl class="quote"><div><dt>Cart price and example loan</dt><dd class="number">฿12,000</dd></div><div><dt>Monthly repayment</dt><dd class="number">฿1,083.10</dd></div></dl>
+    <p class="body">With ฿1,500 available after business bills and existing repayments, Somchai would have <strong>฿416.90 left each month.</strong></p>
+    <p class="fine">Illustrative terms. Band B (score 747): twelve monthly payments, 15% nominal annual interest, zero fees.</p>
+    <template><h3>Adi · 0:30–1:15</h3><p>Here’s Somchai’s decision in baht. Suppose the stall can spare fifteen hundred a month after paying business bills and existing debts. In this example, financing the whole cart costs about one thousand and sixty-six baht a month. That leaves four hundred and thirty-four baht. Somchai can decide whether that is enough room for a slow week. A lender would make the actual lending decision.</p><p><strong>UI slot 1.</strong> Once verified, show the merchant view with the same principal, payment and budget. Stay on this slide during rehearsal. Hand the explanation to Yash.</p></template>
+  </section>
+  <section class="slide" aria-labelledby="s3" hidden>
+    <h2 id="s3">What can Somchai take to another lender?</h2>
+    <dl class="profile"><div><dt>Sales record</dt><dd>Statement dates, trading days and receipts matched to business sales.</dd></div><div><dt>Score explanation</dt><dd>Which patterns helped or hurt the stall’s cash-flow score.</dd></div><div><dt>Vendor’s copy</dt><dd>A dated summary Somchai chooses whether to share.</dd></div></dl>
+    <p class="fine">The prototype uses synthetic repayment outcomes. Predictive accuracy would need testing with a lender.</p>
+    <template><h3>Yash · 1:15–1:50</h3><p>Rishabh passes me the sales he can match to business evidence. From that ledger I look at how often the stall traded, how much sales varied and whether they rose or fell. The profile explains the score in terms Somchai can check against his own records. He can take that explanation to another lender. The repayment outcomes in our demo are synthetic. A pilot would tell us how well this works with real businesses.</p><p><strong>Demo cue.</strong> If the merchant screen is already open, point to one verified reason and the dated profile preview. Otherwise use the three rows here.</p></template>
+  </section>
+  <section class="slide dark-slide" aria-labelledby="s4" hidden>
+    <p class="eyebrow">River Tea Shop · fictional test case</p>
+    <h2 id="s4">What if a personal transfer is entered as a sale?</h2>
+    <p class="body">Two versions of the shop have identical tea sales. In one, the shop claims an extra sale that the source record identifies as a personal transfer.</p>
+    <p class="outcome rule">Same business score.<br>One claim for the lender to review.</p>
+    <template><h3>Diya · 1:50–2:20</h3><p>These two cases have exactly the same tea sales. Adding a personal transfer should add zero to revenue. When the shop calls it a sale and the source evidence contradicts that claim, Yash still receives the same business ledger. The score should stay the same. The conflicting claim goes to a person for review before an offer goes out.</p><p><strong>UI slot 2.</strong> When the paired case passes, Adi shows the lender view. Point to the equal scores and the changed decision. Return to slide five by 2:20.</p></template>
+  </section>
+  <section class="slide" aria-labelledby="s5" hidden>
+    <p class="eyebrow">How we used Codex</p>
+    <h2 id="s5">Was the stall closed, or was the statement missing?</h2>
+    <p class="body">Codex reviewers spotted that both could look like zero sales. We added statement coverage dates and a test case for each shop to the project plan.</p>
+    <p class="lead rule"><strong>Pilot ask</strong><br>One licensed lender to measure review time and check whether merchants understand their monthly payment.</p>
+    <template><h3>Karma · 2:20–2:50 · leave 10 seconds spare</h3><p>Codex caught a mistake in our design. A closed stall can genuinely have zero sales. A missing statement tells us nothing about sales that week. We changed the shared data contract so our model can distinguish those cases. We’d like one licensed lender to pilot the profile with consenting merchants. We’d time each review and ask merchants to explain their monthly payment in their own words.</p><p><strong>Q&amp;A.</strong> Business bills affect affordability. Business-owned assets are reviewed separately as possible collateral. A second provider would need a statement importer and partner validation.</p></template>
+  </section>
+</main>
+<nav class="controls" aria-label="Slideshow controls"><span class="count" aria-live="polite">1 / 5</span><button id="notes" title="Speaker notes (N)">Notes</button><button id="full" title="Fullscreen (F)">Fullscreen</button><button class="arrow" id="prev" aria-label="Previous slide" disabled>←</button><button class="arrow" id="next" aria-label="Next slide">→</button></nav>
+<dialog aria-label="Speaker notes"><article></article><button id="close">Close notes</button></dialog>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const byId = id => document.getElementById(id);
+  const dialog = document.querySelector('dialog');
+  let current = 0;
+  function show(index) {
+    current = Math.min(slides.length - 1, Math.max(0, index));
+    slides.forEach((slide, i) => { slide.hidden = i !== current; });
+    document.body.classList.toggle('dark', slides[current].classList.contains('dark-slide'));
+    document.querySelector('.count').textContent = (current + 1) + ' / ' + slides.length;
+    byId('prev').disabled = current === 0;
+    byId('next').disabled = current === slides.length - 1;
+    document.title = 'VendorCredit · ' + (current + 1) + ' · ' + slides[current].querySelector('h1,h2').textContent;
+    window.scrollTo(0, 0);
+  }
+  function openNotes() {
+    dialog.querySelector('article').replaceChildren(slides[current].querySelector('template').content.cloneNode(true));
+    dialog.showModal();
+  }
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { byId('full').title = 'Use your browser fullscreen command'; }
+  }
+  byId('next').onclick = () => show(current + 1);
+  byId('prev').onclick = () => show(current - 1);
+  byId('notes').onclick = openNotes;
+  byId('close').onclick = () => dialog.close();
+  byId('full').onclick = fullscreen;
+  document.addEventListener('keydown', event => {
+    if (dialog.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    const key = event.key.toLowerCase();
+    if (key === ' ' && event.target.tagName === 'BUTTON') return;
+    if (['arrowright','pagedown',' '].includes(key)) show(current + 1);
+    else if (['arrowleft','pageup'].includes(key)) show(current - 1);
+    else if (key === 'home') show(0);
+    else if (key === 'end') show(slides.length - 1);
+    else if (key === 'n') openNotes();
+    else if (key === 'f') fullscreen();
+    else return;
+    event.preventDefault();
+  });
+  show(0);
+</script>
+</body>
+</html>

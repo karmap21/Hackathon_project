@@ -148,15 +148,19 @@ def payments_in(text: str, as_of: date | None = None) -> list[Payment]:
         if not due_kw:
             continue
         ds = dates_in(line)
-        due = next((d for pos, d in ds if pos >= due_kw.start()), None) or (ds[0][1] if ds else None)
-        if due is None:
+        if not ds:
             continue
-        paid_kw = re.search(_PAID, line, re.I)
+        due_pos, due = next((entry for entry in ds if entry[0] >= due_kw.end()), ds[0])
+        # Mask negative labels such as "not paid" while preserving date offsets.
+        labels = re.sub(_UNPAID, lambda m: " " * len(m.group()), line, flags=re.I)
+        paid_kw = re.search(_PAID, labels, re.I)
         paid = None
         if paid_kw:
-            paid = next((d for pos, d in ds if pos >= paid_kw.end() and d != due), None)
-            if paid is None:  # 'paid' written before its date in a column layout
-                paid = next((d for pos, d in ds if d != due), None)
+            # Two entries can carry the same date. Never reuse the due-date entry.
+            candidates = [(pos, d) for pos, d in ds if pos != due_pos]
+            paid = next((d for pos, d in candidates if pos >= paid_kw.end()), None)
+            if paid is None and candidates:
+                paid = candidates[0][1]  # column layouts may place the label after the date
         if paid is None and not re.search(_UNPAID, line, re.I) and not paid_kw:
             continue
         key = (due, paid)
