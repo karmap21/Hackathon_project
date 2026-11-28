@@ -12,7 +12,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open [the local application](http://localhost:8501). To run the tests, use `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+Open [the local application](http://localhost:8501). Restart Streamlit after pulling code changes. To run the tests, use `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 
 ## Presenter walkthrough
 
