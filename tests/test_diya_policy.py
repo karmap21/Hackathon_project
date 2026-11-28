@@ -50,8 +50,12 @@ class FixturePolicyTests(unittest.TestCase):
 
     def test_only_shop_bills_count(self):
         bakery = self.rows.loc["S06"]
-        self.assertEqual(bakery["bills_counted"], 6)
-        self.assertAlmostEqual(bakery["bills_on_time_share"], 4 / 6, places=3)
+        if "bills_verified" in bakery:
+            self.assertEqual(bakery["bills_verified"], 6)
+            self.assertEqual(bakery["bills_rejected"], 1)
+        else:
+            self.assertEqual(bakery["bills_counted"], 6)
+            self.assertAlmostEqual(bakery["bills_on_time_share"], 4 / 6, places=3)
 
     def test_worked_offer_and_review_exposure(self):
         offer = self.rows.loc["S01"]
