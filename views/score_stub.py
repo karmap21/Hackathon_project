@@ -35,6 +35,8 @@ CATALOGUE: dict[str, tuple] = {
     "suppliers": ("Income", "Payments to suppliers", "จ่ายเงินให้ร้านค้าและซัพพลายเออร์",
                   "PromptPay history · regular payments to businesses", 18, "verified", ":material/storefront:",
                   "Regular payments to suppliers show an active business"),
+    "wages": ("Income", "Verified wages", "ค่าจ้างที่ยืนยันแล้ว", "Regular pay from an employer you confirmed with a letter",
+              30, "verified", ":material/badge:", "Regular pay from an employer you confirmed"),
     "transfer": ("Income", "Transfer from a relative", "เงินโอนจากญาติ", "PromptPay transfer · ฿5,000 from family",
                  0, "rejected", ":material/swap_horiz:", ""),
     "water_other": ("Bills", "Water bill (landlord’s name)", "ค่าน้ำ (ชื่อเจ้าของบ้าน)",

@@ -420,3 +420,24 @@ def check_promptpay(data: bytes, filename: str, persona: str, direction: str) ->
     ok = all(c.ok for c in checks)
     return Proof(eid if ok else None, "verified" if ok else "failed", filename, "upload", checks=checks, months=months,
                  transfers=summ.personal if direction == "in" else 0, issuer="PromptPay / account history"), summ
+
+
+# ── Employer letter (demo check for Rishabh's wage rule) ─────────────────────────
+EMPLOYER_WORDS = r"employment|employer|salary|wage|หนังสือรับรอง|ค่าจ้าง|เงินเดือน"
+
+
+def check_employer_letter(data: bytes, filename: str, persona: str) -> Proof:
+    """Demo check: readable PDF + account holder's name + an employment word. Not real verification."""
+    try:
+        text = read_text(data)
+    except Exception:
+        return Proof(None, "failed", filename, "upload", checks=[Check(False, "Readable PDF", "This file couldn’t be opened as a PDF.")])
+    checks = [Check(len(text.strip()) >= 20, "Readable PDF", "" if len(text.strip()) >= 20 else
+                    "No text found. Upload the PDF from your bank or biller, not a scan or photo.")]
+    names = HOLDERS.get(persona, ())
+    hit = next((n for n in names if n.lower() in text.lower()), None) if names else "New account"
+    checks.append(Check(bool(hit), "Name matches account holder", hit or f"Expected {names[0]}; the name on the document doesn’t match."))
+    word = re.search(EMPLOYER_WORDS, text, re.I)
+    checks.append(Check(bool(word), "Says it’s about your job", word.group(0) if word else "No employment, salary or wage wording found."))
+    ok = all(c.ok for c in checks)
+    return Proof("wages" if ok else None, "verified" if ok else "failed", filename, "upload", checks=checks, issuer="Employer letter")
