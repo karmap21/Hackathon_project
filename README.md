@@ -2,6 +2,8 @@
 
 Soi Score turns a fictional Thai merchant’s mixed bank statement and business bills into a cash-flow report the merchant can download. The demo opens with Diya’s sample PDFs already loaded.
 
+**[Open the live Soi Score demo](https://greatest-craft-uploaded-adjustments.trycloudflare.com/)** on your phone or laptop. Start with Mali, open **Evidence** to see which payments count, then open **Report** to download her sample PDF.
+
 ## Run locally
 
 Use Python 3.12. From the repository root, run the following in PowerShell.
