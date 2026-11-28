@@ -1,0 +1,235 @@
+"""Home, Evidence and Profile screens. Score-first."""
+from __future__ import annotations
+
+import html
+from datetime import date
+
+import streamlit as st
+
+from views.score_stub import (CATALOGUE, CEIL, FLOOR, GROUPS, MIN_ITEMS, PERSONAS, STATUS_NOTE,
+                              UPLOADABLE, ScoreResult, score)
+from views.theme import icon
+
+STATUS_CHIP = {
+    "verified": ("verified", "check", "Verified"),
+    "checking": ("checking", "clock", "Checking"),
+    "rejected": ("rejected", "x", "Not counted"),
+}
+
+
+def esc(s) -> str:
+    return html.escape(str(s))
+
+
+def md(markup: str) -> None:
+    # Flatten indentation and blank lines so Markdown never reads HTML as a code block
+    flat = " ".join(line.strip() for line in markup.splitlines() if line.strip())
+    st.markdown(flat, unsafe_allow_html=True)
+
+
+def _pct(s: int) -> float:
+    return round((s - FLOOR) / (CEIL - FLOOR) * 100, 2)
+
+
+def _greeting() -> str:
+    return "Good morning"  # demo runs on hack day
+
+
+# ── actions ──────────────────────────────────────────────────────────────
+def add_evidence(eid: str) -> None:
+    ev = st.session_state.evidence
+    if eid in ev:
+        return
+    before = score(ev).score
+    ev.append(eid)
+    after = score(ev)
+    st.session_state.prev_score = before
+    st.session_state.last_added = eid
+    title, pts, status = CATALOGUE[eid][1], CATALOGUE[eid][4], CATALOGUE[eid][5]
+    if status != "verified":
+        st.toast(f"{title} added. We’re checking it.", icon=":material/schedule:")
+    elif before is None and after.score is not None:
+        st.toast(f"Your first score: {after.score}", icon=":material/celebration:")
+    elif before is None:
+        st.toast(f"{title} added. {after.needed} more to go.", icon=":material/check_circle:")
+    else:
+        st.toast(f"+{after.score - before} · {title}", icon=":material/trending_up:")
+
+
+def go(tab: str) -> None:
+    st.session_state.tab = tab
+
+
+# ── shared pieces ────────────────────────────────────────────────────────
+def hero(r: ScoreResult) -> None:
+    prev = st.session_state.get("prev_score")
+    if r.score is None:
+        done = len(r.counted)
+        steps = "".join(f'<i class="{"on" if i < done else ""}"></i>' for i in range(MIN_ITEMS))
+        md(f"""
+        <section class="vc-hero" aria-label="Your credit score">
+          <div class="vc-hero-top"><span class="vc-hero-label">Your VendorCredit score</span></div>
+          <div class="vc-empty-score">Add {r.needed} more piece{'s' if r.needed != 1 else ''} of evidence
+            to get your first score</div>
+          <div class="vc-hero-foot">Bills, rent or mortgage payments and things you own all count.</div>
+          <div class="vc-steps" aria-hidden="true">{steps}</div>
+          <div class="vc-flag" aria-hidden="true"></div>
+        </section>""")
+        return
+    start = prev if prev is not None else max(FLOOR, r.score - 120)
+    delta = ""
+    if prev is not None and r.score != prev:
+        delta = f'<span class="vc-delta">{icon("up", 16, 2.5)}+{r.score - prev} just now</span>'
+    ticks = "".join(f'<b style="left:{_pct(t)}%"></b>' for t in (550, 650, 750))
+    labels = "".join(f'<span style="left:{_pct(t)}%">{t}</span>' for t in (300, 550, 650, 750, 850))
+    n = len(r.counted)
+    md(f"""
+    <section class="vc-hero" aria-label="Your credit score">
+      <div class="vc-hero-top">
+        <span class="vc-hero-label">Your VendorCredit score</span>
+        <span class="vc-band">{esc(r.band_label)} · {esc(r.band)}</span>
+      </div>
+      <div class="vc-score">
+        <span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true"></span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">{r.score}</span><small>/ 850</small>
+      </div>
+      {delta}
+      <div class="vc-gauge" aria-hidden="true"><i style="--w0:{_pct(start)}%;--w:{_pct(r.score)}%"></i>{ticks}</div>
+      <div class="vc-gauge-labels" aria-hidden="true">{labels}</div>
+      <div class="vc-hero-foot">Built from {n} verified piece{'s' if n != 1 else ''} of evidence</div>
+      <div class="vc-flag" aria-hidden="true"></div>
+    </section>""")
+
+
+def evidence_item(eid: str, show_points: bool = True) -> str:
+    group, title, th, detail, pts, status, mi, reason = CATALOGUE[eid]
+    cls, ic, label = STATUS_CHIP[status]
+    note = STATUS_NOTE.get(status, detail)
+    pts_html = (f'<span class="vc-pts">+{pts}</span>' if status == "verified"
+                else '<span class="vc-pts zero">+0</span>')
+    sym = mi.split("/")[1].strip(":")
+    return f"""<li>
+      <span class="vc-tile-sym" aria-hidden="true"
+        style="width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--sunken);
+        color:var(--navy);font-family:'Material Symbols Rounded';font-size:24px;flex:none">{sym}</span>
+      <div class="vc-li-main"><div class="vc-li-title">{esc(title)} <span class="vc-th" lang="th">{esc(th)}</span></div>
+        <div class="vc-li-sub">{esc(note)}</div>
+        <span class="vc-chip {cls}">{icon(ic, 14, 2.25)}{label}</span></div>
+      {pts_html if show_points else ''}
+    </li>"""
+
+
+# ── screens ──────────────────────────────────────────────────────────────
+def home() -> None:
+    p = PERSONAS[st.session_state.persona]
+    r = score(st.session_state.evidence)
+    if st.session_state.persona == "new":
+        md("""<div class="vc-top"><div><h1 class="vc-hello">Welcome to VendorCredit</h1>
+            <div class="vc-sub">ยินดีต้อนรับ · Let’s build your first credit score</div></div></div>""")
+    else:
+        md(f"""<div class="vc-top"><div><h1 class="vc-hello">{_greeting()}, {esc(p['name'])}</h1>
+            <div class="vc-sub">{esc(p['kind'])}</div></div>
+            <div class="vc-avatar" aria-hidden="true">{esc(p['initial'])}</div></div>""")
+    hero(r)
+    st.button("Add evidence", type="primary", width="stretch", icon=":material/add:",
+              on_click=go, args=("Evidence",), key="cta-add")
+
+    if r.contributions:
+        rows = "".join(
+            f"""<li><div class="vc-li-main"><div class="vc-li-title">{esc(CATALOGUE[e][7])}</div>
+                <div class="vc-li-sub">{esc(CATALOGUE[e][1])}</div></div><span class="vc-pts">+{pts}</span></li>"""
+            for e, pts in r.contributions[:3])
+        md(f"""<section class="vc-card"><div class="vc-card-head"><h2>What’s building your score</h2></div>
+             <ul class="vc-list">{rows}</ul></section>""")
+
+    pending = [e for e in st.session_state.evidence if CATALOGUE[e][5] != "verified"]
+    if pending:
+        md(f'<section class="vc-card"><div class="vc-card-head"><h2>Needs attention</h2></div>'
+           f'<ul class="vc-list">{"".join(evidence_item(e, False) for e in pending)}</ul></section>')
+
+    missing = [e for e in UPLOADABLE if e not in st.session_state.evidence
+               and CATALOGUE[e][5] == "verified"]
+    if missing:
+        md('<div class="vc-section"><h2>Raise your score next</h2></div>')
+        for e in sorted(missing, key=lambda x: -CATALOGUE[x][4])[:3]:
+            _row(e, sub=f"Could add up to +{CATALOGUE[e][4]} · {CATALOGUE[e][3]}")
+
+
+def _row(eid: str, sub: str | None = None) -> None:
+    group, title, th, detail, pts, status, mi, reason = CATALOGUE[eid]
+    added = eid in st.session_state.evidence
+    with st.container(key=f"row-{eid}-{sub is not None}"):
+        st.button(f"{title}  \n:gray[{'Added · ' + detail if added else (sub or detail)}]", icon=mi, width="stretch",
+                  disabled=added, on_click=add_evidence, args=(eid,), key=f"btn-{eid}-{sub is not None}")
+
+
+def evidence() -> None:
+    md("""<h1 class="vc-title">Add evidence</h1>
+          <div class="vc-sub">เพิ่มหลักฐาน · Tap a document to add a sample. In a real app you’d
+          photograph it or connect your account.</div>""")
+    for g in GROUPS:
+        ids = [e for e in UPLOADABLE if CATALOGUE[e][0] == g]
+        if not ids:
+            continue
+        md(f'<div class="vc-section"><h2>{esc(g)}</h2></div>')
+        for e in ids:
+            _row(e)
+
+    ev = st.session_state.evidence
+    md(f'<div class="vc-section"><h2>Your evidence</h2><span class="vc-th">{len(ev)} added</span></div>')
+    if ev:
+        md(f'<section class="vc-card"><ul class="vc-list">{"".join(evidence_item(e) for e in reversed(ev))}</ul></section>')
+    else:
+        md('<section class="vc-card"><div class="vc-note">' + icon("info", 18, 1.75) +
+           '<span>Nothing added yet. Start with a bill you pay every month, such as electricity or your phone.'
+           '</span></div></section>')
+
+
+def _report(r: ScoreResult, p: dict) -> bytes:
+    lines = ["VENDORCREDIT SCORE REPORT", "Demo with sample documents. Not a real credit report.", "",
+             f"Name:     {p['name']}", f"Profile:  {p['kind']}", f"Date:     {date.today().isoformat()}", ""]
+    if r.score is None:
+        lines += [f"Score:    Not yet scored ({r.needed} more verified item(s) needed)"]
+    else:
+        lines += [f"Score:    {r.score} / 850  ({r.band_label}, band {r.band})", "", "What built this score:"]
+        lines += [f"  +{pts:>3}  {CATALOGUE[e][7]}" for e, pts in r.contributions]
+    others = [e for e in st.session_state.evidence if CATALOGUE[e][5] != "verified"]
+    if others:
+        lines += ["", "Not counted yet:"] + [f"  {CATALOGUE[e][1]}: {STATUS_NOTE[CATALOGUE[e][5]]}" for e in others]
+    lines += ["", "Only summaries are shared. Account numbers and document images stay on your phone."]
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def profile() -> None:
+    p = PERSONAS[st.session_state.persona]
+    r = score(st.session_state.evidence)
+    md(f"""<h1 class="vc-title">Your score report</h1>
+          <div class="vc-sub">รายงานคะแนนเครดิต · Share it with any bank or lender you choose.</div>""")
+    rows = [("Score", f"{r.score} / 850" if r.score else "Not yet scored"),
+            ("Band", f"{r.band_label} · {r.band}" if r.score else "—"),
+            ("Verified evidence", str(len(r.counted))),
+            ("Not counted yet", str(len(st.session_state.evidence) - len(r.counted))),
+            ("Date", date.today().strftime("%-d %b %Y"))]
+    dl = "".join(f"<dt>{esc(k)}</dt><dd class='vc-num'>{esc(v)}</dd>" for k, v in rows)
+    md(f"""<section class="vc-card vc-report"><div class="vc-card-head"><h2>{esc(p['name'])}</h2>
+         <span class="vc-th">{esc(p['kind'])}</span></div><dl>{dl}</dl></section>""")
+    st.download_button("Download score report", data=_report(r, p), type="primary", icon=":material/download:",
+                       file_name=f"VendorCredit_score_{st.session_state.persona}.txt", mime="text/plain",
+                       width="stretch", disabled=r.score is None, key="dl-report")
+    md('<section class="vc-card"><div class="vc-note">' + icon("lock", 18, 1.75) +
+       '<span>Only summaries are shared. Account numbers and photos of your documents stay on your phone.'
+       '</span></div></section>')
+
+    md('<div class="vc-section"><h2>Demo person</h2></div>')
+    choice = st.segmented_control("Demo person", list(PERSONAS), format_func=lambda k: {
+        "somchai": "Somchai · stall", "nok": "Nok · rider", "new": "New user"}[k],
+        default=st.session_state.persona, key="persona_pick", label_visibility="collapsed")
+    if choice and choice != st.session_state.persona:
+        set_persona(choice)
+        st.rerun()
+
+
+def set_persona(key: str) -> None:
+    st.session_state.persona = key
+    st.session_state.evidence = list(PERSONAS[key]["evidence"])
+    st.session_state.prev_score = None
+    st.session_state.last_added = None

@@ -8,38 +8,40 @@ web
 
 ## Stack
 
-Local Python 3.11+ Streamlit app (`app.py`, `views/`) with Plotly charts, per MASTER.md. Runs offline on the pitching laptop from seeded synthetic data.
+Local Python 3.11+ Streamlit app (`app.py`, `views/`) served from the laptop and opened on an Android phone. Self-hosted fonts so it runs offline.
 
 ## Users
 
-- **Primary: a Bangkok street vendor** (demo persona Somchai, noodle stall) who has months of PromptPay QR receipts but no payslip. Their job: understand what their sales history says about them, see what a lender might offer for a specific purchase (a ฿12,000 cart), know the monthly cost, and take an explained profile to a lender of their choice.
-- **Secondary: a loan officer at a licensed lender**, the prospective buyer of the assessment. Their job: review thin-file applicants quickly, see unusual patterns with the measurements behind them, inspect business collateral evidence, and see portfolio exposure.
+- **People and small businesses with no credit score**: for example a Bangkok noodle-stall owner (Somchai) or a delivery rider (Nok). They pay bills, rent or a mortgage and own things, but they have no credit history a bank can read.
+- Their job: add evidence (utility and phone bills, rent or mortgage payments, collateral such as a motorbike registration book, a land title deed or gold, and business QR receipts), see a credit score built from it, understand what built it, and share a score report with a lender they choose.
 
 ## Product Purpose
 
-VendorCredit turns a small merchant's business receipts into an explained, portable credit profile. Success in the demo: the audience can answer, in Somchai's shoes, "Can the offer cover the cart, and what would I repay each month?" Success in a pilot: less reviewer time per case and more thin-file applicants assessable.
+VendorCredit generates a credit score for people without one, from evidence they already have. **The credit score is the centre of the product.** Success in the demo: a judge watches a person add evidence and sees the score rise, with a plain reason for each point.
 
 ## Positioning
 
-The vendor sees and keeps the same dated explanation the lender sees, and can choose to give it to another reviewer. Merchant-wallet lenders (e.g. Mae Manee, Ascend Nano) keep the assessment inside their own app.
+The person builds and owns their score from everyday payments and assets, sees exactly which evidence counts and why, and chooses who sees the report.
 
 ## Operating Context
 
-- Presented live on an **Android phone** (Chrome, opening the Streamlit app served from the laptop over Wi-Fi) to hackathon judges (TSIN × OpenAI Codex Hackathon, Financial Inclusion track, 28 Nov 2026), likely mirrored to a projector. The layout is mobile-first (about 360–412 px wide) and must also work on the laptop. Adi drives the demo; the timed segments are in MASTER.md.
-- Two workspaces in one app: Merchant and Lender. Both read the same backend result (`load_demo`, `export_profile`); the UI computes no scores, terms or decisions.
+- Presented live on an **Android phone** (Chrome, opening the Streamlit app served from the laptop over Wi-Fi), probably mirrored to a projector. Phone-first layout (360–412 px). TSIN × OpenAI Codex Hackathon, Financial Inclusion track, 28 Nov 2026.
+- Adi owns UI and UX only. Scoring in the UI is a labelled placeholder (`views/score_stub.py`) until the backend scorer is wired in.
 
 ## Capabilities and Constraints
 
-- Statuses: `illustrative_offer`, `manual_review`, `no_offer`, `insufficient_history`. Each has a next step. Review and missing history never show an amount.
-- Offer always shows amount, term, rate basis, monthly payment and the assumed budget together, with the coverage period, source and synthetic-data label.
-- Collateral (supported_owned / leased_or_third_party / unverified) is lender-only context, outside the score and the terms.
-- Up to three plain-language reasons per score, each grounded in a measured quantity and period.
-- Keyboard selection and projector-sized text on the pitching laptop.
+- Screens: Home (score hero, what's building it, needs attention, raise it next), Evidence (simulated upload of sample documents, your evidence list), Profile (score report download, demo person switch). Bottom tab bar.
+- Upload is simulated with sample documents, as decided by Adi on 28 Nov.
+- No lender workspace (dropped by Adi on 28 Nov).
+- Evidence states: Verified (counts), Checking (counts once confirmed), Not counted (with how to fix).
+- A first score needs at least 2 verified pieces of evidence.
+- MASTER.md still describes the earlier receipts-and-offer plan. Adi is aligning the team.
 
 ## Brand Commitments
 
 - Working title: VendorCredit. Team: The Claudians of the Galaxy.
 - English primary, with Thai subtitles on key headings.
+- Thai flag colours (navy, red, white) plus temple gold, chosen by Adi.
 - Fictional shop names only. Every data screen is labelled as synthetic.
 
 ## Evidence on Hand
@@ -49,11 +51,11 @@ The vendor sees and keeps the same dated explanation the lender sees, and can ch
 
 ## Product Principles
 
-1. The vendor's question comes first: cart price, offer and monthly payment on one screen.
-2. Every number carries its basis: the period, the source and the assumption.
-3. No offer is still an answer: every status ends in a concrete next step.
-4. Same data, two readers: what the lender sees, the vendor can see and take away.
-5. Privacy by omission: no owner, customer or payer-level data on screen or in the export.
+1. The score comes first: it is the first thing on screen and the thing that visibly changes.
+2. Every point has a reason a person can read ("12 months of on-time electricity payments").
+3. Nothing is silently ignored: evidence that doesn't count says why and how to fix it.
+4. The person owns the report and chooses who sees it.
+5. Privacy by omission: only summaries leave the phone.
 
 ## Accessibility & Inclusion
 
