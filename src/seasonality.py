@@ -12,6 +12,8 @@ quietest month to cap the loan.
 """
 from __future__ import annotations
 
+import pandas as pd
+
 FLAT = (1.0,) * 12
 
 _RAW_PROFILES = {
@@ -48,3 +50,53 @@ def monthly_index(stall_type, month: int) -> float:
 def low_season_index(stall_type) -> float:
     """The quietest month's index, used to keep repayments affordable all year."""
     return min(profile_for(stall_type))
+
+
+SEASONAL_COLUMNS = [
+    "vendor_id", "covered_days", "whole_months", "monthly_receipts_thb",
+    "seasonal_baseline_thb", "low_season_index", "low_season_monthly_receipts_thb",
+]
+
+
+def seasonal_receipts(daily, roster) -> pd.DataFrame:
+    """Monthly receipts per shop, raw and seasonally adjusted.
+
+    `daily` is review.covered_daily() output (covered days only). A month
+    counts only if every one of its days is covered. For each whole month,
+    receipts are divided by that month's index. The mean of those is the
+    seasonal baseline, and baseline x quietest index is what the shop should
+    take in during its worst month. Null when no month is wholly covered.
+    """
+    frame = daily.copy() if isinstance(daily, pd.DataFrame) else pd.DataFrame(list(daily))
+    stall_types = {row.vendor_id: row.stall_type for row in
+                   (roster if isinstance(roster, pd.DataFrame) else pd.DataFrame(list(roster))).itertuples(index=False)}
+    rows = []
+    if not frame.empty:
+        frame["month"] = frame["date"].str[:7]
+        when = pd.to_datetime(frame["date"])
+        frame["days_in_month"] = when.dt.days_in_month
+        frame["month_number"] = when.dt.month
+    groups = dict(tuple(frame.groupby("vendor_id"))) if not frame.empty else {}
+    for vendor_id, stall_type in stall_types.items():
+        rows_v = groups.get(vendor_id)
+        covered_days = 0 if rows_v is None else len(rows_v)
+        whole = []
+        if rows_v is not None:
+            months = rows_v.groupby("month").agg(
+                days=("date", "size"), expected=("days_in_month", "first"),
+                month_number=("month_number", "first"), total=("gross_receipts_thb", "sum"))
+            whole = [(row.total, row.month_number) for row in months.itertuples() if row.days == row.expected]
+        if whole:
+            raw_mean = sum(total for total, _ in whole) / len(whole)
+            baseline = sum(total / monthly_index(stall_type, month) for total, month in whole) / len(whole)
+            low = baseline * low_season_index(stall_type)
+        else:
+            raw_mean = baseline = low = None
+        rows.append(dict(
+            vendor_id=vendor_id, covered_days=covered_days, whole_months=len(whole),
+            monthly_receipts_thb=None if raw_mean is None else round(raw_mean, 2),
+            seasonal_baseline_thb=None if baseline is None else round(baseline, 2),
+            low_season_index=round(low_season_index(stall_type), 4),
+            low_season_monthly_receipts_thb=None if low is None else round(low, 2),
+        ))
+    return pd.DataFrame(rows, columns=SEASONAL_COLUMNS)

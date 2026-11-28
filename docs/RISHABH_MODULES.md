@@ -15,9 +15,9 @@ python -m unittest discover -s tests
 | `src/ingest.py` | Done, tested | Called inside `classify.py`. Anyone can reuse `prepare_inflows` |
 | `src/classify.py` | Done, tested | **Yash** (accepted sales), `review.py` (audit), **Karma** (pipeline), **Adi** (lender summary) |
 | `src/review.py` | Done, tested | `policy.py`, **Karma** (pipeline), **Adi** (review reasons on both screens) |
-| `src/seasonality.py` | Profiles done. Low-season receipts come with `policy.py` | `review.py`, `policy.py` |
-| `src/policy.py` | Next | Karma, Adi |
-| `src/obligations.py` | To do | `policy.py`, Karma, Adi |
+| `src/seasonality.py` | Done, tested | `review.py`, `policy.py` |
+| `src/obligations.py` | Done, tested | `policy.py`, **Karma**, **Adi** (bills and loans on the lender screen) |
+| `src/policy.py` | Done, tested with placeholder scores until Yash's scorer lands | **Karma** (pipeline), **Adi** (offer screen, portfolio) |
 | `src/collateral.py` | To do | Karma, Adi |
 
 ## How to use the classifier
@@ -107,6 +107,59 @@ One row per rostered shop:
 
 `src/seasonality.py` holds one 12-month index per stall type, averaging 1.0. These are **demo assumptions**, label them that way on screen. Juice, tea and som tam dip in the rainy season (June to October). Flowers peak in February, April and August. Every other stall type is flat. `monthly_index(stall_type, month)` and `low_season_index(stall_type)` are the lookups.
 
+## Bills, loans and the loan offer
+
+Full call order for **Karma's** `pipeline.py`:
+
+```python
+from src.classify import classify_receipts
+from src.review import review_payments, covered_daily
+from src.seasonality import seasonal_receipts
+from src.obligations import assess_obligations
+from src.policy import assess_offers, summarise_portfolio
+
+accepted, audit = classify_receipts(d.raw_inflows, d.sale_evidence, roster=d.roster, coverage=d.coverage)
+daily = covered_daily(accepted, d.coverage, as_of)            # also the chart data
+reviews = review_payments(accepted, audit, d.trade_summaries, d.coverage, d.roster, as_of)
+seasonal = seasonal_receipts(daily, d.roster)
+obligations = assess_obligations(d.business_bills, d.business_liabilities, d.roster, as_of)
+# features, scores = Yash's build_features(...) and score_vendors(...)
+assessments = assess_offers(features, scores, reviews, obligations, seasonal, d.applications)
+portfolio = summarise_portfolio(assessments, vendor_ids=d.scenario_ids)
+```
+
+`scores` needs `vendor_id, score, pd_demo` (score null when unscorable). `features` can be `None`; if given, `history_sufficient = False` forces insufficient history.
+
+### `assess_offers` → one row per application
+
+Key fields for **Adi**: `status`, `band`, `principal_thb`, `annual_rate`, `term_months`, `payment_thb`, `next_step` (one sentence to show the vendor), `decision_reasons` (list, show to the lender). Also `existing_repayments_thb`, `available_budget_thb`, `low_season_monthly_receipts_thb`, `band_cap_thb`, `refinanced_payment_thb`, `monthly_saving_thb`, `bills_counted`, `bills_on_time_share`, `debt_service_ratio`, `policy_version`. Terms are null unless `status = illustrative_offer`.
+
+| Status (first match wins) | When |
+|---|---|
+| `insufficient_history` | No score, under 90 covered days, or no wholly covered month |
+| `manual_review` | `review.py` referred the shop |
+| `no_offer` | Band D, no budget left after existing loans, or a refinance the offer can't fully clear |
+| `illustrative_offer` | Everything else |
+
+Bands: A ≥ 750 at 12%, B ≥ 650 at 15%, C ≥ 550 at 18%, D below. 12 months, no fees. Principal = the smallest of the request, the band cap (1.00 / 0.75 / 0.50 × **low-season** monthly receipts) and what the budget affords. Expected loss = PD × principal × 50%. Amounts are rounded half-up to the satang.
+
+**Budget:** `available = stated budget − existing business repayments + the repayment of any loan being refinanced`. Declared loans count the same as verified ones.
+
+**Bills** are lender evidence only (count, on-time share, period). They don't reduce the budget again, because the stated budget is already after operating costs. Bills in someone else's name are excluded and noted.
+
+### Results with a placeholder score of 780 (replace with Yash's real scores)
+
+| Shop | Result |
+|---|---|
+| S01 Somchai | Offer, band A: **฿12,000 at ฿1,066.19/month** (limited by his request) |
+| S02 Mali, S08 River | Manual review, no terms |
+| S03 Noi | Insufficient history (14 days) |
+| S04 Lek | No offer: his ฿1,500/month bank loan uses the whole ฿1,500 budget |
+| S06 Dao | Offer. Lender sees 4 of 6 bills on time and 1 water bill excluded |
+| S10 Kanya | Refinance offer: **฿10,000 at ฿888.49/month instead of ฿2,500 to the informal lender, saving ฿1,611.51/month** |
+
+Portfolio, demo shops only: 5 offers, ฿52,000 offered, ฿1,040 expected loss at PD 4%. These change once real scores arrive.
+
 ## What makes it fail loudly
 
 `ingest.IngestError` is raised, instead of returning a quietly wrong result, for: duplicate `tx_id`, blank IDs, a vendor missing from the roster, zero, negative or non-numeric amounts, dates not in `YYYY-MM-DD`, unknown `claimed_type`, missing columns, or two coverage intervals for one shop.
@@ -118,7 +171,9 @@ One row per rostered shop:
 - Full seeded run: the only excluded inflows are S08's two transfers, and exactly one conflicting claim exists.
 - Every rejection case above has a test.
 - Review: only S02 and S08 are referred; River tea shop is referred only in the mixed version; the 50% and 2× thresholds are tested on both sides; a missing buyer share never refers.
-- 46 tests pass on this branch, including Diya's (4 integration tests skip until `pipeline.py` lands).
+- Policy: Somchai's ฿1,066.19 to the satang, Kanya's refinance, Lek's zero budget, band edges 549/550, 649/650, 749/750, a flagged 850 scorer still reviewed, portfolio totals equal the sum of offers.
+- Obligations: Dao's 4 of 6 bills and excluded water bill, no bills = null not 0%, unpaid overdue bills count as late.
+- 65 tests pass on this branch, including Diya's (4 integration tests skip until `pipeline.py` lands).
 
 ## What I need from others
 

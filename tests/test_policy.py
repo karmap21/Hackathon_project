@@ -1,0 +1,150 @@
+"""Rishabh's checks for policy.py, obligations.py and seasonal receipts.
+
+Yash's scorer has not landed, so these tests use placeholder scores. The loan
+rules do not depend on how the score was made.
+"""
+import unittest
+
+from src.classify import classify_receipts
+from src.data import load_fixtures
+from src.obligations import assess_obligations
+from src.policy import (affordable_principal, assess_offers, band_for, money, monthly_payment,
+                        summarise_portfolio)
+from src.review import covered_daily, review_payments
+from src.seasonality import seasonal_receipts
+
+AS_OF = "2026-10-31"
+
+
+def placeholder_scores(ids, score=780, pd_demo=0.04, none_for=("S03",)):
+    return [dict(vendor_id=v, score=None if v in none_for else score,
+                 pd_demo=None if v in none_for else pd_demo) for v in ids]
+
+
+class Pipeline:
+    """Runs Rishabh's modules end to end on the seeded fixtures."""
+
+    def __init__(self):
+        d = self.data = load_fixtures(42)
+        self.ids = list(d.scenario_ids)
+        accepted, audit = classify_receipts(d.raw_inflows, d.sale_evidence, roster=d.roster, coverage=d.coverage)
+        self.reviews = review_payments(accepted, audit, d.trade_summaries, d.coverage, d.roster, AS_OF)
+        self.seasonal = seasonal_receipts(covered_daily(accepted, d.coverage, AS_OF), d.roster)
+        self.obligations = assess_obligations(d.business_bills, d.business_liabilities, d.roster, AS_OF)
+        self.applications = [a for a in d.applications if a["vendor_id"] in self.ids]
+
+    def run(self, scores):
+        return assess_offers(None, scores, self.reviews, self.obligations, self.seasonal, self.applications)
+
+
+class SeededPolicyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pipe = Pipeline()
+        cls.out = cls.pipe.run(placeholder_scores(cls.pipe.ids)).set_index("vendor_id")
+
+    def test_somchai_gets_the_worked_example(self):
+        somchai = self.out.loc["S01"]
+        self.assertEqual(somchai["status"], "illustrative_offer")
+        self.assertEqual(somchai["band"], "A")
+        self.assertEqual(somchai["principal_thb"], 12000)
+        self.assertEqual(somchai["payment_thb"], 1066.19)
+        self.assertEqual(somchai["expected_loss_thb"], 240.0)  # 0.04 x 12,000 x 50%
+
+    def test_statuses(self):
+        expected = {"S02": "manual_review", "S03": "insufficient_history", "S04": "no_offer",
+                    "S05": "illustrative_offer", "S08": "manual_review", "S10": "illustrative_offer"}
+        for vendor_id, status in expected.items():
+            self.assertEqual(self.out.loc[vendor_id, "status"], status, vendor_id)
+
+    def test_repair_shop_loan_uses_whole_budget(self):
+        lek = self.out.loc["S04"]
+        self.assertEqual(lek["existing_repayments_thb"], 1500)
+        self.assertEqual(lek["available_budget_thb"], 0)
+        self.assertTrue(lek["principal_thb"] is None or lek["principal_thb"] != lek["principal_thb"])
+        self.assertIn("1,500", lek["decision_reasons"][0])
+
+    def test_kanya_refinance(self):
+        kanya = self.out.loc["S10"]
+        self.assertEqual(kanya["released_repayment_thb"], 2500)
+        self.assertEqual(kanya["available_budget_thb"], 1500)
+        self.assertEqual(kanya["principal_thb"], 10000)
+        self.assertEqual(kanya["payment_thb"], 888.49)
+        self.assertEqual(kanya["monthly_saving_thb"], 1611.51)
+        self.assertLess(kanya["low_season_monthly_receipts_thb"], kanya["monthly_receipts_thb"])
+
+    def test_review_and_short_history_have_no_terms(self):
+        for vendor_id in ("S02", "S03", "S04", "S08"):
+            row = self.out.loc[vendor_id]
+            for field in ("principal_thb", "payment_thb", "expected_loss_thb"):
+                value = row[field]
+                self.assertTrue(value is None or value != value, f"{vendor_id} {field}")
+            self.assertTrue(row["next_step"])
+
+    def test_portfolio_counts_only_offers(self):
+        portfolio = summarise_portfolio(self.out.reset_index(), self.pipe.ids)
+        offers = self.out[self.out["status"] == "illustrative_offer"]
+        self.assertEqual(portfolio["applicants"], len(self.pipe.ids))
+        self.assertAlmostEqual(portfolio["total_principal_thb"], offers["principal_thb"].sum())
+        self.assertAlmostEqual(portfolio["expected_loss_thb"], offers["expected_loss_thb"].sum())
+        self.assertEqual(portfolio["counts_by_status"]["manual_review"], 2)
+
+    def test_flagged_high_scorer_still_reviewed(self):
+        out = self.pipe.run(placeholder_scores(self.pipe.ids, score=850)).set_index("vendor_id")
+        self.assertEqual(out.loc["S02", "status"], "manual_review")
+
+    def test_band_d_gets_no_offer(self):
+        out = self.pipe.run(placeholder_scores(self.pipe.ids, score=500)).set_index("vendor_id")
+        self.assertEqual(out.loc["S01", "status"], "no_offer")
+
+
+class ObligationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        d = load_fixtures(42)
+        cls.obl = assess_obligations(d.business_bills, d.business_liabilities, d.roster, AS_OF).set_index("vendor_id")
+
+    def test_bakery_bills(self):
+        dao = self.obl.loc["S06"]
+        self.assertEqual((dao["bills_counted"], dao["bills_on_time"], dao["bills_excluded"]), (6, 4, 1))
+        self.assertAlmostEqual(dao["bills_on_time_share"], 4 / 6)
+        self.assertEqual(dao["monthly_bill_cost_thb"], 950)
+
+    def test_no_bills_is_null_not_zero(self):
+        somchai = self.obl.loc["S01"]
+        self.assertEqual(somchai["bills_counted"], 0)
+        self.assertTrue(somchai["bills_on_time_share"] is None or somchai["bills_on_time_share"] != somchai["bills_on_time_share"])
+        self.assertIn("No business bills supplied", somchai["obligation_notes"])
+
+    def test_declared_informal_loan_counts(self):
+        kanya = self.obl.loc["S10"]
+        self.assertEqual(kanya["existing_repayments_thb"], 2500)
+        self.assertEqual(kanya["informal_debt_thb"], 10000)
+
+    def test_unpaid_overdue_bill_is_late(self):
+        bills = [dict(vendor_id="V1", bill_id="B1", bill_type="electricity", period="2026-10",
+                      due_date="2026-10-20", paid_date=None, amount_thb=500,
+                      account_matches_shop=True, evidence_ref="X")]
+        row = assess_obligations(bills, [], [dict(vendor_id="V1")], AS_OF).iloc[0]
+        self.assertEqual((row["bills_counted"], row["bills_on_time"]), (1, 0))
+
+
+class MathTests(unittest.TestCase):
+    def test_worked_payment_to_the_satang(self):
+        self.assertEqual(money(monthly_payment(12000, 0.12, 12)), 1066.19)
+
+    def test_affordable_principal_inverts_payment(self):
+        principal = affordable_principal(1500, 0.15, 12)
+        self.assertAlmostEqual(monthly_payment(principal, 0.15, 12), 1500, places=6)
+
+    def test_zero_rate(self):
+        self.assertEqual(monthly_payment(1200, 0.0, 12), 100)
+        self.assertEqual(affordable_principal(100, 0.0, 12), 1200)
+
+    def test_band_edges(self):
+        for score, band in ((549, "D"), (550, "C"), (649, "C"), (650, "B"), (749, "B"), (750, "A")):
+            self.assertEqual(band_for(score)[0], band, score)
+
+
+if __name__ == "__main__":
+    unittest.main()
