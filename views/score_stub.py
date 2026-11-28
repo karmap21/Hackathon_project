@@ -54,6 +54,10 @@ PERSONAS = {
     "nok": dict(name="Nok", kind="Delivery rider · Lat Phrao", initial="N",
                 evidence=["phone", "elec", "water_other"]),
     "new": dict(name="there", kind="New to VendorCredit", initial="?", evidence=[]),
+    # Diya's live-demo upload packs: start empty, build the score from data/live-demo/demo0N PDFs
+    "demo01": dict(name="Mali", kind="Food stall and kitchen work", initial="M", evidence=[]),
+    "demo02": dict(name="Niran", kind="Repair shop and contract shifts", initial="N", evidence=[]),
+    "demo03": dict(name="Pim", kind="Sewing and alterations", initial="P", evidence=[]),
 }
 
 

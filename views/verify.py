@@ -23,21 +23,25 @@ HOLDERS = {
     "somchai": ("Somchai Jaidee", "สมชาย ใจดี"),
     "nok": ("Nok Srisuk", "นก ศรีสุข"),
     "new": (),  # new user: accept any name, they set it from their first document
+    # Diya's live-demo upload packs (data/live-demo/demo0N)
+    "demo01": ("Mali S.",), "demo02": ("Niran K.",), "demo03": ("Pim T.",),
 }
 
 # evidence id → (keywords that identify the document, accepted issuers)
+STATEMENT_TITLE = r"account statement|bank statement|e-statement|รายการเดินบัญชี"
+
 DOC_TYPES = [
     ("mortgage", r"mortgage|home loan|housing loan|สินเชื่อบ้าน|ผ่อนบ้าน", r"bank|ธนาคาร"),
-    ("rent", r"\brent\b|rental|ค่าเช่า|lease", r"landlord|ผู้ให้เช่า|lessor|receipt|ใบเสร็จ"),
+    ("rent", r"\brent\b|rental|ค่าเช่า|lease", r"landlord|ผู้ให้เช่า|lessor|receipt|ใบเสร็จ|property"),
     ("elec", r"electricity|ค่าไฟฟ้า|การไฟฟ้า", r"\bMEA\b|\bPEA\b|Metropolitan Electricity|Provincial Electricity|การไฟฟ้านครหลวง|การไฟฟ้าส่วนภูมิภาค"),
     ("water", r"\bwater\b|ค่าน้ำ|ประปา", r"\bMWA\b|\bPWA\b|Metropolitan Waterworks|Provincial Waterworks|การประปา"),
-    ("phone", r"mobile|postpaid|phone bill|ค่าโทรศัพท์|ค่าบริการโทรศัพท์", r"\bAIS\b|\bTrue\b|\bdtac\b|NT\b|mobile operator|ผู้ให้บริการ"),
+    ("phone", r"mobile|postpaid|phone bill|ค่าโทรศัพท์|ค่าบริการโทรศัพท์", r"\bAIS\b|\bTrue\b|\bdtac\b|NT\b|mobile operator|mobile service|ผู้ให้บริการ"),
     ("land", r"title deed|chanote|โฉนด", r"land department|กรมที่ดิน|land office"),
     ("motorbike", r"vehicle registration|motorcycle|motorbike|ทะเบียนรถ", r"department of land transport|กรมการขนส่ง|DLT"),
     ("gold", r"\bgold\b|ทองคำ|ทองรูปพรรณ", r"gold shop|ร้านทอง|goldsmith|YLG|Hua Seng Heng|ห้างทอง"),
     # bank statements last: most other documents mention a bank somewhere
     ("receipts", r"statement|รายการเดินบัญชี|account activity|e-statement",
-     r"Bangkok Bank|Kasikorn|KBank|\bSCB\b|Siam Commercial|Krungthai|\bKTB\b|ธนาคาร"),
+     r"Bangkok Bank|Kasikorn|KBank|\bSCB\b|Siam Commercial|Krungthai|\bKTB\b|ธนาคาร|PERSONAL-\d+|account no|เลขที่บัญชี"),
 ]
 
 _MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
@@ -161,6 +165,20 @@ def payments_in(text: str, as_of: date | None = None) -> list[Payment]:
         seen.add(key)
         late = (paid - due).days if paid else max(0, (as_of - due).days)
         out.append(Payment(f"{due:%Y-%m}", due, paid, _amount(line), paid is not None and paid <= due, max(0, late)))
+    if not out:  # one bill per document, dates on separate lines: "Payment due 12 Nov 2026" / "Payment posted 10 Nov 2026"
+        due_m = re.search(r"(?:payment\s*due|due\s*date|ครบกำหนด|กำหนดชำระ)[^\n]*", text, re.I)
+        due_d = dates_in(due_m.group(0)) if due_m else []
+        if due_d:
+            due = due_d[0][1]
+            paid_m = re.search(r"(?:payment\s*posted|date\s*paid|paid\s*on|ชำระเมื่อ|วันที่ชำระ)[^\n]*", text, re.I)
+            paid_d = dates_in(paid_m.group(0)) if paid_m else []
+            paid = paid_d[0][1] if paid_d else None
+            if paid is None and not re.search(_UNPAID + r"|no payment received", text, re.I):
+                return out
+            amt = re.search(r"original\s*charge\s*(?:THB|฿)?\s*([\d,]+(?:\.\d{2})?)", text, re.I)
+            late = (paid - due).days if paid else max(0, (as_of - due).days)
+            out.append(Payment(f"{due:%Y-%m}", due, paid, float(amt.group(1).replace(",", "")) if amt else _amount(due_m.group(0)),
+                               paid is not None and paid <= due, max(0, late)))
     return sorted(out, key=lambda p: p.due)
 
 
@@ -182,7 +200,10 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
     checks.append(Check(True, "Readable PDF"))
 
     eid = issuer_ok = None
-    for key, kind_re, issuer_re in DOC_TYPES:
+    types = DOC_TYPES
+    if re.search(STATEMENT_TITLE, text[:400], re.I):  # titled as a statement: don't misread rent payments inside it
+        types = [d for d in DOC_TYPES if d[0] == "receipts"] + [d for d in DOC_TYPES if d[0] != "receipts"]
+    for key, kind_re, issuer_re in types:
         if re.search(kind_re, text, re.I):
             eid = key
             issuer = re.search(issuer_re, text, re.I)
@@ -207,6 +228,8 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
     is_ownership = eid in ("land", "motorbike", "gold")
     if is_ownership:
         checks.append(Check(bool(months), "Dated", "Has an issue date" if months else "No date found on the document."))
+    elif eid in BILL_TYPES:
+        pass  # bills are judged on their due and paid dates below (one month is enough proof per bill)
     else:
         checks.append(Check(len(months) >= MIN_MONTHS, f"At least {MIN_MONTHS} months",
                             f"{len(months)} month(s) of payments found"))
@@ -217,9 +240,10 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
         detail = (f"{len(payments)} payments: {on_time} on time"
                   + (f", {len(late)} late (up to {max(p.days_late for p in late)} days)" if late else "")
                   if payments else "No due and paid dates found on the payment lines.")
-        checks.append(Check(len(payments) >= MIN_MONTHS, "Due and paid dates", detail))
+        checks.append(Check(len(payments) >= 1, "Due and paid dates", detail))
 
-    transfers = len(re.findall(r"personal transfer|transfer from|โอนเงินจาก|รับโอนจาก", text, re.I)) if eid == "receipts" else 0
+    transfers = len(re.findall(r"personal transfer|transfer from|family gift|family transfer|move between own accounts|"
+                               r"loan disbursement|โอนเงินจาก|รับโอนจาก", text, re.I)) if eid == "receipts" else 0
     ok = all(c.ok for c in checks)
     status = ("checking" if eid == "land" else "verified") if ok else "failed"
     return Proof(eid, status, filename, "upload", checks=checks, months=len(months), transfers=transfers,

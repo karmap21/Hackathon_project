@@ -91,7 +91,7 @@ def _pct(s: int) -> float:
 
 
 def person_name(p: dict) -> str:
-    return t("New applicant") if st.session_state.persona == "new" else t(p["name"])
+    return t("New applicant") if st.session_state.persona == "new" else t(p["name"])  # demo0N: first names
 
 
 # ── actions ──────────────────────────────────────────────────────────────
@@ -210,7 +210,7 @@ def evidence_item(eid: str, show_points: bool = True) -> str:
 def home() -> None:
     p = PERSONAS[st.session_state.persona]
     r = score(st.session_state.evidence)
-    if st.session_state.persona == "new":
+    if not p["evidence"] and not st.session_state.evidence and st.session_state.persona == "new":
         md(f"""<div class="vc-top"><div><h1 class="vc-hello">{t("Welcome to VendorCredit")}</h1>
             <div class="vc-sub">{lead("ยินดีต้อนรับ", "Let’s build your first credit score")}</div></div></div>""")
     else:
@@ -498,7 +498,8 @@ def profile() -> None:
     md(f'<div class="vc-section vc-stack"><h2>{t("Demo person")}</h2>'
        f'<div class="vc-th-h">{t("Switch the sample person for the demo. This resets their evidence.")}</div></div>')
     choice = st.segmented_control("Demo person", list(PERSONAS), format_func=lambda k: {
-        "somchai": t("Somchai"), "nok": t("Nok"), "new": t("New user")}[k],
+        "somchai": t("Somchai"), "nok": t("Nok"), "new": t("New user"),
+        "demo01": "Mali", "demo02": "Niran", "demo03": "Pim"}[k],
         default=st.session_state.persona, key="persona_pick", label_visibility="collapsed")
     if choice and choice != st.session_state.persona:
         set_persona(choice)

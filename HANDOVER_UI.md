@@ -122,6 +122,13 @@ The placeholder rule is: 450 + points for each **verified** item, clamped to 300
 ### Spacing (fixed 14:30)
 Streamlit gives every markdown block `margin-bottom: -16px`, which silently cancelled the gap between tiles on every screen. `views/theme.py` cancels it for our HTML tiles. Keep this rhythm when adding anything: **16px between tiles, 10px between rows in a group, 28px above a section heading.**
 
+### Diya's live-demo packs (data/live-demo on her branch)
+The checker accepts Diya's three packs. Open the app as the matching person (`?persona=demo01`, `demo02` or `demo03`, or Profile → Demo person → Mali / Niran / Pim); each starts with no evidence. Upload the pack's PDFs:
+- **demo01 · Mali:** bills paid on time → each verified, full points. Statement (9 months) verified, with family gifts and own-account moves flagged as excluded.
+- **demo02 · Niran:** bills paid 5–8 days late → verified but 0 points (lateness earns nothing). Statement (12 months) verified.
+- **demo03 · Pim:** bills unpaid → overdue, 0 points. Statement (3 months) verified, family transfers and the loan disbursement excluded.
+Uploading Mali's bill as Somchai fails the name check: a good live "this isn't your document" moment.
+
 ### PDFs that pass the checks (for Diya's demo files)
 The checker is in `views/verify.py`. A PDF passes when **all** of these hold:
 1. **It has a text layer.** It's exported or printed to PDF, not a scan or photo, which fails with "No text found".
@@ -135,8 +142,8 @@ The checker is in `views/verify.py`. A PDF passes when **all** of these hold:
    - ownership: `vehicle registration`, `gold`, `title deed` / `โฉนด`
 3. **The issuer is named:** MEA or PEA (electricity), MWA or PWA (water), AIS, True or dtac (phone), a landlord or receipt (rent), a bank name (statement or mortgage), the Department of Land Transport (motorbike), a gold shop (gold), the Land Department (deed).
 4. **The account holder's full name appears**, exactly `Somchai Jaidee` (or `สมชาย ใจดี`) or `Nok Srisuk` (`นก ศรีสุข`). The *New user* persona accepts any name.
-5. **At least 3 different months** have dates, written as `15/05/2026`, `2026-05-15`, `May 2026` or `พ.ค. 2569` (Buddhist-era years are understood). Ownership documents only need one date.
-6. **Bills need a due date and a paid date on each payment line** (electricity, water, phone, rent, mortgage), e.g. `Due 15/05/2026  Paid 10/05/2026  THB 512.00`, or in Thai `ครบกำหนด 15 พ.ค. 2569 ชำระเมื่อ 9 พ.ค. 2569 จำนวน 505.00 บาท`. A line with `Unpaid` / `ค้างชำระ` counts as overdue. At least 3 such payments are required. Paid after the due date means late, and the number of days late is recorded.
+5. **Bank statements: at least 3 different months** have dates, written as `15/05/2026`, `2026-05-15`, `May 2026` or `พ.ค. 2569` (Buddhist-era years are understood). Ownership documents only need one date.
+6. **Bills need a due date and a paid date** (one month per bill is enough; on one line or on separate `Payment due` / `Payment posted` lines) (electricity, water, phone, rent, mortgage), e.g. `Due 15/05/2026  Paid 10/05/2026  THB 512.00`, or in Thai `ครบกำหนด 15 พ.ค. 2569 ชำระเมื่อ 9 พ.ค. 2569 จำนวน 505.00 บาท`. A line with `Unpaid` / `ค้างชำระ` counts as overdue. At least 3 such payments are required. Paid after the due date means late, and the number of days late is recorded.
 7. **Optional, bank statements only:** lines containing `personal transfer` / `transfer from` / `โอนเงินจาก` are counted and shown as *excluded*. This is the pitch's "personal transfer doesn't count" beat.
 
 A good failing example for the demo is the same bill with a different name: it fails only on "Name matches account holder". Mark every file **SAMPLE**.

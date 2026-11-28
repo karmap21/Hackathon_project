@@ -189,7 +189,10 @@ TH: dict[str, str] = {
     "Found automatically on bank statements": "ตรวจพบอัตโนมัติจากรายการเดินบัญชี",
     "Vehicle registration book (PDF)": "เล่มทะเบียนรถ (PDF)", "Gold shop receipt (PDF)": "ใบเสร็จร้านทอง (PDF)",
     "Land title deed (Chanote) PDF": "PDF โฉนดที่ดิน",
-    "Due and paid dates": "วันครบกำหนดและวันที่ชำระ", "{a} of {b} paid on time": "ชำระตรงเวลา {a} จาก {b}",
+    "Due and paid dates": "วันครบกำหนดและวันที่ชำระ",
+    "Mali": "มะลิ", "Niran": "นิรันดร์", "Pim": "พิมพ์",
+    "Food stall and kitchen work": "ร้านอาหารและงานครัว", "Repair shop and contract shifts": "ร้านซ่อมและงานกะ",
+    "Sewing and alterations": "งานเย็บและแก้เสื้อผ้า", "{a} of {b} paid on time": "ชำระตรงเวลา {a} จาก {b}",
     "No due and paid dates found on the payment lines.": "ไม่พบวันครบกำหนดและวันที่ชำระในรายการ",
 }
 
