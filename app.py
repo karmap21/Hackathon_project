@@ -31,8 +31,8 @@ if "persona" not in st.session_state:
     st.session_state.still = qp.get("still") == "1"  # screenshots: final values, no motion
 st.session_state.setdefault("tab", "Home")
 if st.session_state.get("still"):
-    st.markdown("<style>.vc-count,.vc-gauge i,.vc-delta{animation:none!important}"
-                ".vc-score .vc-count,.vc-mini-num .vc-count{--vc-n:var(--to)!important}</style>",
+    st.markdown("<style>.vc-count,.vc-ring,.vc-delta{animation:none!important}"
+                ".vc-count{--vc-n:var(--to)!important}.vc-ring{--vc-fill:var(--fill)!important}</style>",
                 unsafe_allow_html=True)
 
 {"Home": screens.home, "Evidence": screens.evidence, "Profile": screens.profile}[st.session_state.tab]()

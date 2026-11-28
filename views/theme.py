@@ -29,6 +29,11 @@ TOKENS = {
     "wait-soft": (95.5, 0.045, 80),
     "off": (50, 0.02, 280),
     "off-soft": (94.5, 0.006, 280),
+    # Score ring: bad → medium → good, bright enough to glow on navy
+    "ring-red": (64, 0.21, 25),
+    "ring-orange": (74, 0.17, 55),
+    "ring-yellow": (86, 0.16, 92),
+    "ring-green": (76, 0.18, 148),
 }
 
 
@@ -96,6 +101,7 @@ CSS = """
   src: url("app/static/fonts/anuphan-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @property --vc-n { syntax: "<integer>"; inherits: false; initial-value: 0; }
+@property --vc-fill { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 
 :root {
 %(vars)s
@@ -173,6 +179,74 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-steps { display: flex; gap: 6px; margin-top: 14px; }
 .vc-steps i { flex: 1; height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.16); }
 .vc-steps i.on { background: var(--gold); }
+
+
+/* Score ring: open 270° arc from bottom-left (300) to bottom-right (850) */
+.vc-ring { --d: 232px; --t: 16px; position: relative; width: var(--d); height: var(--d); flex: none;
+  --vc-fill: var(--fill); animation: vc-fill 1100ms var(--ease) both; }
+.vc-ring-sm { --d: 52px; --t: 6px; }
+@keyframes vc-fill { from { --vc-fill: var(--fill0); } to { --vc-fill: var(--fill); } }
+.vc-ring-track, .vc-ring-fill { position: absolute; inset: 0; border-radius: 50%%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100%% - var(--t)), #000 calc(100%% - var(--t) + 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100%% - var(--t)), #000 calc(100%% - var(--t) + 1px)); }
+.vc-ring-track { background: conic-gradient(from 225deg, rgb(255 255 255 / 0.13) 0 270deg, transparent 0); }
+.vc-ring-fill {
+  background: conic-gradient(in oklch from 225deg, var(--ring-red) 0deg, var(--ring-orange) 105deg,
+    var(--ring-yellow) 160deg, var(--ring-green) 225deg, var(--ring-green) 270deg, transparent 270deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100%% - var(--t)), #000 calc(100%% - var(--t) + 1px)),
+    conic-gradient(from 225deg, #000 var(--vc-fill), transparent 0);
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(farthest-side, transparent calc(100%% - var(--t)), #000 calc(100%% - var(--t) + 1px)),
+    conic-gradient(from 225deg, #000 var(--vc-fill), transparent 0);
+  mask-composite: intersect; }
+/* Round start cap and a white knob riding the end of the fill */
+.vc-ring-cap, .vc-ring-knob { position: absolute; left: 50%%; top: 50%%; width: var(--t); height: var(--t);
+  margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); border-radius: 50%%;
+  transform: rotate(var(--a)) translateY(calc(var(--d) / -2 + var(--t) / 2)); }
+.vc-ring-cap { --a: 225deg; background: var(--ring-red); }
+.vc-ring-knob { --a: calc(225deg + var(--vc-fill)); background: white; box-shadow: 0 0 0 3px oklch(29%% 0.085 282 / 0.55), 0 2px 8px rgb(0 0 0 / 0.35); }
+.vc-ring-sm .vc-ring-knob { box-shadow: 0 0 0 2px oklch(29%% 0.085 282 / 0.7); }
+/* Checkpoint lines at 550 / 650 / 750, just inside the ring */
+.vc-tick { position: absolute; left: 50%%; top: 50%%; width: 2px; height: 9px; margin: -4.5px 0 0 -1px; border-radius: 1px;
+  background: rgb(255 255 255 / 0.55); transform: rotate(var(--a)) translateY(calc(var(--d) / -2 + var(--t) + 9px)); }
+.vc-ring-sm .vc-tick { height: 4px; width: 1.5px; margin-top: -2px;
+  transform: rotate(var(--a)) translateY(calc(var(--d) / -2 + var(--t) + 4px)); }
+.vc-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.vc-ring-label { font-size: 0.85rem; font-weight: 500; color: rgb(255 255 255 / 0.7); }
+.vc-ring-num { font-size: 4.2rem; font-weight: 700; line-height: 1; letter-spacing: -0.04em; color: white;
+  font-variant-numeric: tabular-nums; margin: 2px 0; }
+.vc-ring-num .vc-count, .vc-compact-text .vc-count { counter-reset: vc var(--vc-n); animation: vc-count 1100ms var(--ease) both; }
+.vc-ring-num .vc-count::after, .vc-compact-text .vc-count::after { content: counter(vc); }
+.vc-ring-of { font-size: 0.85rem; color: rgb(255 255 255 / 0.62); }
+.vc-ring-letter { font-size: 1rem; font-weight: 700; color: white; }
+.vc-hero-ring { position: relative; display: flex; justify-content: center; margin: 10px 0 4px; }
+.vc-ring-band { position: absolute; bottom: 6px; left: 50%%; transform: translateX(-50%%); }
+.vc-hero-top .vc-delta { margin-left: auto; }
+
+/* Compact tile: ring left, "Your credit score is ___" */
+.vc-compact { display: flex; align-items: center; gap: 14px; color: white; background: var(--navy);
+  border-radius: 20px; padding: 10px 16px 10px 10px; box-shadow: 0 12px 28px -16px oklch(29%% 0.085 282 / 0.8); }
+.vc-compact-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.vc-compact-text > span:first-child { font-size: 0.85rem; color: rgb(255 255 255 / 0.72); font-weight: 500; }
+.vc-compact-text b { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.vc-compact-text b.vc-compact-wait { font-size: 1.05rem; letter-spacing: 0; margin-top: 2px; }
+.vc-compact-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+/* Home: compact tile slides in as the big tile scrolls away (scroll-driven, no JS) */
+[data-testid="stLayoutWrapper"]:has(> .st-key-compact-home) { position: sticky; top: 0; z-index: 60; height: 0;
+  margin-bottom: -14px; }
+.st-key-compact-home { padding: 10px 0 8px; opacity: 0; pointer-events: none;
+  background: linear-gradient(var(--canvas) 80%%, transparent); }
+@supports (animation-timeline: scroll()) {
+  /* Ranges measured on the 412px layout: the big tile is gone by 340px, the compact tile is in by 380px */
+  .vc-hero { animation: vc-shrink linear both; animation-timeline: scroll(nearest block);
+    animation-range: 60px 340px; transform-origin: 50%% 100%%; }
+  .st-key-compact-home { animation: vc-reveal linear both; animation-timeline: scroll(nearest block);
+    animation-range: 300px 380px; }
+}
+@keyframes vc-reveal { from { opacity: 0; transform: translateY(-14px) scale(0.96); pointer-events: none; }
+  to { opacity: 1; transform: none; pointer-events: auto; } }
+@keyframes vc-shrink { to { transform: scale(0.86); opacity: 0; } }
 
 /* Mini score bar (Evidence tab), pinned while scrolling */
 [data-testid="stLayoutWrapper"]:has(> .st-key-mini) { position: sticky; top: 0; z-index: 50; padding-top: 10px;
@@ -301,8 +375,9 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 [data-testid="stToast"] * { color: white !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vc-score .vc-count, .vc-mini-num .vc-count, .vc-gauge i, .vc-delta { animation: none !important; }
-  .vc-score .vc-count, .vc-mini-num .vc-count { --vc-n: var(--to); }
+  .vc-ring, .vc-count, .vc-delta, .vc-hero { animation: none !important; }
+  .vc-count { --vc-n: var(--to); }
+  .vc-ring { --vc-fill: var(--fill); }
 }
 </style>
 """

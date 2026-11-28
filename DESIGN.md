@@ -141,16 +141,16 @@ components:
 
 The credit score is the hero. Every screen builds it, explains it, or shares it. The system is a phone app shell in the browser: a cool light-grey ground, white rounded rows, and one navy score card that carries the flag. The score card is the only dark, textured, animated surface on a screen. Everything else stays quiet so the number reads first.
 
-The Thai flag provides the structure: navy for the hero and for primary actions, white for surfaces, and red held back for focus and the active tab. Temple gold is the score's own colour. It appears on the gauge, the band chip and the rise delta, and nowhere that isn't about the score. Type is Anuphan by Cadson Demak, one family for Thai and Latin, so bilingual headings share a single voice.
+The Thai flag provides the structure: navy for the hero and for primary actions, white for surfaces, and red held back for focus and the active tab. The score itself is drawn as an open ring whose fill runs red → orange → yellow → green (interpolated in OKLCH) up to the person's score, so bad, medium and good read at a glance. Temple gold marks the band chip and the rise delta. Type is Anuphan by Cadson Demak, one family for Thai and Latin, so bilingual headings share a single voice.
 
 This is not a bank dashboard. There is no grid of equal metric tiles. Lists are explanations ("what's building your score"), and each row gives a reason, not a figure in isolation.
 
 **Key Characteristics:**
-- One navy hero per screen: the score card on Home, the sticky mini score bar on Evidence.
+- One navy hero per screen: the score ring tile on Home (collapsing into the compact score tile on scroll), the compact score tile pinned on Evidence.
 - Gold belongs only to the score.
 - Bilingual headings: English title, Thai subtitle beneath it in lighter grey at 400 weight.
 - Generous phone-scale targets: 56px pills, 76px rows, 58px tabs.
-- Motion only on the score: a count-up number and a growing gauge.
+- Motion only on the score: a count-up number, a ring that fills, and the scroll-driven collapse of the big tile into the compact tile.
 
 ## Colors
 
@@ -160,7 +160,8 @@ The palette is the Thai flag on a cool grey ground, plus temple gold for the sco
 - **Flag Navy** (`navy`): the score card, the mini score bar, primary pills, the selected segment, the active tab label, the score number on white (report). **Deep Flag Navy** (`navy-2`) is for hover and pressed states and the navy stripe of the flag band.
 
 ### Secondary
-- **Temple Gold** (`gold`): gauge fill, active onboarding steps, the band chip (with navy text), the "+N" rise delta on navy, text selection. Gold sits on navy or carries navy text. It never appears as text on white.
+- **Score ring** (`ring-red`, `ring-orange`, `ring-yellow`, `ring-green`): the ring fill only, as one OKLCH conic gradient from 300 (red) to 850 (green). The fill stops at the score, so the colour at its tip is the score's verdict.
+- **Temple Gold** (`gold`): active onboarding steps, the band chip (with navy text), the "+N" rise delta on navy, text selection. Gold sits on navy or carries navy text. It never appears as text on white.
 
 ### Tertiary
 - **Flag Red** (`red`): the 3px focus ring, the active tab's icon, and the outer stripes of the flag band. Nothing else.
@@ -176,7 +177,9 @@ The palette is the Thai flag on a cool grey ground, plus temple gold for the sco
 - **Verified** (`ok` on `ok-soft`), **Checking** (`wait` on `wait-soft`), **Not counted** (`off` on `off-soft`). These are only for evidence state chips and the points column.
 
 ### Named Rules
-**The Gold Is the Score Rule.** Temple gold marks the score and its band, and nothing else. If it isn't about the number, it isn't gold.
+**The Gold Is the Score Rule.** Temple gold marks the score's band and its rise, and nothing else. If it isn't about the number, it isn't gold.
+
+**The Ring Speaks Traffic Light Rule.** Red, yellow and green appear only in the score ring. Everywhere else, status uses the ok/wait/off pairs with an icon and a word.
 
 **The Red Is a Signal Rule.** Flag red is used only for focus, the active tab icon and the flag band. It is never used for buttons, errors or decoration.
 
@@ -189,7 +192,7 @@ The palette is the Thai flag on a cool grey ground, plus temple gold for the sco
 **Character:** a single humanist Thai+Latin family. Headings are tight and slightly heavy (650) with negative tracking. Thai subtitles are lighter (400) and greyer, so they read as a translation under the English, not as a competing heading.
 
 ### Hierarchy
-- **Display** (700, 4.6rem, lh 1, -0.04em, tabular figures): the hero score number only. The mini bar uses 1.9rem and the report uses 3rem with the same treatment.
+- **Display** (700, 4.2rem, lh 1, -0.04em, tabular figures): the score number inside the ring only. The compact tile uses 1.75rem and the report uses 3rem with the same treatment.
 - **Headline** (650, 1.6rem, -0.025em): screen titles. The Home greeting is 1.45rem.
 - **Title** (650, 1.2rem, -0.015em): card and section headings.
 - **Body** (600, 1.02rem, lh 1.3): row titles and points. Body-sub (400, 0.88rem, ink-2) for row explanations.
@@ -252,9 +255,13 @@ Pills at 44px with `hair-strong` borders and ink-2 text. The selected segment is
 A fixed bottom tab bar (Home, Evidence, Profile): white at 94% with `saturate(1.4) blur(14px)` and a `hair` top border. Tabs are 58px with a 26px icon over a 0.78rem 600 label in ink-3. The active tab has a navy label and a flag-red icon, with no pill or background.
 
 ### Score Card (signature)
-Navy with the text texture and flag band. The top row holds a 500 label in white at 78% and the band chip. Below it sit the count-up score with "/ 850" in white at 62%, then a 10px gold gauge on a white-14% track from 300 to 850, with 2px band ticks in white at 35% and 0.75rem labels. Before a first score, it shows a 1.7rem 650 prompt and 8px step bars (gold when done).
+Navy with the text texture and flag band. The top row holds a 500 label in white at 78% and the rise delta. Centred below is the score ring: a 232px open ring (270°, gap at the bottom, 16px thick) on a white-13% track. The OKLCH red → yellow → green fill runs from a round red cap at bottom-left up to a white knob at the score. 2px checkpoint lines sit just inside the ring at 550, 650 and 750. Inside the ring are "Credit score", the count-up number and "out of 850". The gold band chip sits in the ring's bottom gap. On Home, scrolling fades and scales the tile away (60–340px) while the compact tile slides in at the top (300–380px), using CSS scroll-driven animations with no JavaScript. Before a first score, it shows a 1.7rem 650 prompt and 8px step bars (gold when done).
 
-### Mini Score Bar
+### Compact Score Tile
+
+A navy 20px-radius rectangle with a 52px version of the ring (band letter inside) on the left, then "Your credit score is" over the 1.75rem count-up number, and the gold band chip on the right. Used pinned on Evidence and as the collapsed Home tile.
+
+### Mini Score Bar (superseded by the compact score tile)
 A sticky navy bar on Evidence: 20px radius, 12px 16px padding, a 1.9rem count-up number, a gold delta and the band chip.
 
 ### Snackbar
@@ -262,7 +269,7 @@ Streamlit toasts restyled: ink background, white text, 16px radius, as wide as t
 
 ### Motion
 - **Count-up:** `@property --vc-n` (integer) animated from `--from` to `--to` over 1100ms `cubic-bezier(0.16, 1, 0.3, 1)` and rendered via `counter()`.
-- **Gauge growth:** width from `--w0` to `--w` with the same 1100ms ease.
+- **Ring fill:** `--vc-fill` (a registered `<angle>`) animates from `--fill0` to `--fill` with the same 1100ms ease. The knob rides the same property.
 - **Delta rise:** 700ms, translateY 6px and blur 3px to rest.
 - **Reduced motion:** all three are removed, and the counter jumps to its final value.
 

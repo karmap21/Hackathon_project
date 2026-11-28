@@ -81,28 +81,55 @@ def hero(r: ScoreResult) -> None:
           <div class="vc-flag" aria-hidden="true"></div>
         </section>""")
         return
-    start = prev if prev is not None else max(FLOOR, r.score - 120)
+    start = prev if prev is not None else max(FLOOR, r.score - 160)
     delta = ""
     if prev is not None and r.score != prev:
         delta = f'<span class="vc-delta">{icon("up", 16, 2.5)}+{r.score - prev} just now</span>'
-    ticks = "".join(f'<b style="left:{_pct(t)}%"></b>' for t in (550, 650, 750))
-    labels = "".join(f'<span style="left:{_pct(t)}%">{t}</span>' for t in (300, 550, 650, 750, 850))
     n = len(r.counted)
+    center = (f'<span class="vc-ring-label">Credit score</span>'
+              f'<span class="vc-ring-num"><span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true">'
+              f'</span><span class="vc-sr">{r.score}</span></span>'
+              f'<span class="vc-ring-of">out of 850</span>')
     md(f"""
     <section class="vc-hero" aria-label="Your credit score">
-      <div class="vc-hero-top">
-        <span class="vc-hero-label">Your VendorCredit score</span>
-        <span class="vc-band">{esc(r.band_label)} · {esc(r.band)}</span>
-      </div>
-      <div class="vc-score">
-        <span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true"></span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">{r.score}</span><small>/ 850</small>
-      </div>
-      {delta}
-      <div class="vc-gauge" aria-hidden="true"><i style="--w0:{_pct(start)}%;--w:{_pct(r.score)}%"></i>{ticks}</div>
-      <div class="vc-gauge-labels" aria-hidden="true">{labels}</div>
+      <div class="vc-hero-top"><span class="vc-hero-label">Your VendorCredit score</span>{delta}</div>
+      <div class="vc-hero-ring">{ring(r.score, start, "lg", center)}
+        <span class="vc-band vc-ring-band">{esc(r.band_label)} · {esc(r.band)}</span></div>
       <div class="vc-hero-foot">Built from {n} verified piece{'s' if n != 1 else ''} of sample evidence</div>
       <div class="vc-flag" aria-hidden="true"></div>
     </section>""")
+
+
+def _angle(s: int) -> float:
+    """Score → degrees along the 270° ring (0 at 300, 270 at 850)."""
+    return round((max(FLOOR, min(CEIL, s)) - FLOOR) / (CEIL - FLOOR) * 270, 2)
+
+
+def ring(score_: int, start: int, size: str, center: str = "") -> str:
+    """Open 270° ring: faint track, red→yellow→green fill up to the score, checkpoint ticks."""
+    ticks = "".join(f'<i class="vc-tick" style="--a:{225 + _angle(t)}deg"></i>' for t in (550, 650, 750))
+    return (f'<div class="vc-ring vc-ring-{size}" style="--fill:{_angle(score_)}deg;--fill0:{_angle(start)}deg" '
+            f'role="img" aria-label="Credit score {score_} out of 850">'
+            f'<div class="vc-ring-track"></div><div class="vc-ring-fill"></div>'
+            f'<i class="vc-ring-cap"></i>{ticks}<i class="vc-ring-knob"></i>'
+            f'<div class="vc-ring-center">{center}</div></div>')
+
+
+def compact(r: ScoreResult, key: str) -> None:
+    """Small rectangular score tile: ring on the left, 'Your credit score is ___'."""
+    prev = st.session_state.get("prev_score")
+    with st.container(key=key):
+        if r.score is None:
+            md(f"""<div class="vc-compact"><div class="vc-compact-text">
+                <span>Your credit score</span><b class="vc-compact-wait">Add {r.needed} more to get one</b></div></div>""")
+            return
+        start = prev if prev is not None else r.score
+        delta = (f'<span class="vc-delta">{icon("up", 15, 2.5)}+{r.score - prev}</span>'
+                 if prev is not None and r.score != prev else "")
+        md(f"""<div class="vc-compact">{ring(r.score, start, "sm", f'<span class="vc-ring-letter">{esc(r.band)}</span>')}
+            <div class="vc-compact-text"><span>Your credit score is</span>
+              <b><span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true"></span><span class="vc-sr">{r.score}</span></b></div>
+            <div class="vc-compact-right">{delta}<span class="vc-band">{esc(r.band_label)}</span></div></div>""")
 
 
 def evidence_item(eid: str, show_points: bool = True) -> str:
@@ -132,6 +159,7 @@ def home() -> None:
         md(f"""<div class="vc-top"><div><h1 class="vc-hello">{_greeting()}, {esc(p['name'])}</h1>
             <div class="vc-sub">{esc(p['kind'])} · <span class="vc-sample">Sample data</span></div></div>
             <div class="vc-avatar" aria-hidden="true">{esc(p['initial'])}</div></div>""")
+    compact(r, "compact-home")
     hero(r)
     st.button("Add evidence", type="primary", width="stretch", icon=":material/add:",
               on_click=go, args=("Evidence",), key="cta-add")
@@ -168,20 +196,8 @@ def _row(eid: str, sub: str | None = None) -> None:
 
 
 def mini_score() -> None:
-    """Compact score bar pinned to the top of Evidence, so a judge sees the score move as you tap."""
-    r = score(st.session_state.evidence)
-    prev = st.session_state.get("prev_score")
-    with st.container(key="mini"):
-        if r.score is None:
-            md(f"""<div class="vc-mini"><div><div class="vc-mini-label">Your score</div>
-                <div class="vc-mini-wait">Add {r.needed} more to get your first score</div></div></div>""")
-            return
-        start = prev if prev is not None else r.score
-        delta = (f'<span class="vc-delta">{icon("up", 15, 2.5)}+{r.score - prev}</span>'
-                 if prev is not None and r.score != prev else "")
-        md(f"""<div class="vc-mini"><div><div class="vc-mini-label">Your score</div>
-            <div class="vc-mini-num"><span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true"></span><span class="vc-sr">{r.score}</span></div></div>
-            <div class="vc-mini-right">{delta}<span class="vc-band">{esc(r.band_label)} · {esc(r.band)}</span></div></div>""")
+    """Compact score tile pinned to the top of Evidence, so a judge sees the score move as you tap."""
+    compact(score(st.session_state.evidence), "mini")
 
 
 def evidence() -> None:
