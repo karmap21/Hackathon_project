@@ -39,6 +39,7 @@ from .ingest import IngestError
 
 TX_COLUMNS = ("tx_id", "vendor_id", "date", "direction", "amount", "counterparty_ref",
               "counterparty_kind", "memo")
+EXPLICIT_TRANSFER_KINDS = {"own_account", "lender"}
 COUNTERPARTY_KINDS = {"personal", "merchant", "biller", "lender", "own_account"}
 DECLARED_ROLES = {"customer", "employer", "supplier", "staff", "family", "own_account", "lender"}
 
@@ -217,6 +218,11 @@ def classify_mixed_account(transactions, declared_counterparties=None, as_of="20
     total_in = tx[tx["direction"] == "in"].groupby("vendor_id")["amount"].sum().to_dict()
     roles, cp_rows, flag_rows = {}, [], []
     for (vendor_id, ref), rows in tx.groupby(["vendor_id", "counterparty_ref"]):
+        # A person may buy from the shop and separately lend it money. Use ordinary
+        # transfers for the payer pattern; loan and own-account rows retain their type.
+        kinds = set(rows["counterparty_kind"])
+        if kinds & EXPLICIT_TRANSFER_KINDS and kinds - EXPLICIT_TRANSFER_KINDS:
+            rows = rows[~rows["counterparty_kind"].isin(EXPLICIT_TRANSFER_KINDS)]
         inflows = rows[rows["direction"] == "in"]
         outflow_thb = float(rows.loc[rows["direction"] == "out", "amount"].sum())
         role_declared, verified = declared.get((vendor_id, ref), (None, False))
@@ -245,9 +251,15 @@ def classify_mixed_account(transactions, declared_counterparties=None, as_of="20
         flag_rows += [dict(vendor_id=vendor_id, flag=f, counterparty_ref=ref, detail=details[f]) for f in flags]
 
     reason_for = {(c["vendor_id"], c["counterparty_ref"]): c["reason"] for c in cp_rows}
-    labels, reasons, counted = [], [], []
+    labels, reasons, counted, row_roles = [], [], [], []
     for row in tx.itertuples(index=False):
-        role = roles[(row.vendor_id, row.counterparty_ref)]
+        key = (row.vendor_id, row.counterparty_ref)
+        role, reason = roles[key], reason_for[key]
+        if row.counterparty_kind == "own_account":
+            role, reason = "own_account", "Transfer between the person's own accounts"
+        elif row.counterparty_kind == "lender":
+            role, reason = "lender", "The statement identifies a loan transaction"
+        row_roles.append(role)
         if row.direction == "in":
             label, counts = INFLOW_CLASS[role]
         else:
@@ -257,8 +269,8 @@ def classify_mixed_account(transactions, declared_counterparties=None, as_of="20
             counts = label == "business_expense"
         labels.append(label)
         counted.append(counts)
-        reasons.append(reason_for[(row.vendor_id, row.counterparty_ref)])
-    tx["counterparty_role"] = [roles[(v, r)] for v, r in zip(tx["vendor_id"], tx["counterparty_ref"])]
+        reasons.append(reason)
+    tx["counterparty_role"] = row_roles
     tx["classification"] = labels
     tx["reason"] = reasons
 

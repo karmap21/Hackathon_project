@@ -173,10 +173,13 @@ def _with_bills(features, bills) -> pd.DataFrame:
     frame = frame.drop(columns=[c for c in cols if c in frame.columns])
     if bills is None or frame.empty:
         return frame.assign(**{c: None for c in cols})
-    as_of = pd.Timestamp(frame["window_end"].iloc[0])
-    months = (as_of.to_period("M") - pd.Timestamp(frame["window_start"].iloc[0]).to_period("M")).n + 1
-    summary = summarise_bills(bills, as_of, months)
-    return frame.merge(summary, on="vendor_id", how="left")
+    windows = frame[["window_start", "window_end"]].drop_duplicates()
+    summaries = [
+        summarise_bills(bills, end, window_start=start).assign(window_start=start, window_end=end)
+        for start, end in windows.itertuples(index=False, name=None)
+    ]
+    return frame.merge(pd.concat(summaries, ignore_index=True), on=["vendor_id", "window_start", "window_end"],
+                       how="left", validate="many_to_one")
 
 
 def score_vendors(model: Scorecard | None, features, bills=None) -> pd.DataFrame:

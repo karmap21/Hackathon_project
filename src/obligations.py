@@ -28,6 +28,7 @@ personal or household debt.
 """
 from __future__ import annotations
 
+import math
 import re
 
 import pandas as pd
@@ -73,6 +74,11 @@ def _records(table) -> pd.DataFrame:
 
 def _blank(value) -> bool:
     return value is None or (isinstance(value, float) and pd.isna(value)) or str(value).strip() == ""
+
+
+def confirmed(value) -> bool:
+    """Accept an explicit affirmative verification flag, including CSV text."""
+    return str(value).strip().casefold() in {"true", "1"}
 
 
 def region_of(district=None, province=None) -> str:
@@ -136,16 +142,20 @@ def verify_bills(bills, roster, *, demo_phone_bill_ids=()) -> pd.DataFrame:
         if (bill["bill_id"] in demo_phone_bill_ids and bill["bill_type"] == "phone"
                 and str(payee).strip().casefold() == "demo mobile service"):
             check, reason = "pass", "Matched the fictional phone operator in the bundled demo evidence"
-        matches = bool(bill.get("account_matches_shop"))
+        matches = confirmed(bill.get("account_matches_shop"))
+        amount = pd.to_numeric(bill.get("amount_thb"), errors="coerce")
+        has_amount = pd.notna(amount) and math.isfinite(amount) and amount > 0
+        if not has_amount:
+            reason = "No positive bill amount could be verified. " + reason
         if not matches:
             reason = "Account is not in the shop's name. " + reason
         rows.append(dict(
             bill_id=bill["bill_id"], vendor_id=bill["vendor_id"], bill_type=bill["bill_type"],
             period=bill.get("period"), due_date=bill.get("due_date"),
             paid_date=None if _blank(bill.get("paid_date")) else bill.get("paid_date"),
-            amount_thb=float(bill.get("amount_thb") or 0), payee=None if _blank(payee) else payee,
+            amount_thb=float(amount) if has_amount else None, payee=None if _blank(payee) else payee,
             payee_utility=code, payee_check=check, account_matches_shop=matches,
-            verified=matches and check in ("pass", "not_applicable"), check_reason=reason,
+            verified=matches and has_amount and check in ("pass", "not_applicable"), check_reason=reason,
         ))
     return pd.DataFrame(rows, columns=VERIFIED_BILL_COLUMNS)
 

@@ -133,10 +133,19 @@ def dates_in(s: str) -> list[tuple[int, date]]:
 
 
 def _amount(line: str) -> float | None:
-    m = re.search(r"(?:THB|฿|baht|บาท)\s*([\d,]+(?:\.\d{2})?)|([\d,]+\.\d{2})\s*(?:THB|บาท)?", line, re.I)
-    if not m:
-        return None
-    return float((m.group(1) or m.group(2)).replace(",", ""))
+    # Match labelled money before bare decimal columns. Date components like
+    # 15.05 in 15.05.2026 must never become the bill amount.
+    currency = r"(?:THB|฿|baht|บาท)"
+    number = r"[+\-−]?(?:\d{1,3}(?:,\d{3})+|\d+)"
+    for pattern in (
+        currency + r"\s*(" + number + r"(?:\.\d{2})?)(?![\d.,/])",
+        r"(?<![\w.,/+\-−])(" + number + r"(?:\.\d{2})?)\s*" + currency,
+        r"(?<![\w.,/+\-−])(" + number + r"\.\d{2})(?![\w.,/\-])",
+    ):
+        match = re.search(pattern, line, re.I)
+        if match:
+            return float(match[1].replace(",", "").replace("−", "-"))
+    return None
 
 
 def payments_in(text: str, as_of: date | None = None) -> list[Payment]:
@@ -163,12 +172,13 @@ def payments_in(text: str, as_of: date | None = None) -> list[Payment]:
                 paid = candidates[0][1]  # column layouts may place the label after the date
         if paid is None and not re.search(_UNPAID, line, re.I) and not paid_kw:
             continue
-        key = (due, paid)
+        amount = _amount(line)
+        key = (due, paid, amount)
         if key in seen:
             continue
         seen.add(key)
         late = (paid - due).days if paid else max(0, (as_of - due).days)
-        out.append(Payment(f"{due:%Y-%m}", due, paid, _amount(line), paid is not None and paid <= due, max(0, late)))
+        out.append(Payment(f"{due:%Y-%m}", due, paid, amount, paid is not None and paid <= due, max(0, late)))
     if not out:  # one bill per document, dates on separate lines: "Payment due 12 Nov 2026" / "Payment posted 10 Nov 2026"
         # PDF form fields may put the date on the next line beneath its label.
         date_field = r"[^\n]*(?:\n[ \t]*(?=\d)[^\n]*)?"
@@ -190,14 +200,39 @@ def payments_in(text: str, as_of: date | None = None) -> list[Payment]:
 
 def read_text(data: bytes) -> str:
     reader = PdfReader(io.BytesIO(data))
-    return "\n".join((page.extract_text() or "") for page in reader.pages[:20])
+    return "\n".join((page.extract_text() or "") for page in reader.pages)
+
+
+def holder_matches(text, names):
+    """Prefer the issuer's named account field. A mention in the ledger is insufficient."""
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    labelled = re.compile(r"^(?:issued to|billed to|bill to|customer name|account holder(?: name)?|account name|registered owner|owner|ชื่อบัญชี)"
+                          r"(?=[\s:\-]|$)\s*[:\-]?\s*(.*)$", re.I)
+    fields = []
+    for i, line in enumerate(lines):
+        field = labelled.fullmatch(line)
+        if field:
+            fields.append(field[1] or (lines[i + 1] if i + 1 < len(lines) else ""))
+        elif re.fullmatch(r"DEMO\d+\s*/\s*PERSONAL-\d+", line, re.I) and i + 1 < len(lines):
+            fields.append(lines[i + 1])
+    expected = {name.casefold() for name in names}
+    if fields:
+        return all(field.strip().casefold() in expected for field in fields)
+    # Simple exported bills may put the holder alone in the document header.
+    return any(line.casefold() in expected for line in lines[:10])
 
 
 def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
-    checks: list[Check] = []
     try:
         text = read_text(data)
     except Exception:
+        text = None
+    return check_text(text, filename, persona)
+
+
+def check_text(text: str | None, filename: str, persona: str, *, as_of: date | None = None) -> Proof:
+    checks: list[Check] = []
+    if text is None:
         return Proof(None, "failed", filename, "upload",
                      checks=[Check(False, "Readable PDF", "This file couldn’t be opened as a PDF.")])
     if len(text.strip()) < 40:
@@ -223,13 +258,13 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
 
     names = HOLDERS.get(persona, ())
     if names:
-        name_hit = next((n for n in names if n.lower() in text.lower()), None)
+        name_hit = names[0] if holder_matches(text, names) else None
         checks.append(Check(bool(name_hit), "Name matches account holder",
                             name_hit or f"Expected {names[0]}; the name on the document doesn’t match."))
     else:
         checks.append(Check(True, "Name matches account holder", "New account: name taken from this document"))
 
-    payments = payments_in(text) if eid in BILL_TYPES else []
+    payments = payments_in(text, as_of) if eid in BILL_TYPES else []
     months = months_found(text)
     is_ownership = eid in ("land", "motorbike", "gold")
     if is_ownership:
@@ -237,8 +272,8 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
     elif eid in BILL_TYPES:
         pass  # bills are judged on their due and paid dates below (one month is enough proof per bill)
     else:
-        checks.append(Check(len(months) >= MIN_MONTHS, f"At least {MIN_MONTHS} months",
-                            f"{len(months)} month(s) of payments found"))
+        # Several individual monthly statements can supply the model's history together.
+        checks.append(Check(bool(months), "Dated statement", f"{len(months)} month(s) found"))
 
     if eid in BILL_TYPES:
         on_time = sum(p.on_time for p in payments)
