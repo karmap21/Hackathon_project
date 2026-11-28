@@ -1,0 +1,224 @@
+# VendorCredit | Hackathon master plan
+
+**Team:** The Claudians of the Galaxy · **Track 2:** Financial Inclusion · **28 November 2026, Imperial College London.** VendorCredit is the working title. This file describes the intended build. Update shared decisions here when accepting a change to scope, ownership or data format.
+
+## Product boundary
+
+**One business-credit app with a merchant workspace and a lender workspace.** Both assess the same shop. The demo simulates PromptPay QR merchant receipts. Rishabh pulls synthetic merchant settlements and mixed-account inflows, distinguishes business sales from personal transfers, and passes only accepted business sales to Yash. Fraud review uses evidence of conflicting sale claims. Yash calculates the business score from accepted receipts and coverage. Rishabh records evidence for business-owned collateral separately for lender review.
+
+Use fictional shop names. Exclude owner identities, customer identities, personal account numbers, salaries, household spending, personal debts and health information throughout the pipeline. Business receipts, costs, liabilities and statement coverage are sufficient for this prototype.
+
+## What a vendor can do
+
+Somchai runs a Bangkok noodle stall. A new cart costs money up front. He can show months of QR receipts, but he has no payslip to hand a loan officer. **Our pitch is that Somchai can turn his sales history into an explained credit profile, choose to share it, and see what a lender might offer.** He should leave the demo knowing what evidence helped him and what a monthly payment would cost.
+
+The vendor is the primary user. A loan officer is the second user and a prospective buyer of the assessment service. The business hypothesis is that a licensed lender would pay to spend less time reconstructing a small merchant's cash flow. A pilot would measure time per review, the share of thin-file applicants a reviewer can assess, and whether vendors understand the quoted repayment. Longer-term evidence would include repayment outcomes and the cost of credit actually obtained.
+
+**Lead the demo with Somchai’s first illustrative offer.** Leave the cart price, offered amount and monthly payment on screen together. Point to one pattern in his synthetic receipts that helped explain the result. The audience can now answer two questions in his shoes. Can the offer cover the cart, and what would he need to repay each month? Let him take the explanation with him, then show the lender referring a second case for review. Keep the income-shock scenario as a stretch goal.
+
+## What the research changes
+
+- **Why this user:** OECD identifies incomplete financial records, lack of collateral and the cost of assessing small loans as barriers in Thailand. Outstanding commercial-bank SME loans fell 3.11% in 2024 to THB 3.08 trillion. Use this as context. The statistic covers SMEs broadly and gives no count of Bangkok vendors refused credit. [OECD Thailand country profile](https://www.oecd.org/en/publications/financing-smes-and-entrepreneurs-2026_bb7fc5c4-en/thailand_82ede51e-en.html)
+- **Why this experience:** The team's brief identifies Mae Manee and Ascend Nano as examples of merchant or wallet-based lending. The proposed distinction is visible in one interaction: the vendor can inspect a dated summary and choose to give the same evidence to another reviewer. Demonstrate that with a downloadable sample profile. Acceptance by any particular lender remains an open question. See team brief, pp. 5–9 and 15–16.
+- **Where data could come from:** Start with a bundled synthetic merchant statement in a documented CSV shape. A pilot could test vendor-supplied statements with a partner lender. The Bank of Thailand's Your Data initiative is relevant to future permissioned sharing. Provider eligibility, field availability and verification would need confirmation with the partner. [Bank of Thailand, Open Data](https://www.bot.or.th/en/financial-innovation/digital-finance/open-data.html)
+- **Where the evidence ends:** QR receipts capture only part of a cash business. Personal transfers can look like sales, fixed menu prices can produce round amounts, and gross receipts omit costs and existing debt. Show the coverage period, source and assumptions wherever an offer appears. Keep adoption figures, informal interest rates and market-size estimates in the research notes until the pitch owner verifies their date, denominator and original source.
+
+## Deliverables and priorities
+
+| Priority | Working experience | Acceptance on the demo laptop |
+|---|---|---|
+| Core | Vendor chooses a fictional stall, opens six months of receipts and gets an explained demo score | Chart, band and up to three plain-language reasons agree with the selected vendor's data |
+| Core | Vendor sees an illustrative working-capital offer or a specific next step | Amount, term, rate basis and estimated monthly repayment appear together, or the screen explains the review outcome |
+| Core | Lender inspects business assets offered for collateral | Show ownership status and evidence for each existing asset. Collateral is outside the cash-flow score and automatic offer |
+| Core | Lender reviews sample applicants, sees unusual patterns and a portfolio summary | Selecting a row opens its evidence. A review case contributes zero to offered exposure |
+| Core | Vendor previews and downloads a portable profile | File includes date, coverage, score, reasons, source and synthetic-data label. Payer-level records stay out of the export |
+| Stretch | Vendor experiencing a sudden sales drop requests a payment-pause review | Show a separate servicing scenario on an existing mock loan. The vendor can request help without disclosing a diagnosis |
+| After the event | Verified statements, additional channels, partner underwriting, model validation | Pilot with consenting vendors and a licensed partner before making claims about eligibility or savings |
+
+## App architecture
+
+Build a **local Python modular monolith** with pandas, NumPy, scikit-learn, Streamlit and Plotly on Python 3.11+. Ship logistic regression first. Consider gradient boosting or SHAP once the basic flow works. Streamlit handles interaction. The backend owns every score, decision, payment and export. The same seeded inputs drive the complete demo offline. Karma owns the shared repository and the final merge. [Team repository](https://github.com/karmap21/Hackathon_project)
+
+### System schematic
+
+```mermaid
+flowchart TD
+    D["Diya · seeded inflows, sale evidence and asset claims"]
+    G["Rishabh · import and classify transactions"]
+    A["Rishabh · verify business asset ownership"]
+    D --> G
+    D --> A
+    F["Yash · features.py<br/>covered days and observed cash flow"]
+    T["Training labels only<br/>synthetic subsequent defaults"]
+    M["Yash · model.py<br/>score, estimated risk, measured reasons"]
+    R["Rishabh · review.py<br/>exceptions and supporting measurements"]
+    L["Rishabh · policy.py<br/>affordability, terms and review decisions"]
+    P["Karma · pipeline.py<br/>join results by ID and build screen data"]
+    E["Karma · export.py<br/>dated, downloadable summary"]
+    U["Adi · app.py and views/<br/>Merchant and lender workspaces"]
+    G -->|accepted business sales| F --> M --> L
+    T --> M
+    G -->|classification audit| R --> L
+    A -->|collateral register| P
+    D --> L
+    F --> P
+    M --> P
+    R --> P
+    L --> P
+    P --> U
+    P --> E --> U
+```
+
+### Modules and deliverables
+
+Each owner develops on their own branch. The table defines the planned files. The deck and master plan are already available.
+
+| Owner and paths | Public interface and responsibility | Ready for integration when |
+|---|---|---|
+| Diya · `src/data.py`, `src/scenarios.py`, `data/` | `load_fixtures(seed=42)` returns roster, raw synthetic inflows, sale evidence, asset claims, asset evidence, trade summaries, coverage, business applications, training labels and scenario IDs. Deterministic generator with six months of history where applicable | Same seed reproduces stable demo IDs. Dates, duplicates and foreign keys pass validation |
+| Rishabh · `src/ingest.py`, `src/classify.py` | `classify_receipts(raw_inflows, sale_evidence)` matches records, deduplicates and returns `accepted_sales, classification_audit` | A personal transfer labelled as a sale cannot raise the score. An ordinary personal transfer alone does not trigger fraud review |
+| Rishabh · `src/collateral.py` | `assess_assets(asset_claims, asset_evidence)` matches shop and asset to evidence and returns ownership status for the lender | Rented equipment and unsupported claims are separated from assets with supported ownership |
+| Yash · `src/features.py` | `build_features(roster, accepted_sales, coverage, as_of)` returns daily history and one feature row per ID. Document eligible inflows, window and units | Covered zero-sales days are zero. Missing days remain unknown |
+| Yash · `src/model.py` | `train_model(features, labels, seed)` inner-joins with training label IDs before splitting and returns a fitted model and holdout metrics. `score_vendors(model, features)` returns a score row per ID and up to three measured reasons | Unscorable rows have null score and PD and an empty reasons list. Named demo cases never enter training or evaluation |
+| Rishabh · `src/review.py` | `review_payments(accepted_sales, classification_audit, trade_summaries, coverage, roster, as_of)` returns one row per ID with review flag, measurements and reasons | The wholesale-buyer concentration example triggers review and a menu of fixed prices alone does not |
+| Rishabh · `src/policy.py` | `assess_offers(features, scores, reviews, applications, policy)` applies status precedence, computes affordable principal, repayments and loss. `summarise_portfolio(assessments)` aggregates eligible examples | No offer on review, short history or zero budget. A worked payment matches to the satang |
+| Karma · `src/pipeline.py`, `src/export.py` | `load_demo(seed=42, as_of="2026-10-31")` orchestrates modules and returns `DemoData(roster, daily, assessments, portfolio, collateral)`. `export_profile(assessment)` returns UTF-8 human-readable summary bytes | One-to-one joins preserve every applicant. Both screens and the download agree for the selected ID |
+| Adi · `app.py`, `views/` | Build navigation, charts, readable loan terms, status-specific next steps and download action. Consume only `load_demo` and `export_profile` | Switching stores or workspaces updates the entire screen. Keyboard selection and projector-sized text work on the pitching laptop |
+| Karma · `requirements.txt`, `README.md`, `tests/test_integration.py` | Pin tested versions, document startup, review PRs, assemble demo and submit. Module owners add their own targeted tests | Fresh checkout runs with the agreed seed. Every expected scenario outcome passes on the integrated branch |
+| Rishabh · `pitch/VendorCredit.pptx` | Own deck accuracy and final edit. Adi supplies screenshots, Yash verifies model wording, Diya verifies fixture facts and Karma supplies Codex evidence | Reconcile every figure against the running demo and complete a timed rehearsal |
+| Diya with Rishabh · optional `src/shock.py` | Detect a recent drop on an existing fictional loan and let the user request a servicing review | Core demo already passes. Request does not alter an origination decision or infer illness |
+| Karma with Rishabh · optional `src/coach.py` | The Thai/English coach takes a question, locale and approved shop-level summary and explains the existing result. The model and policy modules retain sole ownership of scores and terms | Answer “Why did the shop get this result?” from the supplied reasons. Keep raw transactions out of prompts. Use offline sample explanations for the demo and keep any API key outside Git |
+
+Planned launch commands after the modules land are `python -m pip install -r requirements.txt` and `python -m streamlit run app.py`. Karma caches the seeded pipeline by seed, as-of date and policy version. Adi can start with a tiny `DemoData` fixture matching this contract while the other branches are underway.
+
+### Shared data contract
+
+Use `vendor_id` as the stable synthetic business applicant key throughout the prototype. All currency fields are THB. Dates use ISO local calendar dates. Ratios and nominal annual rates are decimals. Each per-applicant output has one row for every rostered ID. The daily history has one row per ID and calendar date within the observation window.
+
+| Table | Required fields and rules |
+|---|---|
+| Roster | `vendor_id, store_name, stall_type, district`. Synthetic IDs and display information |
+| Raw synthetic inflows → Rishabh | `tx_id, vendor_id, date, amount, claimed_type, source_channel, evidence_ref`. Match a merchant settlement or linked sale record on shop, reference and amount. Keep hidden scenario truth exclusively in Diya’s tests |
+| Accepted sales → Yash | `tx_id, vendor_id, date, amount, source_type`. One row per accepted sale with positive THB amount and `source_type=business_sale`. Use this interface for both training and inference. A shop’s own description alone is insufficient |
+| Classification audit → review | Transaction ID, shop ID, classification (`business_sale`, `personal_transfer` or `unresolved`), reason and conflicting-claim flag. Exclude personal and unresolved rows from sales. Refer a claimed sale contradicted by source evidence. The lender sees aggregate reasons |
+| Collateral register → lender | `vendor_id, asset_id, asset_type, ownership_claim, evidence_ref, verification_status, encumbrance_status`. A matching fictional ownership document supports an existing business asset. Distinguish `supported_owned`, `leased_or_third_party` and `unverified`. Unknown liens remain unknown. The lender determines pledge eligibility and value. Collateral stays outside scoring and automatic pricing |
+| Trade summaries | `vendor_id, period_start, period_end, top_business_buyer_share`. Synthetic merchant-level share of sales to the largest commercial buyer in the assessment window. No buyer records or identifiers. Missing concentration is unknown |
+| Coverage | `vendor_id, coverage_start, coverage_end`, inclusive. Dates outside the statement window are unknown. For the MVP fixtures, each statement covers one contiguous interval |
+| Applications | `vendor_id, purpose, requested_thb, monthly_payment_budget_thb`. Budget is a fictional input after business operating costs, trading reserves and existing business repayments |
+| Training labels | `vendor_id, defaulted` over the following 12 months, available for training and evaluation only. Scenario IDs and types are excluded from model features |
+| Daily / features | Daily rows carry `vendor_id, date, gross_receipts_thb, covered`. Feature rows carry `avg_daily_income, volatility_ratio, income_trend, active_days_pct, round_payment_share, monthly_receipts_thb, history_sufficient`. Monthly receipts are the mean gross sales over wholly covered calendar months. “Income” in these names means gross observed receipts |
+| Score / review | `vendor_id, pd_demo, score, reasons` and `vendor_id, review_required, review_reasons, top_business_buyer_share, final14_to_baseline_ratio`. Ratios are null when unmeasurable. Reason text includes observed quantity and observation period |
+| Assessments | Join roster, application, scores and review results to coverage and daily totals. Include `as_of, coverage_start, coverage_end, observed_gross_receipts_thb, source_label` for the export, plus `status, band, principal_thb, annual_rate, term_months, payment_thb, expected_loss_thb, next_step`. Null terms for non-offer rows. The UI reads this result directly |
+| Export / portfolio | Export only store name, as-of date, covered dates, synthetic-data label, observed totals, score, reasons, status and illustrative terms. Portfolio includes counts by status, total principal offered and expected loss on offers |
+
+### Seeded stores and acceptance cases
+
+Diya owns the fixture catalogue. Train on a separate synthetic population (target 500). Run these curated examples through the same fitted pipeline. Expected outcomes below are test targets, not hard-coded UI responses. The common observation window is May–October 2026. Include explicitly covered days with no sales.
+
+| ID and store | Data to generate | Behaviour the team checks |
+|---|---|---|
+| S01 · Somchai’s noodle stall | Six months of steady small sales across many payers. Cart costs ฿12,000. Monthly receipts at least ฿24,000, assumed free repayment budget ฿1,500 | First illustrative offer. Cart request caps the principal. At the example A rate, repayment is ฿1,066.19/month. Verify fitted band and update slides to actual result |
+| S02 · Mali’s flower shop | One wholesale buyer accounts for about 65% of business sales. Mean receipts in the final fortnight exceed twice the earlier daily baseline | Manual review with observed wholesale-buyer share and surge. No principal enters offered exposure |
+| S03 · Noi’s juice kiosk | Only 14 days of statement coverage following opening | Insufficient history, null score and invitation to provide earlier records when available |
+| S04 · Lek’s repair shop | Six months of varied receipts. Existing obligations consume the whole assumed budget | No offer on affordability grounds, with a clear explanation |
+| S05 · Pim’s fixed-price rice stall | Many independent customers buying identical ฿50 portions, steady covered sales | Fixed-price selling alone produces no referral. Score and affordability continue through policy |
+| S06 · Dao’s market bakery | Regular stall with one confirmed closure each week, all dates covered | Closure counts as zero receipts. Comparing S03 with S06 exposes missing-history mistakes |
+| S08 · River tea shop | Clone the same business sales. Add an ordinary personal transfer and a second transfer claimed as a sale despite contrary source evidence | Both transfers are excluded. Score and reasons match the clean run. The conflicting claim triggers manual review and suppresses the automatic offer |
+| S09 · Market catering stall | Existing freezer with matching ownership evidence, rented oven and unsupported equipment claim | Only the freezer has supported ownership. The lender sees all three statuses. The cash-flow score and loan terms stay unchanged |
+| S07 · Arun’s fruit stand (stretch) | Existing mock loan, established seasonal pattern, abrupt fall over two weeks | Optional payment-pause request routed to servicing. Display the observed change and let the vendor explain |
+
+Demo defaults to test together: require at least 90 covered calendar days and positive observed receipts to score. For the review fixture, use largest commercial buyer’s share above 50% together with a final 14-day mean above twice the earlier covered-day mean, with at least 28 earlier covered days and a positive baseline. Expose each measurement to the reviewer. Treat thresholds as demo settings.
+
+### Scoring, explanations and decision order
+
+1. Aggregate by vendor and calendar day. Include confirmed zero-sales days in the observation window. Identify missing statement coverage separately. Calculate mean daily receipts, daily standard deviation divided by mean, income trend in THB/day per day, active-day share, and round-payment share. Use the separate store-level trade summary for the review rule. Zero denominators produce an unavailable measure.
+2. Generate a noisy fictional subsequent default outcome over the proposed loan term. Use a vendor-level, stratified holdout and fit preprocessing on training rows only. The model allowlist is avg_daily_income, volatility_ratio, income_trend and active_days_pct. Review indicators, budgets, display metadata, identifiers and targets are excluded from predictors. Record seed, class counts and held-out AUC alongside the synthetic-data label. This experiment measures recovery of patterns in the generator. Real repayment prediction requires observed outcomes from a pilot.
+3. For sufficient histories, calculate `round(850 - 550 * pd_demo)`. With standardized logistic regression, rank contributions by the magnitude of coefficient times centered, scaled feature value. Translate their direction into a sentence grounded in the actual history, such as “Sales on 24 of the last 30 days helped your assessment” if that window and measure were actually used. Keep all example copy consistent with computed windows.
+4. Evaluate insufficient coverage first, unusual patterns second, score band third. Proposed statuses are `insufficient_history`, `manual_review`, `no_offer` and `illustrative_offer`. Each status has a next step. Missing evidence invites more records. Review invites an explanation of the flagged activity. Neither generates an automatic amount.
+5. Refer a contradicted business-sale claim independently. Also refer when both the commercial buyer share and fortnight surge cross the thresholds in the scenario section. Show both measurements and their periods. When a measure is missing, display its availability and avoid treating it as zero.
+
+### Loan policy for the synthetic examples
+
+Rishabh owns all amounts and rates below. They are illustrative design assumptions, not advertised Thai lending products. Use a 12-month amortizing term, no fees and nominal annual rates A 12%, B 15%, C 18%. A/B/C retain the original monthly receipts caps of 1.00/0.75/0.50 at scores 750/650/550 respectively. D covers scores below 550. Apply insufficient history, then manual review, then score and affordability gates. D or zero available budget gives `no_offer`.
+
+Let `r = annual_rate / 12` and `n = term_months`. The affordable principal equals `monthly_payment_budget_thb * (1 - (1+r)**(-n)) / r`. Use the smallest of requested principal, band cap and affordable principal. Monthly payment is `principal * r / (1 - (1+r)**(-n))`. At zero interest, affordable principal equals budget times term and monthly payment equals principal divided by term. Round display amounts to two decimals. At the A example rate, ฿12,000 over 12 months gives ฿1,066.19 per month. Show the assumed budget next to the payment.
+
+For a hypothetical fully drawn offer, `expected_loss_thb = pd_demo * principal_thb * loss_given_default`. Use a visible example LGD of 50% and the same 12-month horizon as the target. Sum only offered principals and their expected losses. A flagged applicant contributes zero exposure to the portfolio.
+
+## Team assignments and merge sequence
+
+| Person | Build responsibility | First handoff | Pitch responsibility |
+|---|---|---|---|
+| **Karma · Codex** | Project lead, backend pipeline, profile export, integration tests, release and submission | Publish the common contract and a tiny ready-to-render result for Adi | Explain Codex contribution and close with the pilot ask |
+| **Adi · Claude Code** | UI and UX for merchant and lender workspaces | Build screens against the example result, send both empty and populated states for review | Drive the laptop throughout and show the first offer |
+| **Rishabh · Claude Code** | Data intake, business/personal classification, fraud checks, business and utility bill verification, collateral evidence and downstream loan policy | Send accepted sales and coverage to Yash. Verify which bills belong to the shop and account for them as operating costs when checking affordability. Send review reasons, collateral register and indicative terms to Karma | Own the deck, introduce the vendor problem and explain which receipts count |
+| **Yash · Claude Code** | Features, cash-flow score, demo PD and explanations | Calculate scores from Rishabh’s accepted business data. Verify identical scores and reasons on the clean and mixed versions of a store | Explain the score and the portable profile |
+| **Diya · Codex** | Backend generator, synthetic evidence, scenario catalogue and independent regression tests | Publish stable IDs, minimal CSV samples and expected decisions | Explain the lender referral and false-positive control |
+
+1. Karma publishes the baseline contract on the shared repo and opens an `integration` branch. Everyone branches from the same revision: `adi/ui`, `rishabh/intake-review-policy`, `yash/scoring`, `diya/fixtures-tests`, `karma/pipeline`.
+2. Push each workstream to the shared GitHub repo as it develops. Open a PR into `integration` with example input, output and the check that passed. Karma owns dependency changes. The producer and consumer agree any schema change before merging.
+3. Merge fixtures and the accepted-sales schema first. Yash can build against sample accepted rows while Rishabh finishes classification. Integrate the classifier before running the scorer on mixed statements. Rishabh can test policy with stubbed scores. Adi can test the screens with sample output. Karma wires the real modules and runs every seeded case through both screen payloads.
+4. After the combined build passes on the pitching laptop, Karma merges the tested integration revision to the default branch, records its commit, checks deck and repository access, and submits by 17:30. Adi rehearses on that revision.
+5. Karma and Diya each capture a genuine Codex contribution with intent, change, verification and commit when available. The architecture review already caught missing coverage metadata. During coding, record one verified implementation example. Credit Claude Code work to its authors.
+
+Use [CODEX_LOG.md](CODEX_LOG.md) as the shared evidence log from Rishabh's draft. Select up to three genuine examples for the README and pitch notes. Each contributor should be able to explain the code and reproduce the check.
+
+## Checks before feature freeze
+
+- Same seed gives the same three demo cases and scores after restart. Select two different vendors in sequence and check the chart, reasons and export all follow the selection.
+- Diya runs the paired S08 store twice. Rishabh excludes all personal and unresolved inflows from the accepted ledger. Yash verifies identical sales features, score, PD and reasons. Karma verifies that a contradicted claim can change the review status and suppress the automatic offer. An ordinary personal transfer alone leaves that status unchanged.
+- For S09, check all three ownership states on the lender screen. The new cart being financed cannot count as existing collateral.
+- Reject duplicate transaction IDs or missing vendor references before aggregation. A business with zero receipts can still open the app and get a next step.
+- For scores 549/550, 649/650 and 749/750, verify the adjacent bands. A flagged high scorer gets manual review. Neither review nor missing history produces an offer or expected loss in portfolio totals.
+- Hand-calculate one monthly payment and one expected-loss contribution. Match displayed units, rounding and portfolio totals to these fixtures.
+- Open the profile export outside the app. A reviewer should be able to tell whose fictional profile it is, which dates it covers, why the score changed and what limitations apply.
+- Run from a fresh checkout on the pitching laptop, rehearse offline, capture backup screenshots and have someone unfamiliar with the code find the run command.
+
+## Event plan and judging
+
+**Briefing confirmed by Karma:** All materials, including the deck and repository, are due by **5:30 pm London time on Saturday 28 November 2026**. Claude Code is permitted alongside Codex as long as the team uses Codex in the build. Karma and Diya are using Codex.
+
+The published finalist format is three minutes plus two minutes of questions. The organisers expect the work to happen during the event and ask teams to disclose an existing startup idea if applicable. [Event brief and submission](https://tsin-openai-hackathon.vercel.app/) · [Organiser's registration listing](https://luma.com/pq9gt2z0) · [TSIN portal supplied by the team](https://tsin-global.com/codex-hackathon)
+
+| Internal milestone | Evidence to have in hand |
+|---|---|
+| 11:00–11:30 | Karma publishes interfaces and example rows. Diya starts the generator. Everyone opens their branch |
+| By 13:00 | One seeded vendor passes from CSV through features and scoring to a visible result on the demo laptop |
+| By 14:30 | Adi has both screens, Rishabh has payment terms and Diya has the manual-review fixture. Karma integrates the first complete case |
+| 13:30–15:30 mentor window | Rishabh brings the demo to the assigned 15-minute slot. Ask which business records a reviewer would trust and which decision the portable profile would speed up |
+| 15:00 scope check | Karma moves unfinished stretch work out of the live demo if it threatens the core flow |
+| By the 15:30 pitch workshop | Both views, one illustrative offer, one referred case, first deck draft |
+| Proposed 16:45 feature freeze | Verified fixtures, timed pitch, screenshots and Codex examples. Cut shock, advanced model and extra channels first |
+| 16:45–17:10 | Rehearse with one driver. Adi records a short offline demo, Rishabh checks the deck, and Karma finishes the README |
+| 17:10 handoff · 17:20 target submission | Check both links from a second account or signed-out window as applicable. Karma submits with a ten-minute buffer before the 17:30 deadline |
+
+| Judging criterion | Weight | Evidence to put in front of the judges |
+|---|---:|---|
+| Real-world impact | 20% | A specific purchase, the documentation hurdle and a measurable pilot outcome |
+| Innovation and creativity | 20% | Vendor reviews and takes a dated explanation to a lender of their choice |
+| Use of Codex | 20% | One specific build or debugging example with a visible change and a human verification |
+| Technical implementation | 20% | Same receipts drive the chart, score, review gate and portfolio. Show a challenging second case |
+| Pitch and communication | 20% | Four rehearsed handoffs with one laptop driver, readable amounts, clear synthetic-data disclosure and a concrete pilot ask |
+
+### Slideshow and live demo
+
+[Editable pitch deck](pitch/VendorCredit.pptx). Adi operates slides and localhost throughout. Each person has one continuous speaking segment. For the live portion, keep localhost open on the seeded example before the first slide. Deck slides 2–4 also support the story if the app needs a restart.
+
+| Elapsed | Speaker | Slide or live action |
+|---|---|---|
+| 0:00–0:30 | Rishabh | Slide 1. Introduce Somchai, the cart and the evidence a loan officer needs |
+| 0:30–1:15 | Adi | Slide 2, then localhost. Open Somchai, point to the cart price, offer and monthly payment. Read one observed reason |
+| 1:15–1:50 | Yash | Slide 3 and profile preview. Explain what is measured, what is simulated, and what the vendor can take away |
+| 1:50–2:20 | Diya | Slide 4 and the live review case. Compare the clean and mixed S08 examples. A false sale claim triggers review while the cash-flow score stays the same. Keep S09 collateral evidence ready for Q&A |
+| 2:20–3:00 | Karma | Slide 5. Give the verified Codex example, name the first pilot measurements and ask for a lender partner |
+
+Before freeze, Rishabh reconciles the slide figures to the running model. Adi captures the two real screens. Karma checks the portable deck from the submitted revision. The current deck uses worked examples.
+
+**Submission check.** Across the deck and repository, cover the problem, target users, proposed solution, working prototype, use of Codex, potential impact and scalability. Demonstrate scalability concretely: add a merchant-ledger adapter for a second provider, reuse the normalized business schema, then validate scoring and affordability assumptions with each partner. Test this with one licensed lender before expansion. Use a final screenshot or backup recording from the actual build as visual evidence.
+
+## Questions for the first team check-in
+
+- Which licensed lender or mentor can tell Rishabh whether the profile would save time during review?
+- Which covered sales pattern does Yash's fitted model actually explain for Somchai?
+- Do the example payment assumptions survive Rishabh's review and match what Adi displays?
+- Which example from implementation best shows a specific Codex change and a teammate independently checking it?
