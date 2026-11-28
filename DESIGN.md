@@ -326,3 +326,10 @@ Inline SVGs (`icon()` in `views/theme.py`): 24-unit grid, round caps and joins. 
 - **Data:** `views/ledger.py` is a labelled placeholder that turns added evidence into dated payments. It has no payer names or account numbers, and sales appear only as monthly totals.
 
 - **Send to a bank** (Report): a white tile (`st-key-panel-send`) with a heading and Thai subtitle, a 52px white dropdown (bank names in English · Thai), a lock note stating what is shared and that it's a demo, a primary *Send statement* pill (disabled until a bank is picked), and a *Sent to* list (44px tile, bank, time · ref, green *Sent* chip).
+
+## Update, 28 Nov 15:35: Settings, full Thai, sign-out
+
+- **Fifth tab: Settings** (`:material/settings:`). The menu is now `min(440px, 100vw − 20px)` wide, the lens is `(100% − 16px) / 5`, and labels are 0.72rem.
+- **Settings page:** white panels (`[class*="st-key-panel-"]`, the same tile as Send to a bank), in this order: Language (English / ไทย pills) → PromptPay (a 10-digit mobile field; once linked it shows a masked `08x-xxx-1234` with a green *Linked* chip and *Unlink*) → Banks with access (each shared bank with *Revoke*) → Notifications (two toggles with help) → Your data (PDPA line, *Download my data* as JSON, *Delete my data* with a two-step confirm and a red final button) → Help & about → **Sign out** (a red-outlined pill, `[class*="st-key-danger-"]`).
+- **Signed out:** the menu is hidden. A centred navy lock mark, "You're signed out", a reassurance line, a *Sign in again* primary pill, and "Demo: no password is needed".
+- **Language:** all copy goes through `views/i18n.py` (`t()`, `tp()` for plurals, `fdate()` for Thai dates with Buddhist-era years, `tr_label()` for generated statement rows). In Thai mode, the small Thai subtitles under English headings are hidden because the heading itself is Thai. The PDF statement stays in English.

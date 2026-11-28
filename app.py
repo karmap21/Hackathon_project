@@ -12,12 +12,13 @@ st.set_page_config(page_title="VendorCredit", page_icon=":material/verified_user
                    initial_sidebar_state="collapsed")
 
 from views import screens  # noqa: E402
+from views.i18n import t  # noqa: E402
 from views.theme import inject_css  # noqa: E402
 
 inject_css()
 
 TABS = {"Home": ":material/home:", "Evidence": ":material/description:", "Report": ":material/summarize:",
-        "Profile": ":material/person:"}
+        "Profile": ":material/person:", "Settings": ":material/settings:"}
 
 # Demo links: open straight into a state, e.g. ?persona=nok&tab=Evidence&add=rent
 # Applied once per browser session, so tapping around afterwards works normally.
@@ -31,6 +32,7 @@ if "persona" not in st.session_state:
     tab = qp.get("tab", "Home").capitalize()
     st.session_state.tab = tab if tab in TABS else "Home"
     st.session_state.still = qp.get("still") == "1"  # screenshots: final values, no motion
+    st.session_state.lang = "th" if qp.get("lang") == "th" else "en"
 st.session_state.setdefault("tab", "Home")
 # Re-tapping the selected tab deselects the segmented control (value None): stay where we were
 if st.session_state.tab not in TABS:
@@ -41,14 +43,18 @@ if st.session_state.get("still"):
                 ".vc-count{--vc-n:var(--to)!important}.vc-ring{--vc-fill:var(--fill)!important}</style>",
                 unsafe_allow_html=True)
 
+if st.session_state.get("signed_out"):
+    screens.signed_out()
+    st.stop()
+
 {"Home": screens.home, "Evidence": screens.evidence, "Report": screens.report,
- "Profile": screens.profile}[st.session_state.tab]()
+ "Profile": screens.profile, "Settings": screens.settings}[st.session_state.tab]()
 
 # Seen the score animate once; later reruns start from the current value.
 st.session_state.prev_score = screens.score(st.session_state.evidence).score
 
 with st.container(key="tabbar"):
-    st.segmented_control("Navigation", list(TABS), key="tab", format_func=lambda t: f"{TABS[t]} {t}",
+    st.segmented_control("Navigation", list(TABS), key="tab", format_func=lambda k: f"{TABS[k]} {t(k)}",
                          label_visibility="collapsed")
 
 # Tab bar behaviour Streamlit can't express: collapse to a circle on scroll-down,

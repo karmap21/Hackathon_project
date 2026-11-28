@@ -26,13 +26,14 @@ This file covers what the UI does, how to run it, how the backend plugs in, and 
 
 ## 3. The screens
 
-A bottom menu switches between four screens:
+A bottom menu switches between five screens:
 
 | Screen | What's on it |
 |---|---|
 | **Home** | Greeting ("Good morning, Somchai", plus a *Sample data* tag). A **big navy score tile** with an open ring that fills red → yellow → green up to the score, checkpoint lines at 550 / 650 / 750, the number counting up, and a band badge ("Fair · C"). An **Add evidence** button. *What's building your score* (top 3 reasons with points). *Needs attention* (evidence that doesn't count, with how to fix it). *Raise your score next* (tappable suggestions). Scrolling down collapses the big tile into a **compact tile** ("Your credit score is 566") pinned at the top |
 | **Evidence** | The compact score tile is pinned at the top, so the score visibly rises as you tap. Tappable rows grouped as Bills / Housing / Income / Collateral; tapping adds a **sample** document (simulated upload). *Your evidence* lists each item as **Verified** (counts), **Checking** (counts once confirmed) or **Not counted** (with the reason) |
 | **Report** | *Your statement*: a navy summary card (period, bills on time, housing on time, business sales, score), **Download PDF statement** (A4, multi-page, Thai rendered properly), then **Send to a bank** (a dropdown of Bangkok Bank, Kasikornbank, SCB, Krungthai, HSBC and Barclays → Send → reference number and a 'Sent to' list; **demo only, nothing is sent**, and the partners are labelled illustrative), then preview cards per section with the latest 3 payments. The data comes from `views/ledger.py`, a placeholder that should be replaced with Rishabh's verified bills and the accepted sales |
+| **Settings** | Language (English / **full Thai**), PromptPay link (demo, number masked), banks with access (revoke), notifications, your data (download JSON, delete with confirm; PDPA), help & about, **Sign out** (signed-out screen, sign in again). All demo-only: nothing connects to real accounts |
 | **Profile** | Leads with a navy **score report card**, a shareable object: a medium ring with the score, name, kind, band, and an *Issued / Verified / Not counted* strip. Then **Download score report** (a .txt file, greyed out until there's a score). *What your report includes*: Bills / Housing / Income / Collateral with counts and points. *Left out of your score*: each excluded item with its reason. A privacy note. *Demo person* switch last (Somchai · stall / Nok · rider / New user) |
 
 **Menu:** a floating Liquid Glass capsule. A glass oval slides to the selected tab. Scrolling down collapses it into a glass circle showing the current tab's icon; scrolling up or tapping the circle expands it.
@@ -81,7 +82,7 @@ Add these to the app URL. Each applies once per browser session, so open the lin
 | `?persona=nok` | Rider whose water bill is in the landlord's name (Not counted) |
 | `?persona=new` | First run: "Add 2 more pieces of evidence…" |
 
-Add `&still=1` to turn the count-up animation off (used for screenshots). Evidence IDs for `add=` are: `elec water phone rent mortgage receipts transfer motorbike gold land water_other`.
+Add `&lang=th` to open in Thai. Add `&still=1` to turn the count-up animation off (used for screenshots). Evidence IDs for `add=` are: `elec water phone rent mortgage receipts transfer motorbike gold land water_other`.
 
 ---
 
@@ -144,7 +145,7 @@ Streamlit gives every markdown block `margin-bottom: -16px`, which silently canc
 | **Rishabh** | The deck can use phone captures of each state: open the demo links in §4. PNGs are on Adi's laptop in `pitch/screens/` (not committed). Note that MASTER.md still treats bills as lender evidence that doesn't change the score, while the UI scores them; agree which story the pitch tells |
 | **Diya** | The transfer beat is on Evidence → Income (§3). The fixtures' S01–S10 shops aren't used by the UI yet; it uses its own Somchai / Nok / New user sample |
 | **Team decision** | Rishabh's latest MASTER.md (branch `rishabh/intake-review-policy`) says collateral gets a **value estimate kept outside the score**, while the UI's placeholder gives collateral points (motorbike +20, gold +15). Decide which story the pitch tells. If collateral stays outside, set those items' points to 0 in `CATALOGUE` and show the estimate instead. The same MASTER.md has Yash scoring **bill regularity**, which supports the score-from-bills story |
-| **A Thai speaker** | Check the Thai subtitles: ที่มาของคะแนน, ต้องแก้ไข, เพิ่มคะแนนของคุณ, ค่าบิล, ที่อยู่อาศัย, รายได้, หลักประกัน, สิ่งที่อยู่ในรายงาน, ไม่นับรวมในคะแนน, plus the item names in `CATALOGUE` |
+| **A Thai speaker** | The app now has a **full Thai mode** (Settings → ไทย, or `?lang=th`). Every string is in `views/i18n.py` (`TH` dict): please read through it, especially the evidence names, reasons and the PDPA line. Also check the Thai subtitles: ที่มาของคะแนน, ต้องแก้ไข, เพิ่มคะแนนของคุณ, ค่าบิล, ที่อยู่อาศัย, รายได้, หลักประกัน, สิ่งที่อยู่ในรายงาน, ไม่นับรวมในคะแนน, plus the item names in `CATALOGUE` |
 
 **Known limits**
 - The menu's collapse uses `streamlit.components.v1.html`. Streamlit warns it's deprecated, but it works on the pinned 1.67.

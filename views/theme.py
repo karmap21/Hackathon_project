@@ -275,7 +275,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-card { background: var(--surface); border-radius: var(--r-card); padding: var(--pad-card);
   border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--lift); }
 .vc-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-.vc-card h2, .vc-section h2, .st-key-panel-send h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.015em; margin: 0; padding: 0; line-height: 1.25; }
+.vc-card h2, .vc-section h2, [class*="st-key-panel-"] h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.015em; margin: 0; padding: 0; line-height: 1.25; }
 .vc-section { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 2px 0; }
 .vc-section h2 { line-height: 1.35; }
 .vc-list { list-style: none; margin: 0; padding: 0; }
@@ -286,7 +286,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-th-h { display: block; font-size: 0.85rem; font-weight: 400; letter-spacing: 0; margin-top: 2px; color: var(--ink-3); }
 .vc-stack { flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
 .vc-card-head h2, .vc-section h2 { padding-bottom: 0 !important; margin-bottom: 0 !important; }
-.st-key-panel-send h2 { font-size: 1.2rem !important; font-weight: 650 !important; letter-spacing: -0.015em; line-height: 1.25 !important; padding: 0 !important; }
+[class*="st-key-panel-"] h2 { font-size: 1.2rem !important; font-weight: 650 !important; letter-spacing: -0.015em; line-height: 1.25 !important; padding: 0 !important; }
 .st-key-panel-send div[data-baseweb="select"] > div { min-height: 52px; border-radius: 14px; background: var(--surface);
   border: 1px solid var(--hair-strong) !important; font-size: 1rem; box-shadow: var(--lift-sm); background-color: var(--surface) !important; }
 .st-key-panel-send div[data-baseweb="select"] > div:focus-within { border-color: var(--navy); }
@@ -365,8 +365,21 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-st-amt { font-weight: 650; font-size: 1rem; }
 .vc-st-more { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 0.88rem; font-weight: 600; color: var(--ink-2); }
 .vc-sent-head { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); padding-top: 12px; border-top: 1px solid var(--hair); }
-.st-key-panel-send { gap: 12px !important; background: var(--surface); border-radius: var(--r-card); padding: var(--pad-card);
+[class*="st-key-panel-"] { gap: 12px !important; background: var(--surface); border-radius: var(--r-card); padding: var(--pad-card);
   border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--lift); }
+.vc-field-error { font-size: 0.88rem; font-weight: 600; color: var(--red); }
+[class*="st-key-panel-"] [data-testid="stTextInput"] input { min-height: 48px; font-size: 1.05rem; border-radius: 12px; }
+[class*="st-key-panel-"] [data-testid="stTextInput"] > div > div { border-radius: 14px; background: var(--surface) !important;
+  border: 1px solid var(--hair-strong) !important; }
+[class*="st-key-panel-"] [data-testid="stCheckbox"] p, [class*="st-key-panel-"] [data-testid="stToggle"] p { font-size: 1rem; font-weight: 600; color: var(--ink); }
+[class*="st-key-panel-"] .stButton > button[kind="secondary"] { min-height: 48px; }
+[class*="st-key-panel-banks"] [data-testid="stHorizontalBlock"] { padding: 6px 0; border-top: 1px solid var(--hair); }
+[class*="st-key-danger-"] .stButton > button { color: var(--red); border-color: oklch(50%% 0.19 20 / 0.35); background: var(--surface); }
+[class*="st-key-danger-"] .stButton > button:hover { background: var(--red-soft); color: var(--red); border-color: var(--red); }
+.st-key-del-yes .stButton > button { background: var(--red) !important; color: white !important; border-color: transparent !important; }
+.vc-signed-out { text-align: center; padding: 18vh 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.vc-so-mark { width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center; color: white;
+  background: var(--navy); box-shadow: 0 14px 30px -14px oklch(29%% 0.085 282 / 0.7); margin-bottom: 10px; }
 .vc-report dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 0.98rem; }
 .vc-report dt { color: var(--ink-2); }
 .vc-report dd { margin: 0; font-weight: 600; text-align: right; }
@@ -427,7 +440,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 /* Bottom tab bar: floating Liquid Glass capsule (functional layer only).
    One glass lens slides behind the selected tab; on scroll-down the capsule collapses to a circle. */
 .st-key-tabbar { position: fixed !important; left: 50%%; transform: translateX(-50%%); z-index: 1000;
-  bottom: calc(12px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 28px)) !important;
+  bottom: calc(12px + env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 20px)) !important;
   padding: 6px; border-radius: 999px; overflow: hidden;
   background: linear-gradient(180deg, rgb(255 255 255 / 0.30), rgb(255 255 255 / 0.12));
   -webkit-backdrop-filter: blur(12px) saturate(1.9) brightness(1.04); backdrop-filter: blur(12px) saturate(1.9) brightness(1.04);
@@ -441,9 +454,10 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .st-key-tabbar:has(button:nth-of-type(2)[aria-checked="true"]) [role="radiogroup"] { --i: 1; }
 .st-key-tabbar:has(button:nth-of-type(3)[aria-checked="true"]) [role="radiogroup"] { --i: 2; }
 .st-key-tabbar:has(button:nth-of-type(4)[aria-checked="true"]) [role="radiogroup"] { --i: 3; }
+.st-key-tabbar:has(button:nth-of-type(5)[aria-checked="true"]) [role="radiogroup"] { --i: 4; }
 /* The sliding oval: a brighter glass lens with a specular rim */
 .st-key-tabbar [role="radiogroup"]::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
-  width: calc((100%% - 12px) / 4); border-radius: 999px;
+  width: calc((100%% - 16px) / 5); border-radius: 999px;
   transform: translateX(calc(var(--i) * (100%% + 4px)));
   background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.62));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(70 50 20 / 0.06),
@@ -456,7 +470,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .st-key-tabbar button > div > span { display: flex !important; flex-direction: column !important; align-items: center; gap: 1px !important; }
 .st-key-tabbar button > div { justify-content: center; }
 .st-key-tabbar button [data-testid="stIconMaterial"] { font-size: 25px; transition: color 160ms ease-out; }
-.st-key-tabbar button p { font-size: 0.76rem !important; font-weight: 600; white-space: nowrap;
+.st-key-tabbar button p { font-size: 0.72rem !important; font-weight: 600; white-space: nowrap;
   transition: opacity 180ms ease-out, max-height 300ms var(--ease); max-height: 20px; }
 .st-key-tabbar button:active { transform: scale(0.94); }
 .st-key-tabbar button[aria-checked="true"] { color: var(--navy) !important; background: transparent !important; }

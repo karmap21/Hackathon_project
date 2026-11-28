@@ -1,23 +1,36 @@
-"""Home, Evidence and Profile screens. Score-first."""
+"""Home, Evidence, Report, Profile and Settings screens. Score-first. All text via views.i18n.t()."""
 from __future__ import annotations
 
 import html
-from datetime import date
+import json
+import re
+from datetime import date, datetime
 
 import streamlit as st
 
+from views import ledger
+from views.i18n import fdate, t, thai, tp, tr_label
+from views.report_pdf import build_pdf
 from views.score_stub import (CATALOGUE, CEIL, FLOOR, GROUPS, MIN_ITEMS, NOTES, PERSONAS,
                               UPLOADABLE, ScoreResult, score)
-from views import ledger
-from views.report_pdf import build_pdf
 from views.theme import icon
 
 GROUP_TH = {"Bills": "ค่าบิล", "Housing": "ที่อยู่อาศัย", "Income": "รายได้", "Collateral": "หลักประกัน"}
+GROUP_ICON = {"Bills": "receipt_long", "Housing": "home", "Income": "payments", "Collateral": "account_balance"}
 
 STATUS_CHIP = {
     "verified": ("verified", "check", "Verified"),
     "checking": ("checking", "clock", "Checking"),
     "rejected": ("rejected", "x", "Not counted"),
+}
+
+BANKS = {
+    "bbl": ("Bangkok Bank", "ธนาคารกรุงเทพ"),
+    "kbank": ("Kasikornbank", "ธนาคารกสิกรไทย"),
+    "scb": ("SCB (Siam Commercial Bank)", "ธนาคารไทยพาณิชย์"),
+    "ktb": ("Krungthai Bank", "ธนาคารกรุงไทย"),
+    "hsbc": ("HSBC", "เอชเอสบีซี"),
+    "barclays": ("Barclays", "บาร์เคลย์ส"),
 }
 
 
@@ -31,12 +44,38 @@ def md(markup: str) -> None:
     st.markdown(flat, unsafe_allow_html=True)
 
 
+def sub_th(thai_text: str) -> str:
+    """Thai subtitle under an English heading; hidden when the whole app is already Thai."""
+    return "" if thai() else f'<div class="vc-th-h" lang="th">{thai_text}</div>'
+
+
+def lead(thai_text: str, english: str) -> str:
+    """'ไทย · English' sub-line in English mode; just the Thai sentence in Thai mode."""
+    return t(english) if thai() else f"{thai_text} · {english}"
+
+
+def bank(k: str) -> str:
+    return BANKS[k][1] if thai() else BANKS[k][0]
+
+
+def title_of(eid: str) -> str:
+    return CATALOGUE[eid][2] if thai() else CATALOGUE[eid][1]
+
+
+def band_text(r: ScoreResult) -> str:
+    return t(r.band_label) if r.band_label else ""
+
+
+def thb(x: float) -> str:
+    return f"฿{x:,.0f}"
+
+
 def _pct(s: int) -> float:
     return round((s - FLOOR) / (CEIL - FLOOR) * 100, 2)
 
 
-def _greeting() -> str:
-    return "Good morning"  # demo runs on hack day
+def person_name(p: dict) -> str:
+    return t("New applicant") if st.session_state.persona == "new" else t(p["name"])
 
 
 # ── actions ──────────────────────────────────────────────────────────────
@@ -49,16 +88,17 @@ def add_evidence(eid: str) -> None:
     after = score(ev)
     st.session_state.prev_score = before
     st.session_state.last_added = eid
-    title, pts, status = CATALOGUE[eid][1], CATALOGUE[eid][4], CATALOGUE[eid][5]
+    title, status = title_of(eid), CATALOGUE[eid][5]
     if status == "rejected":
-        now = f"Your score stays at {after.score}." if after.score else "It doesn’t count toward a score."
-        st.toast(f"{title}: not counted. {now}", icon=":material/block:")
+        msg = (t("{title}: not counted. Your score stays at {score}.", title=title, score=after.score) if after.score
+               else t("{title}: not counted. It doesn’t count toward a score.", title=title))
+        st.toast(msg, icon=":material/block:")
     elif status != "verified":
-        st.toast(f"{title} added. We’re checking it.", icon=":material/schedule:")
+        st.toast(t("{title} added. We’re checking it.", title=title), icon=":material/schedule:")
     elif before is None and after.score is not None:
-        st.toast(f"Your first score: {after.score}", icon=":material/celebration:")
+        st.toast(t("Your first score: {score}", score=after.score), icon=":material/celebration:")
     elif before is None:
-        st.toast(f"{title} added. {after.needed} more to go.", icon=":material/check_circle:")
+        st.toast(t("{title} added. {n} more to go.", title=title, n=after.needed), icon=":material/check_circle:")
     else:
         st.toast(f"+{after.score - before} · {title}", icon=":material/trending_up:")
 
@@ -74,11 +114,10 @@ def hero(r: ScoreResult) -> None:
         done = len(r.counted)
         steps = "".join(f'<i class="{"on" if i < done else ""}"></i>' for i in range(MIN_ITEMS))
         md(f"""
-        <section class="vc-hero" aria-label="Your credit score">
-          <div class="vc-hero-top"><span class="vc-hero-label">Your VendorCredit score</span></div>
-          <div class="vc-empty-score">Add {r.needed} more piece{'s' if r.needed != 1 else ''} of evidence
-            to get your first score</div>
-          <div class="vc-hero-foot">Bills, rent or mortgage payments and things you own all count.</div>
+        <section class="vc-hero" aria-label="{esc(t('Your credit score'))}">
+          <div class="vc-hero-top"><span class="vc-hero-label">{t("Your VendorCredit score")}</span></div>
+          <div class="vc-empty-score">{tp("Add {n} more piece(s) of evidence to get your first score", r.needed)}</div>
+          <div class="vc-hero-foot">{t("Bills, rent or mortgage payments and things you own all count.")}</div>
           <div class="vc-steps" aria-hidden="true">{steps}</div>
           <div class="vc-flag" aria-hidden="true"></div>
         </section>""")
@@ -86,18 +125,18 @@ def hero(r: ScoreResult) -> None:
     start = prev if prev is not None else max(FLOOR, r.score - 160)
     delta = ""
     if prev is not None and r.score != prev:
-        delta = f'<span class="vc-delta">{icon("up", 16, 2.5)}+{r.score - prev} just now</span>'
+        delta = f'<span class="vc-delta">{icon("up", 16, 2.5)}{t("+{n} just now", n=r.score - prev)}</span>'
     n = len(r.counted)
-    center = (f'<span class="vc-ring-label">Credit score</span>'
+    center = (f'<span class="vc-ring-label">{t("Credit score")}</span>'
               f'<span class="vc-ring-num"><span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true">'
               f'</span><span class="vc-sr">{r.score}</span></span>'
-              f'<span class="vc-ring-of">out of 850</span>')
+              f'<span class="vc-ring-of">{t("out of 850")}</span>')
     md(f"""
-    <section class="vc-hero" aria-label="Your credit score">
-      <div class="vc-hero-top"><span class="vc-hero-label">Your VendorCredit score</span>{delta}</div>
+    <section class="vc-hero" aria-label="{esc(t('Your credit score'))}">
+      <div class="vc-hero-top"><span class="vc-hero-label">{t("Your VendorCredit score")}</span>{delta}</div>
       <div class="vc-hero-ring">{ring(r.score, start, "lg", center)}
-        <span class="vc-band vc-ring-band">{esc(r.band_label)} · {esc(r.band)}</span></div>
-      <div class="vc-hero-foot">Built from {n} verified piece{'s' if n != 1 else ''} of sample evidence</div>
+        <span class="vc-band vc-ring-band">{esc(band_text(r))} · {esc(r.band)}</span></div>
+      <div class="vc-hero-foot">{tp("Built from {n} verified piece(s) of sample evidence", n)}</div>
       <div class="vc-flag" aria-hidden="true"></div>
     </section>""")
 
@@ -109,9 +148,9 @@ def _angle(s: int) -> float:
 
 def ring(score_: int, start: int, size: str, center: str = "") -> str:
     """Open 270° ring: faint track, red→yellow→green fill up to the score, checkpoint ticks."""
-    ticks = "".join(f'<i class="vc-tick" style="--a:{225 + _angle(t)}deg"></i>' for t in (550, 650, 750))
+    ticks = "".join(f'<i class="vc-tick" style="--a:{225 + _angle(x)}deg"></i>' for x in (550, 650, 750))
     return (f'<div class="vc-ring vc-ring-{size}" style="--fill:{_angle(score_)}deg;--fill0:{_angle(start)}deg" '
-            f'role="img" aria-label="Credit score {score_} out of 850">'
+            f'role="img" aria-label="{esc(t("Credit score"))} {score_} / 850">'
             f'<div class="vc-ring-track"></div><div class="vc-ring-fill"></div>'
             f'<i class="vc-ring-cap"></i>{ticks}<i class="vc-ring-knob"></i>'
             f'<div class="vc-ring-center">{center}</div></div>')
@@ -123,80 +162,81 @@ def compact(r: ScoreResult, key: str) -> None:
     with st.container(key=key):
         if r.score is None:
             md(f"""<div class="vc-compact"><div class="vc-compact-text">
-                <span>Your credit score</span><b class="vc-compact-wait">Add {r.needed} more to get one</b></div></div>""")
+                <span>{t("Your credit score")}</span><b class="vc-compact-wait">{t("Add {n} more to get one", n=r.needed)}</b></div></div>""")
             return
         start = prev if prev is not None else r.score
         delta = (f'<span class="vc-delta">{icon("up", 15, 2.5)}+{r.score - prev}</span>'
                  if prev is not None and r.score != prev else "")
         md(f"""<div class="vc-compact">{ring(r.score, start, "sm", f'<span class="vc-ring-letter">{esc(r.band)}</span>')}
-            <div class="vc-compact-text"><span>Your credit score is</span>
+            <div class="vc-compact-text"><span>{t("Your credit score is")}</span>
               <b><span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true"></span><span class="vc-sr">{r.score}</span></b></div>
-            <div class="vc-compact-right">{delta}<span class="vc-band">{esc(r.band_label)}</span></div></div>""")
+            <div class="vc-compact-right">{delta}<span class="vc-band">{esc(band_text(r))}</span></div></div>""")
 
 
 def evidence_item(eid: str, show_points: bool = True) -> str:
     group, title, th, detail, pts, status, mi, reason = CATALOGUE[eid]
     cls, ic, label = STATUS_CHIP[status]
-    note = NOTES.get(eid, detail)
+    note = t(NOTES.get(eid, detail))
     pts_html = (f'<span class="vc-pts">+{pts}</span>' if status == "verified"
                 else '<span class="vc-pts zero">+0</span>')
     sym = mi.split("/")[1].strip(":")
+    sub = "" if thai() else f' <span class="vc-th" lang="th">{esc(th)}</span>'
     return f"""<li>
       <span class="vc-tile-sym" aria-hidden="true">{sym}</span>
-      <div class="vc-li-main"><div class="vc-li-title">{esc(title)} <span class="vc-th" lang="th">{esc(th)}</span></div>
+      <div class="vc-li-main"><div class="vc-li-title">{esc(title_of(eid))}{sub}</div>
         <div class="vc-li-sub">{esc(note)}</div>
-        <span class="vc-chip {cls}">{icon(ic, 14, 2.25)}{label}</span></div>
+        <span class="vc-chip {cls}">{icon(ic, 14, 2.25)}{t(label)}</span></div>
       {pts_html if show_points else ''}
     </li>"""
 
 
-# ── screens ──────────────────────────────────────────────────────────────
+# ── Home ─────────────────────────────────────────────────────────────────
 def home() -> None:
     p = PERSONAS[st.session_state.persona]
     r = score(st.session_state.evidence)
     if st.session_state.persona == "new":
-        md("""<div class="vc-top"><div><h1 class="vc-hello">Welcome to VendorCredit</h1>
-            <div class="vc-sub">ยินดีต้อนรับ · Let’s build your first credit score</div></div></div>""")
+        md(f"""<div class="vc-top"><div><h1 class="vc-hello">{t("Welcome to VendorCredit")}</h1>
+            <div class="vc-sub">{lead("ยินดีต้อนรับ", "Let’s build your first credit score")}</div></div></div>""")
     else:
-        md(f"""<div class="vc-top"><div><h1 class="vc-hello">{_greeting()}, {esc(p['name'])}</h1>
-            <div class="vc-sub">{esc(p['kind'])} · <span class="vc-sample">Sample data</span></div></div>
+        md(f"""<div class="vc-top"><div><h1 class="vc-hello">{t("Good morning")}, {esc(t(p['name']))}</h1>
+            <div class="vc-sub">{esc(t(p['kind']))} · <span class="vc-sample">{t("Sample data")}</span></div></div>
             <div class="vc-avatar" aria-hidden="true">{esc(p['initial'])}</div></div>""")
     compact(r, "compact-home")
     hero(r)
-    st.button("Add evidence", type="primary", width="stretch", icon=":material/add:",
+    st.button(t("Add evidence"), type="primary", width="stretch", icon=":material/add:",
               on_click=go, args=("Evidence",), key="cta-add")
 
     if r.contributions:
         rows = "".join(
-            f"""<li><div class="vc-li-main"><div class="vc-li-title">{esc(CATALOGUE[e][7])}</div>
-                <div class="vc-li-sub">{esc(CATALOGUE[e][1])}</div></div><span class="vc-pts">+{pts}</span></li>"""
+            f"""<li><div class="vc-li-main"><div class="vc-li-title">{esc(t(CATALOGUE[e][7]))}</div>
+                <div class="vc-li-sub">{esc(title_of(e))}</div></div><span class="vc-pts">+{pts}</span></li>"""
             for e, pts in r.contributions[:3])
-        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>What’s building your score</h2><div class="vc-th-h" lang="th">ที่มาของคะแนน</div></div>
+        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{t("What’s building your score")}</h2>{sub_th("ที่มาของคะแนน")}</div>
              <ul class="vc-list">{rows}</ul></section>""")
 
     pending = [e for e in st.session_state.evidence if CATALOGUE[e][5] != "verified"]
     if pending:
-        md(f'<section class="vc-card"><div class="vc-card-head vc-stack"><h2>Needs attention</h2><div class="vc-th-h" lang="th">ต้องแก้ไข</div></div>'
+        md(f'<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{t("Needs attention")}</h2>{sub_th("ต้องแก้ไข")}</div>'
            f'<ul class="vc-list">{"".join(evidence_item(e, False) for e in pending)}</ul></section>')
 
-    missing = [e for e in UPLOADABLE if e not in st.session_state.evidence
-               and CATALOGUE[e][5] == "verified"]
+    missing = [e for e in UPLOADABLE if e not in st.session_state.evidence and CATALOGUE[e][5] == "verified"]
     if missing:
-        md('<div class="vc-section vc-stack"><h2>Raise your score next</h2><div class="vc-th-h" lang="th">เพิ่มคะแนนของคุณ</div></div>')
+        md(f'<div class="vc-section vc-stack"><h2>{t("Raise your score next")}</h2>{sub_th("เพิ่มคะแนนของคุณ")}</div>')
         for e in sorted(missing, key=lambda x: -CATALOGUE[x][4])[:3]:
-            _row(e, sub=f"Could add up to +{CATALOGUE[e][4]} · {CATALOGUE[e][3]}")
+            _row(e, sub=t("Could add up to +{pts} · {detail}", pts=CATALOGUE[e][4], detail=t(CATALOGUE[e][3])))
 
 
 def _row(eid: str, sub: str | None = None) -> None:
     group, title, th, detail, pts, status, mi, reason = CATALOGUE[eid]
     added = eid in st.session_state.evidence
-    added_note = ("Not counted · personal transfers are left out" if status == "rejected"
-                  else "Added · checking" if status == "checking" else "Added · " + detail)
+    added_note = (t("Not counted · personal transfers are left out") if status == "rejected"
+                  else t("Added · checking") if status == "checking" else t("Added · {detail}", detail=t(detail)))
     with st.container(key=f"row-{eid}-{status}-{sub is not None}"):
-        st.button(f"{title}  \n:gray[{added_note if added else (sub or detail)}]", icon=mi, width="stretch",
+        st.button(f"{title_of(eid)}  \n:gray[{added_note if added else (sub or t(detail))}]", icon=mi, width="stretch",
                   disabled=added, on_click=add_evidence, args=(eid,), key=f"btn-{eid}-{sub is not None}")
 
 
+# ── Evidence ─────────────────────────────────────────────────────────────
 def mini_score() -> None:
     """Compact score tile pinned to the top of Evidence, so a judge sees the score move as you tap."""
     compact(score(st.session_state.evidence), "mini")
@@ -204,27 +244,27 @@ def mini_score() -> None:
 
 def evidence() -> None:
     mini_score()
-    md("""<h1 class="vc-title">Add evidence</h1>
-          <div class="vc-sub">เพิ่มหลักฐาน · Tap a document to add a sample. In a real app you’d
-          photograph it or connect your account.</div>""")
+    md(f"""<h1 class="vc-title">{t("Add evidence")}</h1>
+          <div class="vc-sub">{lead("เพิ่มหลักฐาน", "Tap a document to add a sample. In a real app you’d photograph it or connect your account.")}</div>""")
     for g in GROUPS:
         ids = [e for e in UPLOADABLE if CATALOGUE[e][0] == g]
         if not ids:
             continue
-        md(f'<div class="vc-section vc-stack"><h2>{esc(g)}</h2><div class="vc-th-h" lang="th">{GROUP_TH[g]}</div></div>')
+        md(f'<div class="vc-section vc-stack"><h2>{t(g)}</h2>{sub_th(GROUP_TH[g])}</div>')
         for e in ids:
             _row(e)
 
     ev = st.session_state.evidence
-    md(f'<div class="vc-section"><h2>Your evidence</h2><span class="vc-th">{len(ev)} added</span></div>')
+    md(f'<div class="vc-section"><h2>{t("Your evidence")}</h2><span class="vc-th">{t("{n} added", n=len(ev))}</span></div>')
     if ev:
         md(f'<section class="vc-card"><ul class="vc-list">{"".join(evidence_item(e) for e in reversed(ev))}</ul></section>')
     else:
         md('<section class="vc-card"><div class="vc-note">' + icon("info", 18, 1.75) +
-           '<span>Nothing added yet. Start with a bill you pay every month, such as electricity or your phone.'
+           f'<span>{t("Nothing added yet. Start with a bill you pay every month, such as electricity or your phone.")}'
            '</span></div></section>')
 
 
+# ── Profile ──────────────────────────────────────────────────────────────
 def _report(r: ScoreResult, p: dict) -> bytes:
     lines = ["VENDORCREDIT SCORE REPORT", "Demo with sample documents. Not a real credit report.", "",
              f"Name:     {p['name']}", f"Profile:  {p['kind']}", f"Date:     {date.today().isoformat()}", ""]
@@ -240,84 +280,80 @@ def _report(r: ScoreResult, p: dict) -> bytes:
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-GROUP_ICON = {"Bills": "receipt_long", "Housing": "home", "Income": "payments", "Collateral": "account_balance"}
-
-
 def profile() -> None:
     p = PERSONAS[st.session_state.persona]
     ev = st.session_state.evidence
     r = score(ev)
-    issued = date.today().strftime("%-d %b %Y")
     not_counted = [e for e in ev if CATALOGUE[e][5] != "verified"]
 
-    md("""<h1 class="vc-title">Your score report</h1>
-          <div class="vc-sub">รายงานคะแนนเครดิต · Share it with any bank or lender you choose.</div>""")
+    md(f"""<h1 class="vc-title">{t("Your score report")}</h1>
+          <div class="vc-sub">{lead("รายงานคะแนนเครดิต", "Share it with any bank or lender you choose.")}</div>""")
 
-    # The report as an object: a navy card you could hand to a lender
-    name = "New applicant" if st.session_state.persona == "new" else p["name"]
     if r.score is not None:
-        center = f'<span class="vc-ring-num md">{r.score}</span><span class="vc-ring-of">of 850</span>'
+        center = f'<span class="vc-ring-num md">{r.score}</span><span class="vc-ring-of">{t("of 850")}</span>'
         face = ring(r.score, r.score, "md", center)
-        band = f'<span class="vc-band">{esc(r.band_label)} · {esc(r.band)}</span>'
+        band = f'<span class="vc-band">{esc(band_text(r))} · {esc(r.band)}</span>'
     else:
         face = ('<div class="vc-report-empty" aria-hidden="true">'
-                f'<span>{r.needed}</span><small>to go</small></div>')
-        band = '<span class="vc-band muted">Not yet scored</span>'
-    meta = [("Issued", issued if r.score is not None else "Not yet"), ("Verified", str(len(r.counted))), ("Not counted", str(len(not_counted)))]
+                f'<span>{r.needed}</span><small>{t("to go")}</small></div>')
+        band = f'<span class="vc-band muted">{t("Not yet scored")}</span>'
+    meta = [(t("Issued"), fdate(date.today()) if r.score is not None else t("Not yet")),
+            (t("Verified"), str(len(r.counted))), (t("Not counted"), str(len(not_counted)))]
     meta_html = "".join(f"<div><dt>{k}</dt><dd class='vc-num'>{esc(v)}</dd></div>" for k, v in meta)
     md(f"""
-    <section class="vc-report-card" aria-label="Score report card">
-      <div class="vc-rc-top"><span>VendorCredit score report</span><span class="vc-sample on-navy">Sample</span></div>
+    <section class="vc-report-card" aria-label="{esc(t('VendorCredit score report'))}">
+      <div class="vc-rc-top"><span>{t("VendorCredit score report")}</span><span class="vc-sample on-navy">{t("Sample")}</span></div>
       <div class="vc-rc-main">{face}
-        <div class="vc-rc-who"><b>{esc(name)}</b><span>{esc(p['kind']).replace(' · ', '<br>')}</span>{band}</div></div>
+        <div class="vc-rc-who"><b>{esc(person_name(p))}</b><span>{esc(t(p['kind'])).replace(' · ', '<br>')}</span>{band}</div></div>
       <dl class="vc-rc-meta">{meta_html}</dl>
       <div class="vc-flag" aria-hidden="true"></div>
     </section>""")
 
-    st.download_button("Download score report", data=_report(r, p), type="primary", icon=":material/download:",
+    st.download_button(t("Download score report"), data=_report(r, p), type="primary", icon=":material/download:",
                        file_name=f"VendorCredit_score_{st.session_state.persona}.txt", mime="text/plain",
                        width="stretch", disabled=r.score is None, key="dl-report")
     if r.score is None:
-        md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>Add {r.needed} more verified '
-           f'piece{"s" if r.needed != 1 else ""} of evidence to unlock your report.</span></div>')
+        md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>'
+           f'{tp("Add {n} more verified piece(s) of evidence to unlock your report.", r.needed)}</span></div>')
 
-    # What the report is built from, by type
     rows = []
     for g in GROUPS:
         ids = [e for e in ev if CATALOGUE[e][0] == g]
         ok = [e for e in ids if CATALOGUE[e][5] == "verified"]
         pts = sum(CATALOGUE[e][4] for e in ok)
         if ids:
-            sub = f"{len(ok)} verified" + (f" · {len(ids) - len(ok)} not counted" if len(ids) > len(ok) else "")
+            sub = t("{n} verified", n=len(ok)) + (t(" · {n} not counted", n=len(ids) - len(ok)) if len(ids) > len(ok) else "")
             right = f'<span class="vc-pts">+{pts}</span>' if ok else '<span class="vc-pts zero">+0</span>'
         else:
-            sub, right = "Nothing added yet", '<span class="vc-pts zero">—</span>'
+            sub, right = t("Nothing added yet"), '<span class="vc-pts zero">—</span>'
+        th_line = "" if thai() else f'<span class="vc-th" lang="th">{GROUP_TH[g]}</span>'
         rows.append(f"""<li><span class="vc-tile-sym sm" aria-hidden="true">{GROUP_ICON[g]}</span>
-            <div class="vc-li-main"><div class="vc-li-title">{esc(g)}<span class="vc-th" lang="th">{GROUP_TH[g]}</span></div>
+            <div class="vc-li-main"><div class="vc-li-title">{esc(t(g))}{th_line}</div>
             <div class="vc-li-sub">{sub}</div></div>{right}</li>""")
-    md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>What your report includes</h2>
-         <div class="vc-th-h" lang="th">สิ่งที่อยู่ในรายงาน</div></div>
+    md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{t("What your report includes")}</h2>
+         {sub_th("สิ่งที่อยู่ในรายงาน")}</div>
          <ul class="vc-list vc-list-center">{"".join(rows)}</ul></section>""")
 
     if not_counted:
-        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>Left out of your score</h2>
-             <div class="vc-th-h" lang="th">ไม่นับรวมในคะแนน</div></div>
+        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{t("Left out of your score")}</h2>
+             {sub_th("ไม่นับรวมในคะแนน")}</div>
              <ul class="vc-list vc-list-sm">{"".join(evidence_item(e, False) for e in not_counted)}</ul></section>""")
 
     md('<section class="vc-card"><div class="vc-note">' + icon("lock", 18, 1.75) +
-       '<span><b>Only summaries are shared.</b> Account numbers, names of the people who pay you, and photos of '
-       'your documents stay on your phone.</span></div></section>')
+       f'<span><b>{t("Only summaries are shared.")}</b> '
+       f'{t("Account numbers, names of the people who pay you, and photos of your documents stay on your phone.")}</span></div></section>')
 
-    md('<div class="vc-section vc-stack"><h2>Demo person</h2>'
-       '<div class="vc-th-h">Switch the sample person for the demo. This resets their evidence.</div></div>')
+    md(f'<div class="vc-section vc-stack"><h2>{t("Demo person")}</h2>'
+       f'<div class="vc-th-h">{t("Switch the sample person for the demo. This resets their evidence.")}</div></div>')
     choice = st.segmented_control("Demo person", list(PERSONAS), format_func=lambda k: {
-        "somchai": "Somchai", "nok": "Nok", "new": "New user"}[k],
+        "somchai": t("Somchai"), "nok": t("Nok"), "new": t("New user")}[k],
         default=st.session_state.persona, key="persona_pick", label_visibility="collapsed")
     if choice and choice != st.session_state.persona:
         set_persona(choice)
         st.rerun()
 
 
+# ── Report ───────────────────────────────────────────────────────────────
 def report() -> None:
     """Report tab: a preview of every payment behind the score, and the PDF statement."""
     p = PERSONAS[st.session_state.persona]
@@ -325,94 +361,224 @@ def report() -> None:
     r = score(ev)
     sections = ledger.build(ev)
     s = ledger.summary(sections)
-    md("""<h1 class="vc-title">Your statement</h1>
-          <div class="vc-sub">รายการชำระเงิน · Every bill, payment and sale behind your score, as a PDF.</div>""")
+    md(f"""<h1 class="vc-title">{t("Your statement")}</h1>
+          <div class="vc-sub">{lead("รายการชำระเงิน", "Every bill, payment and sale behind your score, as a PDF.")}</div>""")
 
-    score_line = f"{r.score} · {r.band_label}" if r.score else "Not yet scored"
-    period = f"{s['start'].strftime('%-d %b %Y')} – {s['end'].strftime('%-d %b %Y')}" if sections else "No payments yet"
-    cells = [("Bills on time", f"{s['bills_on_time']} of {s['bills_total']}" if s["bills_total"] else "—"),
-             ("Housing on time", f"{s['housing_on_time']} of {s['housing_total']}" if s["housing_total"] else "—"),
-             ("Business sales", thb(s["sales_total"]) if s["sales_total"] else "—"),
-             ("Credit score", score_line)]
+    score_line = f"{r.score} · {band_text(r)}" if r.score else t("Not yet scored")
+    period = f"{fdate(s['start'])} – {fdate(s['end'])}" if sections else t("No payments yet")
+    cells = [(t("Bills on time"), t("{a} of {b}", a=s["bills_on_time"], b=s["bills_total"]) if s["bills_total"] else "—"),
+             (t("Housing on time"), t("{a} of {b}", a=s["housing_on_time"], b=s["housing_total"]) if s["housing_total"] else "—"),
+             (t("Business sales"), thb(s["sales_total"]) if s["sales_total"] else "—"),
+             (t("Credit score"), score_line)]
     grid = "".join(f"<div><dt>{k}</dt><dd class='vc-num'>{esc(v)}</dd></div>" for k, v in cells)
-    md(f"""<section class="vc-report-card vc-statement" aria-label="Statement summary">
-        <div class="vc-rc-top"><span>Payment statement</span><span class="vc-sample on-navy">Sample</span></div>
+    md(f"""<section class="vc-report-card vc-statement" aria-label="{esc(t('Payment statement'))}">
+        <div class="vc-rc-top"><span>{t("Payment statement")}</span><span class="vc-sample on-navy">{t("Sample")}</span></div>
         <div class="vc-st-period">{esc(period)}</div>
         <dl class="vc-st-grid">{grid}</dl>
         <div class="vc-flag" aria-hidden="true"></div></section>""")
 
-    name = "New applicant" if st.session_state.persona == "new" else p["name"]
-    pdf = build_pdf(name, p["kind"], sections, score_line)
-    st.download_button("Download PDF statement", data=pdf, type="primary", icon=":material/picture_as_pdf:",
+    pdf = build_pdf(p["name"] if st.session_state.persona != "new" else "New applicant", p["kind"], sections,
+                    f"{r.score} · {r.band_label}" if r.score else "Not yet scored")
+    st.download_button(t("Download PDF statement"), data=pdf, type="primary", icon=":material/picture_as_pdf:",
                        file_name=f"VendorCredit_statement_{st.session_state.persona}.pdf", mime="application/pdf",
                        width="stretch", disabled=not sections, key="dl-statement")
     if not sections:
-        md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>Add a bill, rent or mortgage payment, '
-           f'or your business sales, and they will be listed here.</span></div>')
+        md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>'
+           f'{t("Add a bill, rent or mortgage payment, or your business sales, and they will be listed here.")}</span></div>')
         return
 
-    _send_to_bank(name)
+    _send_to_bank()
 
     chip = {"On time": "verified", "Counted": "verified", "Late": "checking", "Checking": "checking", "Excluded": "rejected"}
     for sec in sections:
         latest = sorted(sec.rows, key=lambda row: row.when, reverse=True)[:3]
-        items = "".join(f"""<li><div class="vc-li-main"><div class="vc-li-title">{esc(row.what)}</div>
-            <div class="vc-li-sub">{esc(row.when.strftime('%-d %b %Y'))} · {esc(row.payee)}</div></div>
+        items = "".join(f"""<li><div class="vc-li-main"><div class="vc-li-title">{esc(tr_label(row.what))}</div>
+            <div class="vc-li-sub">{esc(fdate(row.when))} · {esc(t(row.payee))}</div></div>
             <div class="vc-st-right"><span class="vc-st-amt vc-num">{thb(row.amount) if row.amount else '—'}</span>
-            <span class="vc-chip {chip.get(row.status, 'rejected')}">{esc(row.status)}</span></div></li>""" for row in latest)
+            <span class="vc-chip {chip.get(row.status, 'rejected')}">{esc(t(row.status))}</span></div></li>""" for row in latest)
         more = len(sec.rows) - len(latest)
-        foot = f'<div class="vc-st-more">+ {more} more in the PDF</div>' if more > 0 else ""
-        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{esc(sec.title)}</h2>
-             <div class="vc-th-h" lang="th">{esc(sec.thai)} · {len(sec.rows)} listed</div></div>
+        foot = f'<div class="vc-st-more">{t("+ {n} more in the PDF", n=more)}</div>' if more > 0 else ""
+        head_sub = t("{n} listed", n=len(sec.rows)) if thai() else f"{sec.thai} · {len(sec.rows)} listed"
+        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{esc(sec.thai if thai() else sec.title)}</h2>
+             <div class="vc-th-h" lang="th">{esc(head_sub)}</div></div>
              <ul class="vc-list vc-list-center">{items}</ul>{foot}</section>""")
 
 
-BANKS = {
-    "bbl": ("Bangkok Bank", "ธนาคารกรุงเทพ"),
-    "kbank": ("Kasikornbank", "ธนาคารกสิกรไทย"),
-    "scb": ("SCB (Siam Commercial Bank)", "ธนาคารไทยพาณิชย์"),
-    "ktb": ("Krungthai Bank", "ธนาคารกรุงไทย"),
-    "hsbc": ("HSBC", "เอชเอสบีซี"),
-    "barclays": ("Barclays", "บาร์เคลย์ส"),
-}
-
-
-def _send(name: str) -> None:
-    from datetime import datetime
+def _send() -> None:
     key = st.session_state.get("bank_pick")
     if not key:
         return
     sent = st.session_state.setdefault("sent", [])
     ref = f"VC-{datetime.now():%y%m%d}-{len(sent) + 1:03d}{key[:2].upper()}"
-    sent.append((key, datetime.now().strftime("%-d %b, %H:%M"), ref))
-    st.toast(f"Statement sent to {BANKS[key][0]} · ref {ref}", icon=":material/send:")
+    sent.append((key, datetime.now(), ref))
+    st.toast(t("Statement sent to {bank} · ref {ref}", bank=bank(key), ref=ref), icon=":material/send:")
 
 
-def _send_to_bank(name: str) -> None:
+def _when(dt) -> str:
+    if not isinstance(dt, datetime):  # older sessions stored a preformatted string
+        return str(dt)
+    return f"{fdate(dt.date(), with_year=False)}, {dt:%H:%M}"
+
+
+def _send_to_bank() -> None:
     """Share the statement with a partner bank (demo: nothing leaves the app)."""
     with st.container(key="panel-send"):
-        md("""<div class="vc-card-head vc-stack"><h2>Send to a bank</h2>
-              <div class="vc-th-h" lang="th">ส่งให้ธนาคาร · Partner banks are illustrative for this demo</div></div>""")
-        st.selectbox("Bank", list(BANKS), key="bank_pick", index=None, placeholder="Choose a bank",
-                     format_func=lambda k: f"{BANKS[k][0]} · {BANKS[k][1]}", label_visibility="collapsed")
+        md(f"""<div class="vc-card-head vc-stack"><h2>{t("Send to a bank")}</h2>
+              <div class="vc-th-h" lang="th">{lead("ส่งให้ธนาคาร", "Partner banks are illustrative for this demo")}</div></div>""")
+        st.selectbox("Bank", list(BANKS), key="bank_pick", index=None, placeholder=t("Choose a bank"),
+                     format_func=lambda k: BANKS[k][1] if thai() else f"{BANKS[k][0]} · {BANKS[k][1]}",
+                     label_visibility="collapsed")
         pick = st.session_state.get("bank_pick")
-        consent = (f"{BANKS[pick][0]} will receive this statement and your score summary. "
-                   if pick else "Pick a bank to see what it will receive. ")
-        md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{esc(consent)}No account numbers, customer names '
-           f'or document photos are shared. Demo: nothing is actually sent.</span></div>')
-        st.button("Send statement", type="primary", icon=":material/send:", width="stretch",
-                  disabled=not pick, on_click=_send, args=(name,), key="send-btn")
+        consent = (t("{bank} will receive this statement and your score summary. ", bank=bank(pick)) if pick
+                   else t("Pick a bank to see what it will receive. "))
+        md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{esc(consent)}'
+           f'{t("No account numbers, customer names or document photos are shared. Demo: nothing is actually sent.")}</span></div>')
+        st.button(t("Send statement"), type="primary", icon=":material/send:", width="stretch",
+                  disabled=not pick, on_click=_send, key="send-btn")
         sent = st.session_state.get("sent", [])
         if sent:
             rows = "".join(f"""<li><span class="vc-tile-sym sm" aria-hidden="true">account_balance</span>
-                <div class="vc-li-main"><div class="vc-li-title">{esc(BANKS[k][0])}</div>
-                <div class="vc-li-sub">Sent {esc(t)} · ref {esc(ref)}</div></div>
-                <span class="vc-chip verified">{icon("check", 14, 2.25)}Sent</span></li>""" for k, t, ref in reversed(sent))
-            md(f'<div class="vc-sent-head">Sent to</div><ul class="vc-list vc-list-center">{rows}</ul>')
+                <div class="vc-li-main"><div class="vc-li-title">{esc(bank(k))}</div>
+                <div class="vc-li-sub">{esc(t("Sent {t} · ref {ref}", t=_when(when), ref=ref))}</div></div>
+                <span class="vc-chip verified">{icon("check", 14, 2.25)}{t("Sent")}</span></li>""" for k, when, ref in reversed(sent))
+            md(f'<div class="vc-sent-head">{t("Sent to")}</div><ul class="vc-list vc-list-center">{rows}</ul>')
 
 
-def thb(x: float) -> str:
-    return f"฿{x:,.0f}"
+# ── Settings ─────────────────────────────────────────────────────────────
+def _link_promptpay() -> None:
+    raw = re.sub(r"\D", "", st.session_state.get("pp_input", ""))
+    if len(raw) == 10 and raw.startswith("0"):
+        st.session_state.promptpay = raw
+        st.session_state.pp_error = False
+        st.toast(t("PromptPay linked"), icon=":material/link:")
+    else:
+        st.session_state.pp_error = True
+
+
+def _unlink_promptpay() -> None:
+    st.session_state.promptpay = None
+    st.toast(t("PromptPay unlinked"), icon=":material/link_off:")
+
+
+def _revoke(i: int) -> None:
+    sent = st.session_state.get("sent", [])
+    if 0 <= i < len(sent):
+        k = sent.pop(i)[0]
+        st.toast(t("Access revoked for {bank}", bank=bank(k)), icon=":material/block:")
+
+
+def _delete_all() -> None:
+    for k in ("sent", "promptpay"):
+        st.session_state.pop(k, None)
+    st.session_state.evidence = []
+    st.session_state.persona = "new"
+    st.session_state.prev_score = None
+    st.session_state.confirm_delete = False
+    st.toast(t("Your data was deleted"), icon=":material/delete:")
+
+
+def _sign_out() -> None:
+    st.session_state.signed_out = True
+
+
+def _sign_in() -> None:
+    st.session_state.signed_out = False
+    st.session_state.tab = "Home"
+
+
+def _set_lang() -> None:
+    st.session_state.lang = st.session_state.lang_pick or st.session_state.get("lang", "en")
+
+
+def _panel_head(title: str, thai_title: str, note: str = "") -> None:
+    sub = t(note) if thai() else (f"{thai_title} · {note}" if note else thai_title)
+    md(f'<div class="vc-card-head vc-stack"><h2>{t(title)}</h2><div class="vc-th-h">{esc(sub)}</div></div>')
+
+
+def settings() -> None:
+    md(f"""<h1 class="vc-title">{t("Settings")}</h1>""")
+
+    with st.container(key="panel-lang"):
+        _panel_head("Language", "ภาษา", "Choose the app language.")
+        st.segmented_control("Language", ["en", "th"], key="lang_pick", default=st.session_state.get("lang", "en"),
+                             format_func=lambda k: {"en": "English", "th": "ไทย"}[k],
+                             on_change=_set_lang, label_visibility="collapsed")
+
+    with st.container(key="panel-pp"):
+        _panel_head("PromptPay", "พร้อมเพย์", "Link your PromptPay so sales can be read automatically.")
+        num = st.session_state.get("promptpay")
+        if num:
+            md(f"""<ul class="vc-list vc-list-center"><li><span class="vc-tile-sym sm" aria-hidden="true">qr_code_2</span>
+                <div class="vc-li-main"><div class="vc-li-title">{num[:2]}x-xxx-{num[-4:]}</div>
+                <div class="vc-li-sub">{t("Demo: no real account is connected.")}</div></div>
+                <span class="vc-chip verified">{icon("check", 14, 2.25)}{t("Linked")}</span></li></ul>""")
+            st.button(t("Unlink"), on_click=_unlink_promptpay, width="stretch", key="pp-unlink")
+        else:
+            st.text_input(t("Mobile number linked to PromptPay"), key="pp_input", placeholder="08x-xxx-xxxx",
+                          max_chars=12)
+            if st.session_state.get("pp_error"):
+                md(f'<div class="vc-field-error">{t("Enter a 10-digit mobile number starting with 0.")}</div>')
+            st.button(t("Link PromptPay"), type="primary", icon=":material/link:", on_click=_link_promptpay,
+                      width="stretch", key="pp-link")
+            md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("Demo: no real account is connected.")}</span></div>')
+
+    with st.container(key="panel-banks"):
+        _panel_head("Banks with access", "ธนาคารที่เข้าถึงข้อมูล")
+        sent = st.session_state.get("sent", [])
+        if not sent:
+            md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("You haven’t shared your statement with a bank yet.")}</span></div>')
+        for i, (k, when, ref) in enumerate(sent):
+            c1, c2 = st.columns([3, 1.3], vertical_alignment="center")
+            with c1:
+                md(f'<div class="vc-li-title">{esc(bank(k))}</div>'
+                   f'<div class="vc-li-sub">{esc(t("Sent {t} · ref {ref}", t=_when(when), ref=ref))}</div>')
+            with c2:
+                st.button(t("Revoke"), key=f"revoke-{i}-{ref}", on_click=_revoke, args=(i,), width="stretch")
+
+    with st.container(key="panel-notify"):
+        _panel_head("Notifications", "การแจ้งเตือน")
+        st.toggle(t("Bill reminders"), value=True, key="n_bills", help=t("A nudge 3 days before a bill is due."))
+        st.toggle(t("Score changes"), value=True, key="n_score", help=t("When new evidence moves your score."))
+
+    with st.container(key="panel-data"):
+        _panel_head("Your data", "ข้อมูลของคุณ",
+                    "Under Thailand’s PDPA you can see, download and delete what we hold about you.")
+        export = {"persona": st.session_state.persona, "evidence": st.session_state.evidence,
+                  "promptpay_linked": bool(st.session_state.get("promptpay")),
+                  "shared_with": [BANKS[k][0] for k, _, _ in st.session_state.get("sent", [])],
+                  "language": st.session_state.get("lang", "en"), "note": "Sample data from the VendorCredit demo"}
+        st.download_button(t("Download my data"), data=json.dumps(export, ensure_ascii=False, indent=2).encode("utf-8"),
+                           file_name="VendorCredit_my_data.json", mime="application/json", icon=":material/download:",
+                           width="stretch", key="dl-mydata")
+        if st.session_state.get("confirm_delete"):
+            md(f'<div class="vc-field-error">{t("This removes all your evidence and shares. It can’t be undone.")}</div>')
+            c1, c2 = st.columns(2)
+            with c1:
+                st.button(t("Cancel"), width="stretch", key="del-cancel",
+                          on_click=lambda: st.session_state.update(confirm_delete=False))
+            with c2:
+                st.button(t("Yes, delete everything"), width="stretch", key="del-yes", on_click=_delete_all)
+        else:
+            with st.container(key="danger-delete"):
+                st.button(t("Delete my data"), icon=":material/delete:", width="stretch", key="del-ask",
+                          on_click=lambda: st.session_state.update(confirm_delete=True))
+
+    with st.container(key="panel-help"):
+        _panel_head("Help & about", "ช่วยเหลือและเกี่ยวกับ")
+        md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("VendorCredit 0.9 · hackathon demo with sample data only.")} '
+           f'{t("Built by The Claudians of the Galaxy for the TSIN × OpenAI Codex Hackathon.")}</span></div>')
+
+    with st.container(key="danger-signout"):
+        st.button(t("Sign out"), icon=":material/logout:", width="stretch", on_click=_sign_out, key="sign-out")
+
+
+def signed_out() -> None:
+    md(f"""<section class="vc-signed-out">
+        <div class="vc-so-mark" aria-hidden="true">{icon("lock", 30, 2)}</div>
+        <h1 class="vc-title">{t("You’re signed out")}</h1>
+        <div class="vc-sub">{t("Your evidence stays on this phone until you sign in again.")}</div></section>""")
+    st.button(t("Sign in again"), type="primary", icon=":material/login:", width="stretch", on_click=_sign_in, key="sign-in")
+    md(f'<div class="vc-note vc-note-flat" style="justify-content:center">{t("Demo: no password is needed.")}</div>')
 
 
 def set_persona(key: str) -> None:
