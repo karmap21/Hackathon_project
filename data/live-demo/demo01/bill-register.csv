@@ -1,0 +1,4 @@
+vendor_id,bill_id,bill_type,payee,period,due_date,paid_date,amount_thb,amount_paid_thb,balance_due_thb,status,statement_date
+DEMO01,DEMO01-PHONE,phone,Demo Mobile Service,2026-11,2026-11-10,2026-11-08,520,520,0,Paid in full on time,2026-11-25
+DEMO01,DEMO01-ELECTRICITY,electricity,MEA,2026-11,2026-11-12,2026-11-10,1190,1190,0,Paid in full on time,2026-11-25
+DEMO01,DEMO01-RENT,rent,Demo Market Property,2026-11,2026-11-15,2026-11-13,4800,4800,0,Paid in full on time,2026-11-25

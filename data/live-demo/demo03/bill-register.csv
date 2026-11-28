@@ -1,0 +1,4 @@
+vendor_id,bill_id,bill_type,payee,period,due_date,paid_date,amount_thb,amount_paid_thb,balance_due_thb,status,statement_date
+DEMO03,DEMO03-PHONE,phone,Demo Mobile Service,2026-11,2026-11-10,,460,0,460,Unpaid,2026-11-25
+DEMO03,DEMO03-ELECTRICITY,electricity,MEA,2026-11,2026-11-12,,870,0,870,Unpaid,2026-11-25
+DEMO03,DEMO03-RENT,rent,Demo Market Property,2026-11,2026-11-15,,3900,0,3900,Unpaid,2026-11-25

@@ -1,0 +1,44 @@
+vendor_id,date,direction,amount,counterparty_ref,counterparty_kind,memo,tx_id,balance_thb
+DEMO03,2026-09-02,in,150,CUST-00-00,personal,PromptPay transfer,DEMO03-TX-0001,3350.00
+DEMO03,2026-09-03,in,580,CUST-00-01,personal,PromptPay transfer,DEMO03-TX-0002,3930.00
+DEMO03,2026-09-05,out,590,SUPPLIER,merchant,Stock and supplies,DEMO03-TX-0003,3340.00
+DEMO03,2026-09-07,out,120,GROCERY,merchant,Grocery shop,DEMO03-TX-0004,3220.00
+DEMO03,2026-09-08,in,450,CUST-00-02,personal,PromptPay transfer,DEMO03-TX-0005,3670.00
+DEMO03,2026-09-09,in,210,CUST-00-03,personal,PromptPay transfer,DEMO03-TX-0006,3880.00
+DEMO03,2026-09-09,in,390,FAMILY,personal,Family gift,DEMO03-TX-0007,4270.00
+DEMO03,2026-09-12,in,300,CUST-00-04,personal,PromptPay transfer,DEMO03-TX-0008,4570.00
+DEMO03,2026-09-16,out,150,HOME,merchant,Household shopping,DEMO03-TX-0009,4420.00
+DEMO03,2026-09-18,in,280,OWN,own_account,Move between own accounts,DEMO03-TX-0010,4700.00
+DEMO03,2026-09-20,in,420,CUST-00-05,personal,PromptPay transfer,DEMO03-TX-0011,5120.00
+DEMO03,2026-09-22,in,460,CUST-00-06,personal,PromptPay transfer,DEMO03-TX-0012,5580.00
+DEMO03,2026-09-24,in,370,CUST-00-07,personal,PromptPay transfer,DEMO03-TX-0013,5950.00
+DEMO03,2026-09-28,in,570,CUST-00-08,personal,PromptPay transfer,DEMO03-TX-0014,6520.00
+DEMO03,2026-10-02,in,790,CUST-01-00,personal,PromptPay transfer,DEMO03-TX-0015,7310.00
+DEMO03,2026-10-03,in,520,CUST-01-01,personal,PromptPay transfer,DEMO03-TX-0016,7830.00
+DEMO03,2026-10-05,out,1160,SUPPLIER,merchant,Stock and supplies,DEMO03-TX-0017,6670.00
+DEMO03,2026-10-06,in,730,CUST-01-02,personal,PromptPay transfer,DEMO03-TX-0018,7400.00
+DEMO03,2026-10-07,in,790,CUST-01-03,personal,PromptPay transfer,DEMO03-TX-0019,8190.00
+DEMO03,2026-10-07,out,130,GROCERY,merchant,Grocery shop,DEMO03-TX-0020,8060.00
+DEMO03,2026-10-09,in,220,FAMILY,personal,Family gift,DEMO03-TX-0021,8280.00
+DEMO03,2026-10-15,in,280,CUST-01-04,personal,PromptPay transfer,DEMO03-TX-0022,8560.00
+DEMO03,2026-10-16,out,430,HOME,merchant,Household shopping,DEMO03-TX-0023,8130.00
+DEMO03,2026-10-18,in,390,OWN,own_account,Move between own accounts,DEMO03-TX-0024,8520.00
+DEMO03,2026-10-22,in,2000,LENDER,lender,Loan disbursement,DEMO03-TX-0025,10520.00
+DEMO03,2026-10-26,in,380,CUST-01-05,personal,PromptPay transfer,DEMO03-TX-0026,10900.00
+DEMO03,2026-10-27,in,640,CUST-01-06,personal,PromptPay transfer,DEMO03-TX-0027,11540.00
+DEMO03,2026-10-28,in,880,CUST-01-07,personal,PromptPay transfer,DEMO03-TX-0028,12420.00
+DEMO03,2026-10-30,in,730,CUST-01-08,personal,PromptPay transfer,DEMO03-TX-0029,13150.00
+DEMO03,2026-11-03,in,480,CUST-02-00,personal,PromptPay transfer,DEMO03-TX-0030,13630.00
+DEMO03,2026-11-05,in,200,CUST-02-01,personal,PromptPay transfer,DEMO03-TX-0031,13830.00
+DEMO03,2026-11-05,out,760,SUPPLIER,merchant,Stock and supplies,DEMO03-TX-0032,13070.00
+DEMO03,2026-11-07,out,220,GROCERY,merchant,Grocery shop,DEMO03-TX-0033,12850.00
+DEMO03,2026-11-09,in,630,FAMILY,personal,Family gift,DEMO03-TX-0034,13480.00
+DEMO03,2026-11-12,in,340,CUST-02-02,personal,PromptPay transfer,DEMO03-TX-0035,13820.00
+DEMO03,2026-11-14,in,740,CUST-02-03,personal,PromptPay transfer,DEMO03-TX-0036,14560.00
+DEMO03,2026-11-16,in,430,CUST-02-04,personal,PromptPay transfer,DEMO03-TX-0037,14990.00
+DEMO03,2026-11-16,out,350,HOME,merchant,Household shopping,DEMO03-TX-0038,14640.00
+DEMO03,2026-11-17,in,710,CUST-02-05,personal,PromptPay transfer,DEMO03-TX-0039,15350.00
+DEMO03,2026-11-18,in,350,OWN,own_account,Move between own accounts,DEMO03-TX-0040,15700.00
+DEMO03,2026-11-21,in,540,CUST-02-06,personal,PromptPay transfer,DEMO03-TX-0041,16240.00
+DEMO03,2026-11-22,in,550,CUST-02-07,personal,PromptPay transfer,DEMO03-TX-0042,16790.00
+DEMO03,2026-11-24,in,180,CUST-02-08,personal,PromptPay transfer,DEMO03-TX-0043,16970.00
