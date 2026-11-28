@@ -11,9 +11,9 @@ import math
 import streamlit as st
 
 TOKENS = {
-    "canvas": (96.6, 0.005, 275),     # light grey page ground
+    "canvas": (96.4, 0.019, 84),      # warm cream page ground
     "surface": (100, 0, 0),
-    "sunken": (94.2, 0.008, 275),     # wells and tracks on white
+    "sunken": (94.3, 0.016, 82),      # warm wells and icon tiles on white
     "ink": (21, 0.035, 280),          # navy-black text
     "ink-2": (46, 0.025, 280),        # secondary text (≈7:1 on canvas)
     "ink-3": (55, 0.02, 280),         # meta text (≈5:1 on white)
@@ -105,8 +105,11 @@ CSS = """
 
 :root {
 %(vars)s
-  --hair: rgb(20 22 60 / 0.09);
-  --hair-strong: rgb(20 22 60 / 0.15);
+  --hair: rgb(70 50 20 / 0.09);
+  --hair-strong: rgb(70 50 20 / 0.15);
+  /* Warm, layered elevation so white tiles lift off the cream */
+  --lift: 0 1px 2px rgb(70 50 20 / 0.06), 0 4px 10px -4px rgb(70 50 20 / 0.08), 0 18px 36px -18px rgb(70 50 20 / 0.22);
+  --lift-sm: 0 1px 2px rgb(70 50 20 / 0.06), 0 8px 20px -12px rgb(70 50 20 / 0.20);
   --font: "Anuphan", -apple-system, BlinkMacSystemFont, "Sukhumvit Set", "Thonburi", "Noto Sans Thai", sans-serif;
   /* Radii. Nested radius = outer − padding */
   --r-card: 28px; --pad-card: 22px;
@@ -130,7 +133,7 @@ html, body, .stApp { font-family: var(--font); color: var(--ink); background: va
 /* Chrome off; phone-width column */
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"],
 [data-testid="stStatusWidget"], [data-testid="stHeader"] { display: none !important; }
-.block-container { max-width: 480px; padding: 18px 18px calc(108px + env(safe-area-inset-bottom)) !important; }
+.block-container { max-width: 480px; padding: 18px 18px calc(112px + env(safe-area-inset-bottom)) !important; }
 [data-testid="stVerticalBlock"] { gap: 14px; }
 
 /* Header */
@@ -145,8 +148,12 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 
 /* Hero score card */
 .vc-hero { position: relative; overflow: hidden; border-radius: var(--r-card); color: white;
-  background: %(pattern)s, var(--navy); padding: var(--pad-card) var(--pad-card) calc(var(--pad-card) + 18px);
-  box-shadow: 0 18px 40px -22px oklch(29%% 0.085 282 / 0.7); }
+  background: %(pattern)s,
+    radial-gradient(in oklch 90%% 70%% at 100%% 0%%, oklch(62%% 0.15 150 / 0.32), transparent 70%%),
+    radial-gradient(in oklch 80%% 60%% at 0%% 100%%, oklch(64%% 0.17 40 / 0.30), transparent 70%%),
+    var(--navy);
+  padding: var(--pad-card) var(--pad-card) calc(var(--pad-card) + 18px);
+  box-shadow: 0 2px 4px oklch(29%% 0.085 282 / 0.15), 0 24px 48px -22px oklch(29%% 0.085 282 / 0.65); }
 .vc-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .vc-hero-label { font-size: 0.95rem; font-weight: 500; color: rgb(255 255 255 / 0.78); }
 .vc-band { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--r-pill); padding: 5px 12px;
@@ -263,7 +270,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 
 /* Cards and lists */
 .vc-card { background: var(--surface); border-radius: var(--r-card); padding: var(--pad-card);
-  border: 1px solid var(--hair); box-shadow: 0 1px 2px rgb(20 22 60 / 0.04); }
+  border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--lift); }
 .vc-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 .vc-card h2, .vc-section h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.015em; margin: 0; padding: 0; line-height: 1.25; }
 .vc-section { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 8px; }
@@ -318,8 +325,8 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 
 /* Evidence rows: buttons that look like list rows */
 [class*="st-key-row-"] .stButton > button { border-radius: var(--r-row); min-height: 76px; justify-content: flex-start;
-  text-align: left; padding: var(--pad-row) 48px var(--pad-row) var(--pad-row); border: 1px solid var(--hair);
-  background: var(--surface); position: relative; }
+  text-align: left; padding: var(--pad-row) 48px var(--pad-row) var(--pad-row); border: 1px solid rgb(255 255 255 / 0.9);
+  background: var(--surface); position: relative; box-shadow: var(--lift-sm); }
 [class*="st-key-row-"] .stButton > button > div, [class*="st-key-row-"] .stButton > button > div > span {
   justify-content: flex-start; align-items: center; gap: 14px; width: 100%%; }
 [class*="st-key-row-"] .stButton > button > div > span > span:first-child { width: auto !important; height: auto !important; margin: 0 !important; }
@@ -332,7 +339,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
   color: var(--ink-2) !important; margin-top: 2px; }
 [class*="st-key-row-"] .stButton > button::after { content: ""; position: absolute; right: 20px; top: 50%%; width: 9px; height: 9px;
   border-right: 2px solid var(--ink-3); border-top: 2px solid var(--ink-3); transform: translateY(-50%%) rotate(45deg); }
-[class*="st-key-row-"] .stButton > button:disabled { opacity: 1; background: var(--sunken); border-color: transparent; color: var(--ink-2); cursor: default; }
+[class*="st-key-row-"] .stButton > button:disabled { opacity: 1; background: var(--sunken); border-color: transparent; color: var(--ink-2); cursor: default; box-shadow: none; }
 [class*="st-key-row-"] .stButton > button:disabled [data-testid="stIconMaterial"] { background: var(--surface); }
 [class*="st-key-row-"] .stButton > button:disabled::after { width: 16px; height: 8px; right: 18px; border: 0;
   border-left: 2.5px solid var(--ok); border-bottom: 2.5px solid var(--ok); transform: translateY(-70%%) rotate(-45deg); }
@@ -349,23 +356,42 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
   background: var(--navy) !important; color: white !important; border-color: transparent !important; }
 [data-testid="stButtonGroup"] button p { font-weight: 600; }
 
-/* Bottom tab bar */
-.st-key-tabbar { position: fixed !important; left: 0; right: 0; bottom: 0; z-index: 1000;
-  background: rgb(255 255 255 / 0.94); backdrop-filter: saturate(1.4) blur(14px);
-  border-top: 1px solid var(--hair); padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); }
-.st-key-tabbar .st-key-tab, .st-key-tabbar [data-testid="stButtonGroup"] { width: 100%% !important; max-width: 480px; margin: 0 auto; }
-.st-key-tabbar [role="radiogroup"] { display: flex !important; flex-wrap: nowrap !important; gap: 0 !important; width: 100%% !important; max-width: none !important; }
-.st-key-tabbar button { flex: 1 1 0 !important; max-width: none !important; min-height: 58px !important; border: 0 !important; padding: 4px 0 !important;
-  background: transparent !important; color: var(--ink-3) !important; border-radius: 14px !important; }
-.st-key-tabbar button > div > span { display: flex !important; flex-direction: column !important; align-items: center; gap: 2px !important; }
+/* Bottom tab bar: floating Liquid Glass capsule (functional layer only), oval lens on the selected tab */
+.st-key-tabbar { position: fixed !important; left: 50%%; transform: translateX(-50%%); z-index: 1000;
+  bottom: calc(12px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 28px)) !important;
+  padding: 6px; border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.42));
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(70 50 20 / 0.06),
+    0 2px 6px rgb(70 50 20 / 0.08), 0 18px 40px -16px rgb(70 50 20 / 0.35); }
+.st-key-tabbar .st-key-tab, .st-key-tabbar [data-testid="stButtonGroup"] { width: 100%% !important; margin: 0; }
+.st-key-tabbar [role="radiogroup"] { display: flex !important; flex-wrap: nowrap !important; gap: 4px !important;
+  width: 100%% !important; max-width: none !important; }
+.st-key-tabbar button { flex: 1 1 0 !important; max-width: none !important; min-height: 56px !important; border: 0 !important;
+  padding: 4px 0 !important; background: transparent !important; color: var(--ink-2) !important;
+  border-radius: 999px !important; box-shadow: none !important;
+  transition: background-color 220ms var(--ease), box-shadow 220ms var(--ease), color 160ms ease-out, transform 140ms var(--ease) !important; }
+.st-key-tabbar button > div > span { display: flex !important; flex-direction: column !important; align-items: center; gap: 1px !important; }
 .st-key-tabbar button > div { justify-content: center; }
-.st-key-tabbar button [data-testid="stIconMaterial"] { font-size: 26px; }
-.st-key-tabbar button p { font-size: 0.78rem !important; font-weight: 600; }
-.st-key-tabbar button[aria-checked="true"] { background: transparent !important; color: var(--navy) !important; }
+.st-key-tabbar button [data-testid="stIconMaterial"] { font-size: 25px; }
+.st-key-tabbar button p { font-size: 0.76rem !important; font-weight: 600; }
+.st-key-tabbar button:active { transform: scale(0.96); }
+/* The oval: a brighter glass lens with a specular top edge */
+.st-key-tabbar button[aria-checked="true"] { color: var(--navy) !important;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.72)) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(70 50 20 / 0.06),
+    0 1px 2px rgb(70 50 20 / 0.10), 0 6px 16px -6px rgb(70 50 20 / 0.28) !important; }
 .st-key-tabbar button[aria-checked="true"] [data-testid="stIconMaterial"] { color: var(--red); }
+/* Accessibility: solid bar when transparency is reduced or contrast is raised */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .st-key-tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-color: var(--hair-strong); }
+  .st-key-tabbar button[aria-checked="true"] { background: var(--sunken) !important; }
+}
 
 /* Toasts as an Android-style snackbar above the tab bar */
-[data-testid="stToastContainer"] { top: auto !important; bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+[data-testid="stToastContainer"] { top: auto !important; bottom: calc(92px + env(safe-area-inset-bottom)) !important;
   left: 50%% !important; right: auto !important; transform: translateX(-50%%) !important;
   width: min(456px, calc(100vw - 24px)) !important; max-width: none !important; margin: 0 !important; padding: 0 !important;
   align-items: stretch !important; }

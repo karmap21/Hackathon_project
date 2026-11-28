@@ -1,8 +1,8 @@
 [theme]
 base = "light"
 primaryColor = "#2b2e6e"
-backgroundColor = "#f8fbfd"
-secondaryBackgroundColor = "#f0f3f8"
+backgroundColor = "#f9f2e5"
+secondaryBackgroundColor = "#f2ebe0"
 textColor = "#161d29"
 
 [server]

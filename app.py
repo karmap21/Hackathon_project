@@ -30,6 +30,10 @@ if "persona" not in st.session_state:
     st.session_state.tab = tab if tab in TABS else "Home"
     st.session_state.still = qp.get("still") == "1"  # screenshots: final values, no motion
 st.session_state.setdefault("tab", "Home")
+# Re-tapping the selected tab deselects the segmented control (value None): stay where we were
+if st.session_state.tab not in TABS:
+    st.session_state.tab = st.session_state.get("last_tab", "Home")
+st.session_state.last_tab = st.session_state.tab
 if st.session_state.get("still"):
     st.markdown("<style>.vc-count,.vc-ring,.vc-delta{animation:none!important}"
                 ".vc-count{--vc-n:var(--to)!important}.vc-ring{--vc-fill:var(--fill)!important}</style>",
@@ -43,6 +47,3 @@ st.session_state.prev_score = screens.score(st.session_state.evidence).score
 with st.container(key="tabbar"):
     st.segmented_control("Navigation", list(TABS), key="tab", format_func=lambda t: f"{TABS[t]} {t}",
                          label_visibility="collapsed")
-if st.session_state.tab is None:  # a tab can't be deselected
-    st.session_state.tab = "Home"
-    st.rerun()

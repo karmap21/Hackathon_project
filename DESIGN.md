@@ -2,9 +2,9 @@
 name: VendorCredit
 description: A phone-first credit score built from everyday evidence, dressed in the Thai flag and temple gold.
 colors:
-  canvas: "oklch(96.6% 0.005 275)"
+  canvas: "oklch(96.4% 0.019 84)"
   surface: "oklch(100% 0 0)"
-  sunken: "oklch(94.2% 0.008 275)"
+  sunken: "oklch(94.3% 0.016 82)"
   ink: "oklch(21% 0.035 280)"
   ink-2: "oklch(46% 0.025 280)"
   ink-3: "oklch(55% 0.02 280)"
@@ -18,8 +18,8 @@ colors:
   wait-soft: "oklch(95.5% 0.045 80)"
   off: "oklch(50% 0.02 280)"
   off-soft: "oklch(94.5% 0.006 280)"
-  hair: "rgb(20 22 60 / 0.09)"
-  hair-strong: "rgb(20 22 60 / 0.15)"
+  hair: "rgb(70 50 20 / 0.09)"
+  hair-strong: "rgb(70 50 20 / 0.15)"
 typography:
   display:
     fontFamily: "Anuphan, -apple-system, BlinkMacSystemFont, Sukhumvit Set, Thonburi, Noto Sans Thai, sans-serif"
@@ -295,3 +295,11 @@ Inline SVGs (`icon()` in `views/theme.py`): 24-unit grid, round caps and joins. 
 - **Don't** lift white cards with real shadows. Only navy score surfaces float.
 - **Don't** put Thai or any label above a heading as a kicker. Translations go beneath.
 - **Don't** use `100vh`. Use `100dvh`.
+
+## Update, 28 Nov 13:45: cream ground, lifted tiles, Liquid Glass tab bar
+
+- **Ground:** warm cream (`canvas` oklch(96.4% 0.019 84), `sunken` oklch(94.3% 0.016 82)). Hairlines and shadows are tinted warm (rgb 70 50 20), not navy.
+- **Lift:** white tiles and evidence rows carry a layered warm shadow (`--lift`, `--lift-sm`) and a white hairline edge, so they sit visibly above the cream. Added rows drop their shadow because they're done.
+- **Hero glow:** the navy score tile adds two soft OKLCH radial glows (green top-right, orange bottom-left) that echo the ring's colours.
+- **Tab bar:** a floating 999px capsule (max 420px, 12px above the safe area) in Liquid Glass: a translucent white gradient, `backdrop-filter: blur(24px) saturate(1.8)`, a specular inset top edge and a soft drop shadow. The selected tab is an oval lens of brighter glass with its own highlight and shadow. Its icon turns flag red, and the labels stay monochrome. Glass is used **only** here (Apple's functional-layer rule). Reduce Transparency and Increase Contrast switch the bar to solid white.
+- Re-tapping the selected tab keeps the current tab, because the segmented control can be deselected.
