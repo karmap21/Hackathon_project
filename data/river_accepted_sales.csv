@@ -1,0 +1,4 @@
+tx_id,vendor_id,date,amount,source_type
+S08-0011297,S08,2026-05-01,55,business_sale
+S08-0011298,S08,2026-05-01,65,business_sale
+S08-0011299,S08,2026-05-01,75,business_sale

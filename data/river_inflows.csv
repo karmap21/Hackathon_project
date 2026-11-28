@@ -1,0 +1,6 @@
+vendor_id,amount,evidence_ref,tx_id,date,claimed_type,source_channel
+S08,55,E-S08-0011297,S08-0011297,2026-05-01,business_sale,promptpay_qr
+S08,65,E-S08-0011298,S08-0011298,2026-05-01,business_sale,promptpay_qr
+S08,75,E-S08-0011299,S08-0011299,2026-05-01,business_sale,promptpay_qr
+S08,2000,E-S08-0013137,S08-0013137,2026-10-31,personal_transfer,mixed_account
+S08,3000,E-S08-0013138,S08-0013138,2026-10-31,business_sale,mixed_account
