@@ -6,47 +6,77 @@
 <meta name="theme-color" content="#123e35">
 <title>VendorCredit · The Claudians of the Galaxy</title>
 <style>
-  :root { --paper:#fbf6e9; --ink:#103b32; --green:#136453; --light:#c8f2cc; --rule:#abc5b4; --sans:"Segoe UI",Arial,sans-serif; --serif:Georgia,"Times New Roman",serif; }
+  /* VendorCredit deck · design system in pitch/DESIGN.md (tokens from the app's DESIGN.md) */
+  @font-face { font-family:"Anuphan"; font-weight:100 700; font-display:swap; src:url("../static/fonts/anuphan-thai.woff2") format("woff2"); unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC; }
+  @font-face { font-family:"Anuphan"; font-weight:100 700; font-display:swap; src:url("../static/fonts/anuphan-latin-ext.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1EFF,U+20A0-20C4,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family:"Anuphan"; font-weight:100 700; font-display:swap; src:url("../static/fonts/anuphan-latin.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD; }
+  :root {
+    --paper: oklch(96.4% 0.019 84); --surface: oklch(100% 0 0); --ink: oklch(21% 0.035 280); --ink-2: oklch(46% 0.025 280);
+    --navy: oklch(29% 0.085 282); --navy-2: oklch(36% 0.09 282); --gold: oklch(83% 0.145 85); --red: oklch(50% 0.19 20);
+    --green: var(--navy); --light: var(--gold); --rule: rgb(70 50 20 / 0.14); --rule-dark: rgb(255 255 255 / 0.16);
+    --sans: "Anuphan", -apple-system, BlinkMacSystemFont, "Sukhumvit Set", "Noto Sans Thai", sans-serif; --serif: var(--sans);
+    --shadow: 0 1px 2px rgb(70 50 20 / .06), 0 18px 36px -18px rgb(70 50 20 / .22);
+  }
   * { box-sizing:border-box }
-  body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.4 var(--sans) }
-  body.dark { background:var(--ink) }
-  .slide { min-height:100vh; min-height:100svh; padding:clamp(25px,6vh,80px) 7vw 5.6rem; display:flex; flex-direction:column; justify-content:center; gap:clamp(14px,3vh,34px); max-width:1900px; margin:auto }
+  body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.4 var(--sans); min-height:100dvh }
+  body.dark { background:var(--navy) }
+  ::selection { background:var(--gold); color:var(--navy) }
+  .slide { position:relative; min-height:100vh; min-height:100dvh; padding:clamp(28px,6vh,96px) clamp(28px,6vw,96px) 6rem; display:flex; flex-direction:column; justify-content:center; gap:clamp(14px,3vh,36px); max-width:1920px; margin:auto }
   .slide[hidden] { display:none }
-  .dark-slide { color:var(--paper) }
-  .eyebrow { margin:0; font-weight:650; font-size:clamp(16px,1.55vw,27px); color:var(--green) }
-  .dark-slide .eyebrow,.dark-slide .accent { color:var(--light) }
+  /* Navy panel slides: soft OKLCH glows and the Thai flag band at the foot */
+  .dark-slide { color:#fff; background:
+      radial-gradient(in oklch 70% 60% at 100% 0%, oklch(62% 0.15 150 / 0.28), transparent 70%),
+      radial-gradient(in oklch 60% 50% at 0% 100%, oklch(64% 0.17 40 / 0.24), transparent 70%), var(--navy); max-width:none }
+  .dark-slide::after { content:""; position:absolute; left:0; right:0; bottom:0; height:22px;
+      background:linear-gradient(to bottom, var(--red) 0 16.66%, #fff 16.66% 33.33%, var(--navy-2) 33.33% 66.66%, #fff 66.66% 83.33%, var(--red) 83.33% 100%) }
+  .eyebrow { margin:0; font-weight:600; font-size:clamp(18px,1.6vw,30px); color:var(--ink-2); letter-spacing:0 }
+  .dark-slide .eyebrow { color:rgb(255 255 255 / .72) }
+  .dark-slide .accent { color:var(--gold) }
   h1,h2,p,figure,dl,dd { margin:0 }
-  h1,h2,.number { font-family:var(--serif); font-weight:400; line-height:1.04; letter-spacing:-.045em }
-  h1 { font-size:clamp(52px,min(7.9vw,13vh),154px); max-width:16ch }
-  h2 { font-size:clamp(40px,min(5.1vw,9vh),102px); max-width:23ch }
-  .lead { font-size:clamp(24px,2.55vw,49px); line-height:1.26; max-width:49ch }
-  .body { font-size:clamp(20px,1.85vw,35px); max-width:66ch }
-  .fine { font-size:clamp(15px,1.25vw,25px); max-width:85ch; line-height:1.45 }
+  h1,h2,.number { font-family:var(--sans); font-weight:700; line-height:1.06; letter-spacing:-.035em; text-wrap:balance }
+  h1 { font-size:clamp(52px,min(7.4vw,12.5vh),150px); max-width:16ch }
+  h2 { font-size:clamp(40px,min(4.8vw,8.6vh),96px); max-width:22ch; font-weight:650 }
+  .lead { font-size:clamp(26px,2.4vw,46px); line-height:1.3; max-width:46ch }
+  .body { font-size:clamp(24px,1.9vw,36px); line-height:1.4; max-width:60ch }
+  .fine { font-size:clamp(18px,1.3vw,26px); max-width:80ch; line-height:1.45; color:var(--ink-2) }
+  .dark-slide .fine { color:rgb(255 255 255 / .72) }
   .rule { border-top:1px solid var(--rule); padding-top:clamp(13px,2.3vh,26px) }
-  .quote { display:grid; grid-template-columns:1fr 1fr; gap:4vw; border-block:1px solid var(--rule); padding:clamp(16px,3.6vh,45px) 0 }
-  .quote dt,.profile dt { font-size:clamp(17px,1.55vw,29px); font-weight:600 }
-  .number { display:block; color:var(--green); font-size:clamp(45px,min(6vw,10vh),110px); margin-top:.14em; font-variant-numeric:lining-nums tabular-nums }
+  .dark-slide .rule { border-color:var(--rule-dark) }
+  /* Number panels read as app cards: white, 28px radius, soft lift */
+  .quote { display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,2vw,32px); padding:0; border:0 }
+  .quote > div { background:var(--surface); border-radius:28px; padding:clamp(20px,2.4vw,40px); border:1px solid rgb(255 255 255 / .9); box-shadow:var(--shadow) }
+  .quote dt,.profile dt { font-size:clamp(18px,1.5vw,28px); font-weight:600; color:var(--ink-2) }
+  .number { display:block; color:var(--navy); font-size:clamp(48px,min(6vw,10vh),120px); margin-top:.12em; font-variant-numeric:lining-nums tabular-nums }
+  .dark-slide .number { color:var(--gold) }
   .profile { max-width:1100px; border-top:1px solid var(--rule) }
-  .profile div { display:grid; grid-template-columns:minmax(9rem,1fr) 2.2fr; gap:2vw; align-items:baseline; border-bottom:1px solid var(--rule); padding:clamp(9px,2vh,25px) 0 }
-  .profile dd { font-size:clamp(18px,1.8vw,34px) }
-  .outcome { color:var(--light); font-family:var(--serif); font-size:clamp(32px,3.7vw,70px); line-height:1.1 }
+  .dark-slide .profile { border-color:var(--rule-dark) }
+  .profile div { display:grid; grid-template-columns:minmax(9rem,1fr) 2.2fr; gap:2vw; align-items:baseline; border-bottom:1px solid var(--rule); padding:clamp(10px,2vh,26px) 0 }
+  .dark-slide .profile div { border-color:var(--rule-dark) }
+  .dark-slide .profile dt { color:rgb(255 255 255 / .7) }
+  .profile dd { font-size:clamp(20px,1.8vw,34px) }
+  .outcome { color:var(--gold); font-family:var(--sans); font-weight:650; font-size:clamp(32px,3.5vw,66px); line-height:1.12; letter-spacing:-.02em }
   strong { font-weight:650 }
-  .controls { position:fixed; bottom:0; left:0; right:0; min-height:52px; padding:6px 3vw; display:flex; align-items:center; gap:.4rem; background:var(--paper); color:var(--ink); z-index:3 }
-  .dark .controls { background:var(--ink); color:var(--paper) }
-  .count { margin-right:auto; font-variant-numeric:tabular-nums }
-  button { font:inherit; color:inherit; background:transparent; padding:.35em .7em; border:1px solid transparent; border-radius:4px; cursor:pointer }
-  button:hover,button:focus-visible { border-color:currentColor }
+  /* Controls: a floating pill like the app's menu (no glass here: glass is the app's menu only) */
+  .controls { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); min-height:52px; padding:6px 10px; display:flex; align-items:center; gap:.3rem;
+      background:var(--surface); color:var(--ink); z-index:3; border-radius:999px; border:1px solid var(--rule); box-shadow:var(--shadow); width:min(720px,calc(100vw - 24px)) }
+  .dark .controls { background:var(--navy-2); color:#fff; border-color:var(--rule-dark) }
+  .count { margin-right:auto; padding-left:.6rem; font-variant-numeric:tabular-nums; font-weight:600 }
+  button { font:inherit; color:inherit; background:transparent; padding:.4em .8em; border:1px solid transparent; border-radius:999px; cursor:pointer; transition:background-color 160ms ease-out }
+  button:hover { background:rgb(70 50 20 / .06) }
+  .dark button:hover { background:rgb(255 255 255 / .1) }
+  button:focus-visible { outline:3px solid var(--red); outline-offset:2px }
   button:disabled { opacity:.32; cursor:default }
-  .controls button { font-size:15px }
+  .controls button { font-size:15px; font-weight:600 }
   .controls .arrow { font-size:22px; line-height:1 }
-  dialog { color:var(--ink); background:var(--paper); border:1px solid var(--ink); padding:clamp(23px,4vw,50px); max-width:min(730px,90vw); max-height:86vh; overflow:auto }
-  dialog::backdrop { background:#061b16ba }
-  dialog h3 { margin:0 0 .8rem; font-size:1.5rem }
+  dialog { color:var(--ink); background:var(--surface); border:1px solid var(--rule); border-radius:28px; box-shadow:var(--shadow); padding:clamp(23px,4vw,50px); max-width:min(730px,90vw); max-height:86vh; overflow:auto }
+  dialog::backdrop { background:oklch(21% 0.035 280 / .55) }
+  dialog h3 { margin:0 0 .8rem; font-size:1.5rem; font-weight:650 }
   dialog p { margin:.8rem 0; font-size:1.1rem }
-  dialog a { color:var(--green) }
+  dialog a { color:var(--navy) }
   dialog button { border:1px solid var(--rule); margin-top:.7rem }
-  @media(max-width:640px) { .slide{padding-inline:6vw}.quote{gap:2vw}.number{font-size:clamp(34px,8vw,52px)}.profile div{grid-template-columns:1fr;gap:3px}.controls{padding-inline:4vw} }
-  @media print { @page{size:landscape;margin:0}.slide,.slide[hidden]{display:flex!important;height:100vh;break-after:page;background:var(--paper);padding:6vh 7vw}.slide:last-child{break-after:auto}.dark-slide{background:var(--ink)!important;color:var(--paper)!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.controls,dialog{display:none!important} }
+  @media(max-width:640px) { .slide{padding-inline:6vw}.quote{grid-template-columns:1fr}.number{font-size:clamp(36px,9vw,56px)}.profile div{grid-template-columns:1fr;gap:3px}.controls{padding-inline:6px} }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important } }
+  @media print { @page{size:landscape;margin:0}.slide,.slide[hidden]{display:flex!important;height:100vh;break-after:page;background:var(--paper);padding:6vh 7vw}.slide:last-child{break-after:auto}.dark-slide{background:var(--navy)!important;color:#fff!important}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.controls,dialog{display:none!important} }
 </style>
 </head>
 <body class="dark">
