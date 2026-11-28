@@ -17,6 +17,8 @@ class Fixtures:
     trade_summaries: list[dict]
     coverage: list[dict]
     applications: list[dict]
+    business_bills: list[dict]
+    business_liabilities: list[dict]
     training_labels: list[dict]
     scenario_ids: tuple[str, ...]
 
@@ -24,7 +26,12 @@ class Fixtures:
 def load_fixtures(seed: int = 42) -> Fixtures:
     """Return fresh tables as lists of records, accepted by pandas.DataFrame."""
     rng = Random(seed)
-    fixtures = Fixtures([], [], [], [], [], [], [], [], [], SCENARIO_IDS)
+    fixtures = Fixtures(
+        roster=[], raw_inflows=[], sale_evidence=[], asset_claims=[],
+        asset_evidence=[], trade_summaries=[], coverage=[], applications=[],
+        business_bills=[], business_liabilities=[], training_labels=[],
+        scenario_ids=SCENARIO_IDS,
+    )
 
     def add_inflow(vendor_id, day, amount, claimed_type, source_channel, evidence_type):
         tx_id = f"{vendor_id}-{len(fixtures.raw_inflows) + 1:07d}"
@@ -54,9 +61,12 @@ def load_fixtures(seed: int = 42) -> Fixtures:
         add_vendor(vendor_id, name, stall_type, district, start, 0.65 if vendor_id == "S02" else None)
         fixtures.applications.append(dict(
             vendor_id=vendor_id,
-            purpose="New noodle cart" if vendor_id == "S01" else "Business working capital",
+            purpose={
+                "S01": "New noodle cart", "S10": "Refinance existing business loan",
+            }.get(vendor_id, "Business working capital"),
             requested_thb=12000 if vendor_id == "S01" else 10000,
-            monthly_payment_budget_thb=0 if vendor_id == "S04" else 1500,
+            monthly_payment_budget_thb=1500,
+            refinance_liability_id="L-S10-01" if vendor_id == "S10" else None,
         ))
         for offset in range((WINDOW_END - start).days + 1):
             day = start + timedelta(days=offset)
@@ -68,6 +78,10 @@ def load_fixtures(seed: int = 42) -> Fixtures:
                 amounts = [80] * (30 if (WINDOW_END - day).days < 14 else 10)
             elif vendor_id in ("S01", "S08"):
                 amounts = [55, 65, 75, 85, 95, 105, 115, 125, 135, 145]
+            elif vendor_id == "S10":
+                rainy_season_index = {5: 1.0, 6: 0.95, 7: 0.9, 8: 0.85, 9: 0.8, 10: 0.85}
+                amounts = [round(amount * rainy_season_index[day.month])
+                           for amount in (70, 80, 90, 100, 110, 120, 130, 140, 150, 160)]
             else:
                 amounts = [rng.randrange(25, 190) for _ in range(rng.randint(4, 16))]
             for amount in amounts:
@@ -89,12 +103,33 @@ def load_fixtures(seed: int = 42) -> Fixtures:
                 **fields, evidence_type=evidence_type, encumbrance_status="unknown",
             ))
 
+    for month in range(5, 11):
+        fixtures.business_bills.append(dict(
+            vendor_id="S06", bill_id=f"B-S06-{month:02d}", bill_type="electricity",
+            period=f"2026-{month:02d}", due_date=f"2026-{month:02d}-20",
+            paid_date=f"2026-{month:02d}-{24 if month in (7, 9) else 18}",
+            amount_thb=950, account_matches_shop=True, evidence_ref=f"BILL-E-{month:02d}",
+        ))
+    fixtures.business_bills.append(dict(
+        vendor_id="S06", bill_id="B-S06-WATER", bill_type="water", period="2026-10",
+        due_date="2026-10-20", paid_date="2026-10-18", amount_thb=300,
+        account_matches_shop=False, evidence_ref="BILL-W-10",
+    ))
+    fixtures.business_liabilities.extend([
+        dict(vendor_id="S04", liability_id="L-S04-01", lender_type="bank",
+             monthly_repayment_thb=1500, outstanding_thb=9000,
+             verification_status="verified", evidence_ref="LOAN-E-S04-01"),
+        dict(vendor_id="S10", liability_id="L-S10-01", lender_type="informal",
+             monthly_repayment_thb=2500, outstanding_thb=10000,
+             verification_status="declared", evidence_ref=None),
+    ])
+
     for number in range(1, 501):
         vendor_id = f"T{number:04d}"
         add_vendor(vendor_id, f"Sample shop {number:04d}", "Market shop", "Demo district", WINDOW_START)
         fixtures.applications.append(dict(
             vendor_id=vendor_id, purpose="Training example", requested_thb=10000,
-            monthly_payment_budget_thb=0,
+            monthly_payment_budget_thb=0, refinance_liability_id=None,
         ))
         active_probability = rng.uniform(0.4, 1)
         base = rng.randint(180, 1500)
