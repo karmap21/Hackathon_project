@@ -14,5 +14,6 @@ SCENARIOS = (
     ("S06", "Dao’s market bakery", "Bakery", "Din Daeng"),
     ("S08", "River tea shop", "Tea", "Khlong San"),
     ("S09", "Market catering stall", "Catering", "Huai Khwang"),
+    ("S10", "Kanya’s som tam stall", "Som tam", "Bang Rak"),
 )
 SCENARIO_IDS = tuple(row[0] for row in SCENARIOS)
