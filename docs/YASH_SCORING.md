@@ -72,7 +72,8 @@ Regularity is judged **against the shop's own rhythm, not the calendar**:
    - coverage = payments received ÷ payments expected;
    - variation = how much payment amounts differ.
    - A farmer paid ฿100k and ฿90k six months apart scores about 96 regularity points (tested).
-5. **Enough history to score:** at least 90 covered days, positive income and at least 2 cycles. Otherwise the shop gets "insufficient history" with a null score.
+5. **Several income streams:** a shop with daily sales *and* a monthly verified wage has each stream measured on its own cycle (sales by week, wages by month). The two results are then combined, weighted by each stream's share of income. Without this, the salary week makes weekly totals spike and a steady earner looks irregular. With wages included, Mali's sample pack scores 764 instead of 667. A shop with one stream is unaffected. The seasonal index applies to sales only, and the per-stream detail is in the `income_streams` feature column.
+6. **Enough history to score:** at least 90 covered days, positive income and at least 2 cycles. Otherwise the shop gets "insufficient history" with a null score.
 
 **Income streams:** accepted rows may be `business_sale`, `harvest_payment` or `wage_income`. `wage_income` only ever comes from Rishabh's `mixed_accounts.py`, which emits it solely for a **verified** employer. Any other label, such as `salary`, is rejected.
 

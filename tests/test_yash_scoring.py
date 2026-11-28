@@ -164,6 +164,36 @@ class CycleAwareRegularity(unittest.TestCase):
         self.assertEqual(s["regularity_points"], 100)
         self.assertIn("full months", s["reasons"][0])
 
+    def test_wage_and_sales_are_each_judged_on_their_own_cycle(self):
+        """Steady daily sales plus a steady monthly wage must read as regular, not as spiky weeks."""
+        cov = [dict(vendor_id="M01", coverage_start="2026-05-01", coverage_end=AS_OF)]
+        sales = every_day(date(2026, 5, 1), date(2026, 10, 31), amount=200)
+        wages = [(date(2026, m, 24), 6_400) for m in range(5, 11)]
+        rows = sales_rows("M01", sales) + [
+            dict(tx_id=f"W{i}", vendor_id="M01", date=d.isoformat(), amount=a, source_type="wage_income")
+            for i, (d, a) in enumerate(wages)]
+        _, f = build_features(shop("M01"), rows, cov, AS_OF)
+        row = f.iloc[0]
+        self.assertEqual(row["cycle"], "mixed")
+        streams = {p["stream"]: p for p in row["income_streams"]}
+        self.assertEqual(streams["business_sale"]["cycle"], "weekly")
+        self.assertEqual(streams["wage_income"]["cycle"], "monthly")
+        self.assertAlmostEqual(row["period_coverage"], 1.0)
+        self.assertAlmostEqual(row["period_variation"], 0.0)
+        s = score_vendors(None, f).iloc[0]
+        self.assertEqual(s["regularity_points"], 100)
+        self.assertIn("judged on its own cycle", s["reasons"][0])
+        self.assertIn("verified wages in 6 of 6 full months", s["reasons"][0].lower())
+
+    def test_single_stream_shop_is_unchanged_by_stream_split(self):
+        cov = [dict(vendor_id="X01", coverage_start="2026-05-01", coverage_end=AS_OF)]
+        rows = sales_rows("X01", every_day(date(2026, 5, 1), date(2026, 10, 31), skip=lambda d: d.weekday() == 6))
+        _, f = build_features(shop(), rows, cov, AS_OF)
+        row = f.iloc[0]
+        self.assertEqual(row["cycle"], "weekly")
+        self.assertEqual(len(row["income_streams"]), 1)
+        self.assertEqual(row["income_streams"][0]["share"], 1.0)
+
     @unittest.skipUnless(importlib.util.find_spec("src.seasonality"), "Rishabh's seasonality.py not merged yet")
     def test_expected_seasonal_dip_is_not_irregular(self):
         fx = load_fixtures(42)
