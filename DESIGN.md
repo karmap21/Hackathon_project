@@ -1,0 +1,290 @@
+---
+name: VendorCredit
+description: A phone-first credit score built from everyday evidence, dressed in the Thai flag and temple gold.
+colors:
+  canvas: "oklch(96.6% 0.005 275)"
+  surface: "oklch(100% 0 0)"
+  sunken: "oklch(94.2% 0.008 275)"
+  ink: "oklch(21% 0.035 280)"
+  ink-2: "oklch(46% 0.025 280)"
+  ink-3: "oklch(55% 0.02 280)"
+  navy: "oklch(29% 0.085 282)"
+  navy-2: "oklch(36% 0.09 282)"
+  red: "oklch(50% 0.19 20)"
+  gold: "oklch(83% 0.145 85)"
+  ok: "oklch(51% 0.12 155)"
+  ok-soft: "oklch(95% 0.04 155)"
+  wait: "oklch(52% 0.11 65)"
+  wait-soft: "oklch(95.5% 0.045 80)"
+  off: "oklch(50% 0.02 280)"
+  off-soft: "oklch(94.5% 0.006 280)"
+  hair: "rgb(20 22 60 / 0.09)"
+  hair-strong: "rgb(20 22 60 / 0.15)"
+typography:
+  display:
+    fontFamily: "Anuphan, -apple-system, BlinkMacSystemFont, Sukhumvit Set, Thonburi, Noto Sans Thai, sans-serif"
+    fontSize: "4.6rem"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "-0.04em"
+    fontFeature: "tnum"
+  headline:
+    fontFamily: "Anuphan, sans-serif"
+    fontSize: "1.6rem"
+    fontWeight: 650
+    lineHeight: 1.15
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "Anuphan, sans-serif"
+    fontSize: "1.2rem"
+    fontWeight: 650
+    lineHeight: 1.25
+    letterSpacing: "-0.015em"
+  body:
+    fontFamily: "Anuphan, sans-serif"
+    fontSize: "1.02rem"
+    fontWeight: 600
+    lineHeight: 1.3
+  body-sub:
+    fontFamily: "Anuphan, sans-serif"
+    fontSize: "0.88rem"
+    fontWeight: 400
+    lineHeight: 1.35
+  thai-sub:
+    fontFamily: "Anuphan, sans-serif"
+    fontSize: "0.85rem"
+    fontWeight: 400
+  label:
+    fontFamily: "Anuphan, sans-serif"
+    fontSize: "0.8rem"
+    fontWeight: 600
+rounded:
+  card: "28px"
+  row: "20px"
+  toast: "16px"
+  avatar: "15px"
+  tile: "10px"
+  pill: "999px"
+spacing:
+  stack: "14px"
+  gutter: "18px"
+  pad-row: "10px"
+  pad-card: "22px"
+  section-top: "22px"
+components:
+  button-primary:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.pill}"
+    height: "56px"
+  button-primary-hover:
+    backgroundColor: "{colors.navy-2}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    height: "56px"
+  score-card:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+    padding: "22px 22px 40px"
+  band-chip:
+    backgroundColor: "{colors.gold}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.pill}"
+    padding: "5px 12px"
+  card:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.card}"
+    padding: "{spacing.pad-card}"
+  evidence-row:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.row}"
+    padding: "10px 48px 10px 10px"
+    height: "76px"
+  icon-tile:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.navy}"
+    rounded: "{rounded.tile}"
+    size: "56px"
+  status-chip-verified:
+    backgroundColor: "{colors.ok-soft}"
+    textColor: "{colors.ok}"
+    rounded: "{rounded.pill}"
+    padding: "3px 10px 3px 8px"
+  status-chip-checking:
+    backgroundColor: "{colors.wait-soft}"
+    textColor: "{colors.wait}"
+    rounded: "{rounded.pill}"
+  status-chip-rejected:
+    backgroundColor: "{colors.off-soft}"
+    textColor: "{colors.off}"
+    rounded: "{rounded.pill}"
+  mini-score-bar:
+    backgroundColor: "{colors.navy}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.row}"
+    padding: "12px 16px"
+  snackbar:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.toast}"
+---
+
+# Design System: VendorCredit
+
+## Overview
+
+**Creative North Star: "The Score in the Flag"**
+
+The credit score is the hero. Every screen builds it, explains it, or shares it. The system is a phone app shell in the browser: a cool light-grey ground, white rounded rows, and one navy score card that carries the flag. The score card is the only dark, textured, animated surface on a screen. Everything else stays quiet so the number reads first.
+
+The Thai flag provides the structure: navy for the hero and for primary actions, white for surfaces, and red held back for focus and the active tab. Temple gold is the score's own colour. It appears on the gauge, the band chip and the rise delta, and nowhere that isn't about the score. Type is Anuphan by Cadson Demak, one family for Thai and Latin, so bilingual headings share a single voice.
+
+This is not a bank dashboard. There is no grid of equal metric tiles. Lists are explanations ("what's building your score"), and each row gives a reason, not a figure in isolation.
+
+**Key Characteristics:**
+- One navy hero per screen: the score card on Home, the sticky mini score bar on Evidence.
+- Gold belongs only to the score.
+- Bilingual headings: English title, Thai subtitle beneath it in lighter grey at 400 weight.
+- Generous phone-scale targets: 56px pills, 76px rows, 58px tabs.
+- Motion only on the score: a count-up number and a growing gauge.
+
+## Colors
+
+The palette is the Thai flag on a cool grey ground, plus temple gold for the score, all authored in OKLCH (`TOKENS` in `views/theme.py`, emitted as `--<name>` custom properties).
+
+### Primary
+- **Flag Navy** (`navy`): the score card, the mini score bar, primary pills, the selected segment, the active tab label, the score number on white (report). **Deep Flag Navy** (`navy-2`) is for hover and pressed states and the navy stripe of the flag band.
+
+### Secondary
+- **Temple Gold** (`gold`): gauge fill, active onboarding steps, the band chip (with navy text), the "+N" rise delta on navy, text selection. Gold sits on navy or carries navy text. It never appears as text on white.
+
+### Tertiary
+- **Flag Red** (`red`): the 3px focus ring, the active tab's icon, and the outer stripes of the flag band. Nothing else.
+
+### Neutral
+- **Cool Grey Ground** (`canvas`): the page.
+- **White** (`surface`): cards, rows, secondary pills, the tab bar (at 94% with blur).
+- **Well Grey** (`sunken`): icon tiles, disabled (already added) rows.
+- **Navy-Black Ink** (`ink`): body text and the snackbar background. **Ink 2** (`ink-2`, about 7:1 on canvas) for secondary text, **Ink 3** (`ink-3`, about 5:1 on white) for meta text, Thai subtitles, chevrons and inactive tabs.
+- **Hairlines** (`hair`, `hair-strong`): alpha navy borders and dividers that blend into any ground.
+
+### Status
+- **Verified** (`ok` on `ok-soft`), **Checking** (`wait` on `wait-soft`), **Not counted** (`off` on `off-soft`). These are only for evidence state chips and the points column.
+
+### Named Rules
+**The Gold Is the Score Rule.** Temple gold marks the score and its band, and nothing else. If it isn't about the number, it isn't gold.
+
+**The Red Is a Signal Rule.** Flag red is used only for focus, the active tab icon and the flag band. It is never used for buttons, errors or decoration.
+
+**The Alpha Border Rule.** Every border and divider is `hair` or `hair-strong` (alpha navy). There are no solid hex borders.
+
+## Typography
+
+**Display, Body and Label Font:** Anuphan (Cadson Demak, variable 100–700, self-hosted from `static/fonts` in Thai, Latin and Latin-ext subsets), falling back to -apple-system, Sukhumvit Set, Thonburi, Noto Sans Thai.
+
+**Character:** a single humanist Thai+Latin family. Headings are tight and slightly heavy (650) with negative tracking. Thai subtitles are lighter (400) and greyer, so they read as a translation under the English, not as a competing heading.
+
+### Hierarchy
+- **Display** (700, 4.6rem, lh 1, -0.04em, tabular figures): the hero score number only. The mini bar uses 1.9rem and the report uses 3rem with the same treatment.
+- **Headline** (650, 1.6rem, -0.025em): screen titles. The Home greeting is 1.45rem.
+- **Title** (650, 1.2rem, -0.015em): card and section headings.
+- **Body** (600, 1.02rem, lh 1.3): row titles and points. Body-sub (400, 0.88rem, ink-2) for row explanations.
+- **Thai subtitle** (400, 0.85rem, ink-3, `lang="th"`): directly under an English heading.
+- **Label** (600, 0.78–0.85rem): chips, tab labels, gauge labels (500).
+
+### Named Rules
+**The Tabular Score Rule.** Every number that changes (score, points, report values) uses `font-variant-numeric: tabular-nums` so a count-up never shifts the layout.
+
+**The Translation Sits Beneath Rule.** Thai text goes under its English heading at 400 weight in ink-3. It is never placed above the heading as a label.
+
+## Layout
+
+A single phone column, max 480px, with an 18px gutter and 108px bottom padding plus the safe-area inset, so content clears the fixed tab bar. Vertical rhythm is a 14px stack gap. Sections open with 22px above their heading. Full height uses `100dvh`. The tab bar is fixed to the bottom, full-bleed, and centres its 480px row. On Evidence, the mini score bar is sticky at the top, with a canvas gradient fade beneath it. The snackbar sits 86px above the bottom edge, as wide as the column.
+
+The first viewport at about 412px: greeting with avatar and a Sample data chip, the navy score card, a full-width "Add evidence" pill, then the start of "What's building your score".
+
+## Elevation & Depth
+
+Depth is mostly tonal. Grey ground, white surfaces and grey wells do the layering. Shadows are ambient and navy-tinted. Only the two navy score surfaces get a real lift. Content cards use a near-invisible 1px contact shadow. The tab bar uses translucency and blur instead of a shadow.
+
+### Shadow Vocabulary
+- **Hero lift** (`0 18px 40px -22px oklch(29% 0.085 282 / 0.7)`): the score card.
+- **Mini lift** (`0 12px 28px -16px oklch(29% 0.085 282 / 0.8)`): the sticky mini score bar.
+- **Contact** (`0 1px 2px rgb(20 22 60 / 0.04)`; avatar 0.06): white cards.
+- **Snackbar** (`0 12px 30px -12px rgb(20 22 60 / 0.5)`).
+
+### Named Rules
+**The Only the Score Floats Rule.** A visible lift is reserved for navy score surfaces. Everything else sits flat on the ground.
+
+## Shapes
+
+Soft and generous. Cards are 28px, rows 20px, icon tiles 10px, and pills are fully round. Nested radii follow outer radius minus padding: a 20px row with 10px padding holds a 10px tile. Chevrons and the "added" tick are drawn with 2px (tick 2.5px) CSS borders, not glyphs. The hero card clips a 240×120 repeating "เครดิต CREDIT" SVG texture (white at 5% opacity, rotated -14°) and ends in an 18px five-stripe flag band: red, white, navy (double height), white, red.
+
+## Components
+
+### Buttons
+- **Shape:** full pill (999px), 56px minimum height, 600 weight at 1.05rem.
+- **Primary:** navy fill, white text, no border. Hover changes to navy-2. Press scales to 0.98.
+- **Secondary:** white fill, `hair-strong` border, ink text. Hover gives a navy border and navy text.
+- **Focus:** 3px flag-red outline with a 2px offset (global).
+- Transitions use background and border at 160ms ease-out, and transform at 140ms `--ease`.
+
+### Chips
+- **Band chip:** gold fill, navy 650 text, pill, 5px 12px padding, reading "Label · Band".
+- **Status chips:** pill, 0.8rem 600 weight, a 14px SVG icon at stroke 2.25, soft fill with matching ink (verified, checking, not counted).
+- **Sample chip:** off-soft pill with off text, 0.78rem. Every synthetic screen carries one.
+
+### Cards / Containers
+- **Corner Style:** 28px. **Background:** white. **Border:** 1px `hair`. **Padding:** 22px. **Shadow:** contact.
+- Lists inside cards are divided by 1px `hair` top rules (none on the first row), with 12px row padding and a 14px gap.
+
+### Evidence Rows (signature)
+Buttons restyled as list rows: 20px radius, 76px minimum height, white with a `hair` border, a 56px sunken icon tile (Material Symbol, 26px, navy), a 600 title with a 400 ink-2 subline, and a CSS chevron at the right. Once added, a row is disabled, turns sunken with a white tile, and its chevron becomes a green tick. Checking and not-counted rows show no tick.
+
+### Segmented Control
+Pills at 44px with `hair-strong` borders and ink-2 text. The selected segment is navy with white text.
+
+### Navigation
+A fixed bottom tab bar (Home, Evidence, Profile): white at 94% with `saturate(1.4) blur(14px)` and a `hair` top border. Tabs are 58px with a 26px icon over a 0.78rem 600 label in ink-3. The active tab has a navy label and a flag-red icon, with no pill or background.
+
+### Score Card (signature)
+Navy with the text texture and flag band. The top row holds a 500 label in white at 78% and the band chip. Below it sit the count-up score with "/ 850" in white at 62%, then a 10px gold gauge on a white-14% track from 300 to 850, with 2px band ticks in white at 35% and 0.75rem labels. Before a first score, it shows a 1.7rem 650 prompt and 8px step bars (gold when done).
+
+### Mini Score Bar
+A sticky navy bar on Evidence: 20px radius, 12px 16px padding, a 1.9rem count-up number, a gold delta and the band chip.
+
+### Snackbar
+Streamlit toasts restyled: ink background, white text, 16px radius, as wide as the column, sitting above the tab bar.
+
+### Motion
+- **Count-up:** `@property --vc-n` (integer) animated from `--from` to `--to` over 1100ms `cubic-bezier(0.16, 1, 0.3, 1)` and rendered via `counter()`.
+- **Gauge growth:** width from `--w0` to `--w` with the same 1100ms ease.
+- **Delta rise:** 700ms, translateY 6px and blur 3px to rest.
+- **Reduced motion:** all three are removed, and the counter jumps to its final value.
+
+### Icons
+Inline SVGs (`icon()` in `views/theme.py`): 24-unit grid, round caps and joins. Stroke is 2.0 next to 500–600 text and 1.75 next to 400 text; chips use 2.25 and the delta 2.5. Material Symbols Rounded (Streamlit's bundled cut) is used for row tiles, tabs, pills and toasts. That font is a static 400 weight, so the rule that icon stroke matches text weight cannot be applied to it. This is a platform limit, not a choice.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** author new colours as OKLCH entries in `TOKENS`, and interpolate any gradient `in oklch`.
+- **Do** use `hair` or `hair-strong` alpha borders, never solid hex.
+- **Do** derive nested radii as outer minus padding (row 20 − 10 = tile 10).
+- **Do** keep one navy score surface per screen, carrying gold for the score and band.
+- **Do** give every heading a Thai subtitle beneath it (400, ink-3, `lang="th"`). The current Thai wording is pending review by a Thai speaker.
+- **Do** use tabular numerals for any changing number, and honour `prefers-reduced-motion`.
+- **Do** flatten markdown HTML through the `md()` helper. Indented HTML becomes a code block in Streamlit.
+- **Do** target Streamlit by `data-testid` and `st-key-*` classes. Headings sit inside `stHeadingWithActionElements`. Sticky positioning must go on the `stLayoutWrapper` (`:has(> .st-key-mini)`), not on the keyed element itself.
+
+### Don't:
+- **Don't** build a grid of equal metric tiles. The score is the hero, and lists explain it.
+- **Don't** use gold for anything that isn't the score, or as text on white.
+- **Don't** use flag red for buttons, errors or decoration. It is reserved for focus, the active tab icon and the flag band.
+- **Don't** lift white cards with real shadows. Only navy score surfaces float.
+- **Don't** put Thai or any label above a heading as a kicker. Translations go beneath.
+- **Don't** use `100vh`. Use `100dvh`.
