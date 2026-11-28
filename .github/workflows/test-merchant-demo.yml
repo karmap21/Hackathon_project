@@ -1,13 +1,9 @@
-name: Test the merchant demo
+name: Test merchant profiles on Windows
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [karma/integrated-merchant-demo]
-
 permissions:
   contents: read
-
 jobs:
   test:
     runs-on: windows-latest
@@ -16,16 +12,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Download Windows demo dependencies
-        run: python -m pip download --only-binary=:all: -r requirements.txt -d wheelhouse
-      - name: Save dependencies for the offline demo laptop
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-python312-wheels
-          path: wheelhouse/*.whl
-          retention-days: 1
-      - name: Install and test
-        run: |
-          python -m pip install --no-index --find-links wheelhouse -r requirements.txt
-          python -m unittest discover -s tests -v
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
