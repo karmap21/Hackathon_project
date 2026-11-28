@@ -8,6 +8,8 @@ import streamlit as st
 
 from views.score_stub import (CATALOGUE, CEIL, FLOOR, GROUPS, MIN_ITEMS, NOTES, PERSONAS,
                               UPLOADABLE, ScoreResult, score)
+from views import ledger
+from views.report_pdf import build_pdf
 from views.theme import icon
 
 GROUP_TH = {"Bills": "ค่าบิล", "Housing": "ที่อยู่อาศัย", "Income": "รายได้", "Collateral": "หลักประกัน"}
@@ -318,9 +320,6 @@ def profile() -> None:
 
 def report() -> None:
     """Report tab: a preview of every payment behind the score, and the PDF statement."""
-    from views import ledger
-    from views.report_pdf import build_pdf
-
     p = PERSONAS[st.session_state.persona]
     ev = st.session_state.evidence
     r = score(ev)
@@ -352,6 +351,8 @@ def report() -> None:
            f'or your business sales, and they will be listed here.</span></div>')
         return
 
+    _send_to_bank(name)
+
     chip = {"On time": "verified", "Counted": "verified", "Late": "checking", "Checking": "checking", "Excluded": "rejected"}
     for sec in sections:
         latest = sorted(sec.rows, key=lambda row: row.when, reverse=True)[:3]
@@ -364,6 +365,50 @@ def report() -> None:
         md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>{esc(sec.title)}</h2>
              <div class="vc-th-h" lang="th">{esc(sec.thai)} · {len(sec.rows)} listed</div></div>
              <ul class="vc-list vc-list-center">{items}</ul>{foot}</section>""")
+
+
+BANKS = {
+    "bbl": ("Bangkok Bank", "ธนาคารกรุงเทพ"),
+    "kbank": ("Kasikornbank", "ธนาคารกสิกรไทย"),
+    "scb": ("SCB (Siam Commercial Bank)", "ธนาคารไทยพาณิชย์"),
+    "ktb": ("Krungthai Bank", "ธนาคารกรุงไทย"),
+    "hsbc": ("HSBC", "เอชเอสบีซี"),
+    "barclays": ("Barclays", "บาร์เคลย์ส"),
+}
+
+
+def _send(name: str) -> None:
+    from datetime import datetime
+    key = st.session_state.get("bank_pick")
+    if not key:
+        return
+    sent = st.session_state.setdefault("sent", [])
+    ref = f"VC-{datetime.now():%y%m%d}-{len(sent) + 1:03d}{key[:2].upper()}"
+    sent.append((key, datetime.now().strftime("%-d %b, %H:%M"), ref))
+    st.toast(f"Statement sent to {BANKS[key][0]} · ref {ref}", icon=":material/send:")
+
+
+def _send_to_bank(name: str) -> None:
+    """Share the statement with a partner bank (demo: nothing leaves the app)."""
+    with st.container(key="panel-send"):
+        md("""<div class="vc-card-head vc-stack"><h2>Send to a bank</h2>
+              <div class="vc-th-h" lang="th">ส่งให้ธนาคาร · Partner banks are illustrative for this demo</div></div>""")
+        st.selectbox("Bank", list(BANKS), key="bank_pick", index=None, placeholder="Choose a bank",
+                     format_func=lambda k: f"{BANKS[k][0]} · {BANKS[k][1]}", label_visibility="collapsed")
+        pick = st.session_state.get("bank_pick")
+        consent = (f"{BANKS[pick][0]} will receive this statement and your score summary. "
+                   if pick else "Pick a bank to see what it will receive. ")
+        md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{esc(consent)}No account numbers, customer names '
+           f'or document photos are shared. Demo: nothing is actually sent.</span></div>')
+        st.button("Send statement", type="primary", icon=":material/send:", width="stretch",
+                  disabled=not pick, on_click=_send, args=(name,), key="send-btn")
+        sent = st.session_state.get("sent", [])
+        if sent:
+            rows = "".join(f"""<li><span class="vc-tile-sym sm" aria-hidden="true">account_balance</span>
+                <div class="vc-li-main"><div class="vc-li-title">{esc(BANKS[k][0])}</div>
+                <div class="vc-li-sub">Sent {esc(t)} · ref {esc(ref)}</div></div>
+                <span class="vc-chip verified">{icon("check", 14, 2.25)}Sent</span></li>""" for k, t, ref in reversed(sent))
+            md(f'<div class="vc-sent-head">Sent to</div><ul class="vc-list vc-list-center">{rows}</ul>')
 
 
 def thb(x: float) -> str:

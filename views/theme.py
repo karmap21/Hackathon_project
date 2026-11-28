@@ -275,7 +275,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-card { background: var(--surface); border-radius: var(--r-card); padding: var(--pad-card);
   border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--lift); }
 .vc-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-.vc-card h2, .vc-section h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.015em; margin: 0; padding: 0; line-height: 1.25; }
+.vc-card h2, .vc-section h2, .st-key-panel-send h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.015em; margin: 0; padding: 0; line-height: 1.25; }
 .vc-section { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 2px 0; }
 .vc-section h2 { line-height: 1.35; }
 .vc-list { list-style: none; margin: 0; padding: 0; }
@@ -286,6 +286,10 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-th-h { display: block; font-size: 0.85rem; font-weight: 400; letter-spacing: 0; margin-top: 2px; color: var(--ink-3); }
 .vc-stack { flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
 .vc-card-head h2, .vc-section h2 { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+.st-key-panel-send h2 { font-size: 1.2rem !important; font-weight: 650 !important; letter-spacing: -0.015em; line-height: 1.25 !important; padding: 0 !important; }
+.st-key-panel-send div[data-baseweb="select"] > div { min-height: 52px; border-radius: 14px; background: var(--surface);
+  border: 1px solid var(--hair-strong) !important; font-size: 1rem; box-shadow: var(--lift-sm); background-color: var(--surface) !important; }
+.st-key-panel-send div[data-baseweb="select"] > div:focus-within { border-color: var(--navy); }
 .vc-card-head.vc-stack { margin-bottom: 2px; }
 .vc-section.vc-stack { margin: 12px 2px 0; }
 .vc-pts { align-self: center; }
@@ -360,6 +364,9 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-st-right .vc-chip { margin-top: 4px; }
 .vc-st-amt { font-weight: 650; font-size: 1rem; }
 .vc-st-more { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 0.88rem; font-weight: 600; color: var(--ink-2); }
+.vc-sent-head { font-size: 0.85rem; font-weight: 600; color: var(--ink-2); padding-top: 12px; border-top: 1px solid var(--hair); }
+.st-key-panel-send { gap: 12px !important; background: var(--surface); border-radius: var(--r-card); padding: var(--pad-card);
+  border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--lift); }
 .vc-report dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 0.98rem; }
 .vc-report dt { color: var(--ink-2); }
 .vc-report dd { margin: 0; font-weight: 600; text-align: right; }
