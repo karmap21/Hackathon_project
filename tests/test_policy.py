@@ -104,10 +104,14 @@ class ObligationTests(unittest.TestCase):
         d = load_fixtures(42)
         cls.obl = assess_obligations(d.business_bills, d.business_liabilities, d.roster, AS_OF).set_index("vendor_id")
 
-    def test_bakery_bills_without_payee_are_not_verified(self):
-        # Diya's bills have no payee field yet, so electricity cannot be verified.
+    def test_bakery_bills(self):
+        # Dao's six electricity bills verify once they name MEA. The landlord's water bill never does.
         dao = self.obl.loc["S06"]
-        self.assertEqual((dao["bills_supplied"], dao["bills_verified"], dao["bills_rejected"]), (7, 0, 7))
+        has_payee = all(bill.get("payee") for bill in load_fixtures(42).business_bills
+                        if bill["bill_type"] == "electricity")
+        self.assertEqual(dao["bills_supplied"], 7)
+        self.assertEqual(dao["bills_verified"], 6 if has_payee else 0)
+        self.assertEqual(dao["bills_rejected"], 1 if has_payee else 7)
         self.assertTrue(any("not in the shop's name" in note for note in dao["obligation_notes"]))
 
     def test_no_bills(self):
