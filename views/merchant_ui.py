@@ -45,6 +45,7 @@ def portfolio(key):
         portfolios[key] = {"samples": samples, "documents": samples.copy(), "result": None}
     elif "samples" not in portfolios[key]:
         portfolios[key]["samples"] = packaged_documents(key)
+        portfolios[key]["result"] = None  # Reassess evidence held by sessions opened before this release.
     return portfolios[key]
 
 

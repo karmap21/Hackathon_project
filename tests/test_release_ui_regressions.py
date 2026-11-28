@@ -41,6 +41,13 @@ class UploadAndReportTests(unittest.TestCase):
         self.app.file_uploader(key="upload-demo01").set_value(list(files)).run()
         return self.assessment()
 
+    def test_existing_session_reassesses_its_documents_after_upgrade(self):
+        state = self.app.session_state["portfolios"]["demo01"]
+        state.pop("samples")
+        state["result"]["score"] = 123
+        self.app.run()
+        self.assertEqual(self.assessment()["score"], 673)
+
     def test_removing_wrong_holder_replacement_restores_original_statement(self):
         filename = "personal-account-statement.pdf"
         foreign = (ROOT / "data/live-demo/demo02" / filename).read_bytes()
