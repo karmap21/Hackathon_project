@@ -90,14 +90,17 @@ def load_fixtures(seed: int = 42) -> Fixtures:
             add_inflow(vendor_id, WINDOW_END, 2000, "personal_transfer", "mixed_account", "personal_transfer")
             add_inflow(vendor_id, WINDOW_END, 3000, "business_sale", "mixed_account", "personal_transfer")
 
-    for asset_id, asset_type, claim, evidence_type in (
-        ("A01", "Freezer", "owned", "ownership_document"),
-        ("A02", "Oven", "leased", "lease_document"),
-        ("A03", "Mixer", "owned", None),
+    for asset_id, asset_type, claim, evidence_type, purchase_price, age_years in (
+        ("A01", "Freezer", "owned", "ownership_document", 24000, 2),
+        ("A02", "Oven", "leased", "lease_document", 18000, 3),
+        ("A03", "Mixer", "owned", None, 8000, 1),
     ):
         reference = f"ASSET-{asset_id}" if evidence_type else None
         fields = dict(vendor_id="S09", asset_id=asset_id, evidence_ref=reference)
-        fixtures.asset_claims.append(dict(**fields, asset_type=asset_type, ownership_claim=claim))
+        fixtures.asset_claims.append(dict(
+            **fields, asset_type=asset_type, ownership_claim=claim,
+            purchase_price_thb=purchase_price, age_years=age_years,
+        ))
         if evidence_type:
             fixtures.asset_evidence.append(dict(
                 **fields, evidence_type=evidence_type, encumbrance_status="unknown",
@@ -108,12 +111,12 @@ def load_fixtures(seed: int = 42) -> Fixtures:
             vendor_id="S06", bill_id=f"B-S06-{month:02d}", bill_type="electricity",
             period=f"2026-{month:02d}", due_date=f"2026-{month:02d}-20",
             paid_date=f"2026-{month:02d}-{24 if month in (7, 9) else 18}",
-            amount_thb=950, account_matches_shop=True, evidence_ref=f"BILL-E-{month:02d}",
+            amount_thb=950, payee="MEA", account_matches_shop=True, evidence_ref=f"BILL-E-{month:02d}",
         ))
     fixtures.business_bills.append(dict(
         vendor_id="S06", bill_id="B-S06-WATER", bill_type="water", period="2026-10",
         due_date="2026-10-20", paid_date="2026-10-18", amount_thb=300,
-        account_matches_shop=False, evidence_ref="BILL-W-10",
+        payee="MWA", account_matches_shop=False, evidence_ref="BILL-W-10",
     ))
     fixtures.business_liabilities.extend([
         dict(vendor_id="S04", liability_id="L-S04-01", lender_type="bank",
@@ -168,3 +171,62 @@ def river_inputs(fixtures: Fixtures, variant: str = "mixed") -> tuple[list[dict]
     refs = {row["evidence_ref"] for row in rows}
     evidence = [row.copy() for row in fixtures.sale_evidence if row["evidence_ref"] in refs]
     return rows, evidence
+
+
+@dataclass
+class MixedAccountFixture:
+    roster: list[dict]
+    coverage: list[dict]
+    account_transactions: list[dict]
+    declared_counterparties: list[dict]
+
+
+def load_mixed_account_fixture(*, include_employer_controls: bool = False) -> MixedAccountFixture:
+    """Return an opt-in personal QR example with no overlapping merchant settlements.
+
+    Employer controls exercise the classifier in isolation. The business-credit
+    scenario excludes them by default.
+    """
+    vendor_id = "S11"
+    roster = [dict(vendor_id=vendor_id, store_name="Canal snack stall",
+                   stall_type="Snacks", district="Khlong San")]
+    coverage = [dict(vendor_id=vendor_id, coverage_start=WINDOW_START.isoformat(),
+                     coverage_end=WINDOW_END.isoformat())]
+    transactions = []
+    declarations = []
+
+    def transaction(day, direction, amount, ref, kind="personal", memo=""):
+        transactions.append(dict(
+            tx_id=f"MX-{len(transactions) + 1:05d}", vendor_id=vendor_id,
+            date=day.isoformat(), direction=direction, amount=amount,
+            counterparty_ref=ref, counterparty_kind=kind, memo=memo,
+        ))
+
+    def declare(ref, role, status="declared"):
+        declarations.append(dict(vendor_id=vendor_id, counterparty_ref=ref,
+                                 declared_role=role, verification_status=status))
+
+    declare("CP-FAMILY", "family")
+    declare("CP-SUPPLIER", "supplier")
+    for offset in range((WINDOW_END - WINDOW_START).days + 1):
+        day = WINDOW_START + timedelta(days=offset)
+        if day.weekday() == 6:
+            continue
+        for index, amount in enumerate((45, 75, 90)):
+            transaction(day, "in", amount, f"CP-CUST-{offset:03d}-{index}")
+        if day.weekday() == 0:
+            transaction(day, "out", 150, "CP-SUPPLIER", "merchant", "ingredients")
+
+    transaction(WINDOW_END, "in", 800, "CP-FAMILY", memo="gift")
+    transaction(WINDOW_END, "in", 1200, "CP-OWN", "own_account")
+    transaction(WINDOW_END, "in", 2000, "CP-LENDER", "lender")
+    if include_employer_controls:
+        declare("CP-EMPLOYER", "employer", "verified")
+        declare("CP-ROUNDTRIP", "employer")
+        for weeks in (5, 4, 3):
+            day = WINDOW_END - timedelta(weeks=weeks)
+            transaction(day, "in", 500, "CP-EMPLOYER", "merchant", "wage")
+            transaction(day, "in", 400, "CP-ROUNDTRIP", memo="wage")
+            transaction(day + timedelta(days=1), "out", 400, "CP-ROUNDTRIP")
+
+    return MixedAccountFixture(roster, coverage, transactions, declarations)
