@@ -1,0 +1,2 @@
+vendor_id,asset_id,asset_type,asset_name,ownership_claim,evidence_ref,condition,age_years,year_built,purchase_year,purchase_price_thb,mileage_km,bedrooms,size_sqm,land_sqwah,owner_name,locality
+DEMO01,DEMO01-ASSET-01,car,2021 Toyota Yaris 1.2 Sport,owned,collateral-ownership.pdf,good,5,,2021,589000,62500,,,,Mali S.,Bangkok
