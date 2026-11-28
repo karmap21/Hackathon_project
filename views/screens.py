@@ -162,7 +162,25 @@ def _row(eid: str, sub: str | None = None) -> None:
                   disabled=added, on_click=add_evidence, args=(eid,), key=f"btn-{eid}-{sub is not None}")
 
 
+def mini_score() -> None:
+    """Compact score bar pinned to the top of Evidence, so a judge sees the score move as you tap."""
+    r = score(st.session_state.evidence)
+    prev = st.session_state.get("prev_score")
+    with st.container(key="mini"):
+        if r.score is None:
+            md(f"""<div class="vc-mini"><div><div class="vc-mini-label">Your score</div>
+                <div class="vc-mini-wait">Add {r.needed} more to get your first score</div></div></div>""")
+            return
+        start = prev if prev is not None else r.score
+        delta = (f'<span class="vc-delta">{icon("up", 15, 2.5)}+{r.score - prev}</span>'
+                 if prev is not None and r.score != prev else "")
+        md(f"""<div class="vc-mini"><div><div class="vc-mini-label">Your score</div>
+            <div class="vc-mini-num"><span class="vc-count" style="--from:{start};--to:{r.score}" aria-hidden="true"></span><span class="vc-sr">{r.score}</span></div></div>
+            <div class="vc-mini-right">{delta}<span class="vc-band">{esc(r.band_label)} · {esc(r.band)}</span></div></div>""")
+
+
 def evidence() -> None:
+    mini_score()
     md("""<h1 class="vc-title">Add evidence</h1>
           <div class="vc-sub">เพิ่มหลักฐาน · Tap a document to add a sample. In a real app you’d
           photograph it or connect your account.</div>""")

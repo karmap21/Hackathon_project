@@ -173,6 +173,18 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-steps i { flex: 1; height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.16); }
 .vc-steps i.on { background: var(--gold); }
 
+/* Mini score bar (Evidence tab), pinned while scrolling */
+.st-key-mini { position: sticky; top: 10px; z-index: 50; }
+.vc-mini { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: white;
+  background: var(--navy); border-radius: 20px; padding: 12px 16px; box-shadow: 0 12px 28px -16px oklch(29%% 0.085 282 / 0.8); }
+.vc-mini-label { font-size: 0.8rem; color: rgb(255 255 255 / 0.72); font-weight: 500; }
+.vc-mini-num { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.vc-mini-num .vc-count { counter-reset: vc var(--vc-n); animation: vc-count 1100ms var(--ease) both; }
+.vc-mini-num .vc-count::after { content: counter(vc); }
+.vc-mini-wait { font-size: 1rem; font-weight: 600; margin-top: 2px; }
+.vc-mini-right { display: flex; align-items: center; gap: 10px; }
+.vc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* Cards and lists */
 .vc-card { background: var(--surface); border-radius: var(--r-card); padding: var(--pad-card);
   border: 1px solid var(--hair); box-shadow: 0 1px 2px rgb(20 22 60 / 0.04); }
@@ -256,11 +268,17 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .st-key-tabbar button[aria-checked="true"] { background: transparent !important; color: var(--navy) !important; }
 .st-key-tabbar button[aria-checked="true"] [data-testid="stIconMaterial"] { color: var(--red); }
 
-[data-testid="stToast"] { font-family: var(--font); border-radius: 18px; }
+/* Toasts as an Android-style snackbar above the tab bar */
+[data-testid="stToastContainer"] { top: auto !important; bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+  left: 12px !important; right: 12px !important; transform: none !important; width: auto !important;
+  max-width: 456px; margin: 0 auto !important; align-items: stretch !important; padding: 0 !important; }
+[data-testid="stToast"] { font-family: var(--font); border-radius: 16px; background: var(--ink) !important; color: white !important;
+  width: 100%% !important; box-shadow: 0 12px 30px -12px rgb(20 22 60 / 0.5); }
+[data-testid="stToast"] * { color: white !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vc-score .vc-count, .vc-gauge i, .vc-delta { animation: none !important; }
-  .vc-score .vc-count { --vc-n: var(--to); }
+  .vc-score .vc-count, .vc-mini-num .vc-count, .vc-gauge i, .vc-delta { animation: none !important; }
+  .vc-score .vc-count, .vc-mini-num .vc-count { --vc-n: var(--to); }
 }
 </style>
 """
