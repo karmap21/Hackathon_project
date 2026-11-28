@@ -306,3 +306,109 @@ def on_file(eid: str, status: str) -> Proof:
     issuer = {"elec": "MEA", "water": "MWA", "phone": "Mobile operator", "water_other": "MWA"}.get(eid, "")
     return Proof(eid, "verified" if ok else "failed", ON_FILE.get(eid, f"{eid}.pdf"), "on file",
                  checks=checks, months=6, payments=pays, issuer=issuer)
+
+
+# ── PromptPay / account history: money in from customers, money out to businesses ─────
+_PERSONAL = r"family|gift|own account|between own|household|grocery|personal|loan|ครอบครัว|ของขวัญ|ส่วนตัว|เงินกู้"
+_WAGES = r"salary|wage|payroll|contract shift|เงินเดือน|ค่าจ้าง"
+_BILLPAY = r"bill payment|ค่าไฟ|ค่าน้ำ|ค่าโทร|ค่าเช่า"
+_CUSTOMER = r"promptpay|qr|sale|customer|received from|รับเงิน|พร้อมเพย์|ขาย"
+_BUSINESS = r"stock|suppl|wholesale|market|\bshop\b|store|co\.|ltd|makro|vendor|ร้าน|บริษัท|ค้าส่ง|วัตถุดิบ"
+_MONEY = r"(?<![\d/])-?[\d,]+\.\d{2}\b"
+
+
+@dataclass
+class Txn:
+    when: date
+    desc: str
+    amount: float
+    direction: str      # "in" | "out"
+    kind: str           # "customer" | "business" | "personal" | "wages" | "bill" | "other"
+
+
+def transactions_in(text: str) -> list[Txn]:
+    """Lines that start with a date and carry an amount (+ optional running balance).
+    Direction comes from explicit markers, else from the running balance going up or down."""
+    out, prev_bal = [], None
+    for m in re.finditer(r"(?:opening balance|ยอดยกมา)\s*\n?\s*([\d,]+\.\d{2})", text, re.I):
+        prev_bal = float(m.group(1).replace(",", ""))
+        break
+    for line in text.splitlines():
+        ds = dates_in(line)
+        if not ds or ds[0][0] > 2:
+            if re.search(r"opening balance|ยอดยกมา", line, re.I):
+                prev_bal = None  # a new statement month restarts the balance chain
+            continue
+        nums = [float(n.replace(",", "")) for n in re.findall(_MONEY, line)]
+        if not nums:
+            continue
+        desc = re.sub(_MONEY, "", line[len(line) - len(line.lstrip()):])
+        desc = re.sub(r"^\s*\S+\s+", "", desc).strip(" -|")
+        amount, bal = abs(nums[0]), (nums[-1] if len(nums) >= 2 else None)
+        direction = None
+        if re.search(r"\+\s*[\d,]+\.\d{2}|received|money in|เงินเข้า|รับ", line, re.I) and not re.search(r"paid to", line, re.I):
+            direction = "in"
+        if re.search(r"(?<![\w])-\s*[\d,]+\.\d{2}|paid to|money out|เงินออก|จ่าย|โอนให้", line, re.I):
+            direction = "out"
+        if bal is not None and prev_bal is not None:
+            if abs(prev_bal + amount - bal) < 0.01:
+                direction = "in"
+            elif abs(prev_bal - amount - bal) < 0.01:
+                direction = "out"
+        if bal is not None:
+            prev_bal = bal
+        if direction is None:
+            continue
+        low = desc.lower()
+        kind = ("personal" if re.search(_PERSONAL, low, re.I) else "wages" if re.search(_WAGES, low, re.I)
+                else "bill" if re.search(_BILLPAY, low, re.I)
+                else "customer" if direction == "in" and re.search(_CUSTOMER, low, re.I)
+                else "business" if direction == "out" and re.search(_BUSINESS, low, re.I) else "other")
+        out.append(Txn(ds[0][1], desc, amount, direction, kind))
+    return out
+
+
+@dataclass
+class FlowSummary:
+    direction: str
+    counted: list
+    personal: int
+    wages: int
+    other: int
+    months: int
+
+    @property
+    def total(self) -> float:
+        return sum(t.amount for t in self.counted)
+
+
+def check_promptpay(data: bytes, filename: str, persona: str, direction: str) -> tuple[Proof, FlowSummary | None]:
+    """direction 'in' = money from customers (sales); 'out' = money paid to businesses (suppliers)."""
+    eid = "receipts" if direction == "in" else "suppliers"
+    try:
+        text = read_text(data)
+    except Exception:
+        return Proof(None, "failed", filename, "upload", checks=[Check(False, "Readable PDF", "This file couldn’t be opened as a PDF.")]), None
+    if len(text.strip()) < 40:
+        return Proof(None, "failed", filename, "upload", checks=[Check(False, "Readable PDF",
+                     "No text found. Upload the PDF from your bank or biller, not a scan or photo.")]), None
+    checks = [Check(True, "Readable PDF")]
+    txns = transactions_in(text)
+    checks.append(Check(bool(txns), "Transaction history", f"{len(txns)} transactions read" if txns else
+                        "No dated payments with amounts found. Export your transaction history as a PDF."))
+    names = HOLDERS.get(persona, ())
+    if names:
+        hit = next((n for n in names if n.lower() in text.lower()), None)
+        checks.append(Check(bool(hit), "Name matches account holder", hit or f"Expected {names[0]}; the name on the document doesn’t match."))
+    mine = [t for t in txns if t.direction == direction]
+    want = "customer" if direction == "in" else "business"
+    counted = [t for t in mine if t.kind == want]
+    months = len({(t.when.year, t.when.month) for t in counted})
+    summ = FlowSummary(direction, counted, sum(t.kind == "personal" for t in mine), sum(t.kind == "wages" for t in mine),
+                       sum(t.kind in ("other", "bill") for t in mine), months)
+    label = "Payments from customers" if direction == "in" else "Payments to businesses"
+    checks.append(Check(len(counted) >= 3, label, f"{len(counted)} payments · THB {summ.total:,.0f}" if counted else "None found in this file."))
+    checks.append(Check(months >= MIN_MONTHS, f"At least {MIN_MONTHS} months", f"{months} month(s) of payments found"))
+    ok = all(c.ok for c in checks)
+    return Proof(eid if ok else None, "verified" if ok else "failed", filename, "upload", checks=checks, months=months,
+                 transfers=summ.personal if direction == "in" else 0, issuer="PromptPay / account history"), summ

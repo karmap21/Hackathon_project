@@ -32,6 +32,9 @@ CATALOGUE: dict[str, tuple] = {
              15, "verified", ":material/savings:", "Gold savings you can show"),
     "land": ("Collateral", "Land title deed", "โฉนดที่ดิน", "Chanote · ownership being checked",
              0, "checking", ":material/landscape:", ""),
+    "suppliers": ("Income", "Payments to suppliers", "จ่ายเงินให้ร้านค้าและซัพพลายเออร์",
+                  "PromptPay history · regular payments to businesses", 18, "verified", ":material/storefront:",
+                  "Regular payments to suppliers show an active business"),
     "transfer": ("Income", "Transfer from a relative", "เงินโอนจากญาติ", "PromptPay transfer · ฿5,000 from family",
                  0, "rejected", ":material/swap_horiz:", ""),
     "water_other": ("Bills", "Water bill (landlord’s name)", "ค่าน้ำ (ชื่อเจ้าของบ้าน)",
@@ -39,7 +42,7 @@ CATALOGUE: dict[str, tuple] = {
                     0, "rejected", ":material/water_drop:", ""),
 }
 GROUPS = ["Bills", "Housing", "Income", "Collateral"]
-UPLOADABLE = ["elec", "water", "phone", "rent", "mortgage", "receipts", "transfer", "motorbike", "gold", "land"]
+UPLOADABLE = ["elec", "water", "phone", "rent", "mortgage", "receipts", "suppliers", "transfer", "motorbike", "gold", "land"]
 
 # Shown for evidence that does not (yet) count, keyed by evidence id
 NOTES = {

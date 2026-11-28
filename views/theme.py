@@ -400,6 +400,10 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 [class*="st-key-panel-"] [data-testid="stFileUploaderDropzone"] button { border-radius: 999px; }
 [class*="st-key-panel-"] [data-testid="stFileUploader"] label p { font-weight: 600; color: var(--ink-2); font-size: 0.88rem; }
 .st-key-link_pick [role="radiogroup"] { flex-wrap: wrap !important; }
+.vc-flow-head { display: flex; gap: 12px; align-items: center; }
+[class*="st-key-flow-"] { gap: 8px !important; padding: 12px; border-radius: 16px; background: var(--canvas); border: 1px solid var(--hair); }
+[class*="st-key-flow-"] [data-testid="stFileUploaderDropzone"] { background: var(--surface) !important; padding: 10px 12px !important; }
+.vc-result-head .vc-icon { color: var(--ok); vertical-align: -3px; }
 .vc-report dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 0.98rem; }
 .vc-report dt { color: var(--ink-2); }
 .vc-report dd { margin: 0; font-weight: 600; text-align: right; }

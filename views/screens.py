@@ -264,7 +264,8 @@ PROOF_HINT = {
     "phone": "Postpaid phone bill PDF, 3+ months",
     "rent": "Rent receipts from your landlord, 3+ months",
     "mortgage": "Mortgage or home-loan statement, 3+ months",
-    "receipts": "Bank statement PDF, or link your bank app",
+    "receipts": "PromptPay history (money in), a bank statement, or link your bank app",
+    "suppliers": "PromptPay history (money out to businesses)",
     "transfer": "Found automatically on bank statements",
     "motorbike": "Vehicle registration book (PDF)",
     "gold": "Gold shop receipt (PDF)",
@@ -342,6 +343,49 @@ def _proof_card(proof) -> str:
         {_checks_html(proof) if proof.status == "failed" else ""}</div>{pts}</li>"""
 
 
+def _on_pp_upload(direction: str) -> None:
+    key = f"pp_{direction}_{st.session_state.get('pp_n', 0)}"
+    f = st.session_state.get(key)
+    if f is None:
+        return
+    proof, summ = verify.check_promptpay(f.getvalue(), f.name, st.session_state.persona, direction)
+    st.session_state.setdefault("pp_results", {})[direction] = (proof, summ)
+    st.session_state.pp_n = st.session_state.get("pp_n", 0) + 1
+    _accept(proof)
+
+
+def _flow_slot(direction: str, title: str, thai_title: str, explain: str, sym: str) -> None:
+    res = st.session_state.get("pp_results", {}).get(direction)
+    with st.container(key=f"flow-{direction}"):
+        md(f"""<div class="vc-flow-head"><span class="vc-tile-sym sm" aria-hidden="true">{sym}</span>
+            <div><div class="vc-li-title">{t(title)}</div><div class="vc-li-sub">{esc(lead(thai_title, explain) if not thai() else t(explain))}</div></div></div>""")
+        st.file_uploader(t(title), type=["pdf"], key=f"pp_{direction}_{st.session_state.get('pp_n', 0)}",
+                         on_change=_on_pp_upload, args=(direction,), label_visibility="collapsed")
+        if res:
+            proof, summ = res
+            ok = proof.status == "verified"
+            if summ and ok:
+                head = (t("{n} payments from customers · {amt} over {m} months", n=len(summ.counted), amt=thb(summ.total), m=summ.months)
+                        if direction == "in" else
+                        t("{n} payments to businesses · {amt} over {m} months", n=len(summ.counted), amt=thb(summ.total), m=summ.months))
+                aside = summ.personal + summ.wages + summ.other
+                extra = (f'<div class="vc-li-sub">{t("{n} other payments set aside (family, own accounts, wages, bills, shopping)", n=aside)}</div>'
+                         if aside else "")
+                md(f'<div class="vc-result ok"><div class="vc-result-head">{icon("check", 16, 2.25)} {esc(head)}</div>{extra}</div>')
+            else:
+                md(f'<div class="vc-result bad"><div class="vc-result-head">{t("Not counted. Fix the item marked ✗ and upload again.")}</div>{_checks_html(proof)}</div>')
+
+
+def _promptpay_panel() -> None:
+    with st.container(key="panel-promptpay"):
+        md(f"""<div class="vc-card-head vc-stack"><h2>{t("PromptPay history")}</h2>{sub_th("ประวัติพร้อมเพย์")}</div>
+            <div class="vc-li-sub">{t("In your bank or PromptPay app, export your transaction history as a PDF (the last 3–6 months), then add it below. You can use the same file in both.")}</div>""")
+        _flow_slot("in", "Money in · from customers", "เงินเข้าจากลูกค้า",
+                   "Counts as business sales", "call_received")
+        _flow_slot("out", "Money out · to businesses", "เงินออกให้ร้านค้า",
+                   "Stock, supplies and other shops you pay", "call_made")
+
+
 def evidence() -> None:
     mini_score()
     md(f"""<h1 class="vc-title">{t("Add evidence")}</h1>
@@ -360,6 +404,8 @@ def evidence() -> None:
             md(f'<div class="vc-result {"ok" if ok else "bad"}"><div class="vc-result-head">{esc(head)}</div>'
                f'{_checks_html(last)}</div>')
         md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{t("Checks run on this phone: document type, your name, who issued it, and the months it covers. Demo checks, not bank-grade verification.")}</span></div>')
+
+    _promptpay_panel()
 
     with st.container(key="panel-link"):
         md(f'<div class="vc-card-head vc-stack"><h2>{t("Link a bank app")}</h2>{sub_th("เชื่อมแอปธนาคาร")}</div>')
@@ -671,6 +717,8 @@ def settings() -> None:
                 <div class="vc-li-sub">{t("Demo: no real account is connected.")}</div></div>
                 <span class="vc-chip verified">{icon("check", 14, 2.25)}{t("Linked")}</span></li></ul>""")
             st.button(t("Unlink"), on_click=_unlink_promptpay, width="stretch", key="pp-unlink")
+            st.button(t("Upload PromptPay history"), icon=":material/upload_file:", width="stretch", key="pp-go2",
+                      on_click=go, args=("Evidence",))
         else:
             st.text_input(t("Mobile number linked to PromptPay"), key="pp_input", placeholder="08x-xxx-xxxx",
                           max_chars=12)
@@ -678,6 +726,8 @@ def settings() -> None:
                 md(f'<div class="vc-field-error">{t("Enter a 10-digit mobile number starting with 0.")}</div>')
             st.button(t("Link PromptPay"), type="primary", icon=":material/link:", on_click=_link_promptpay,
                       width="stretch", key="pp-link")
+            st.button(t("Upload PromptPay history"), icon=":material/upload_file:", width="stretch", key="pp-go",
+                      on_click=go, args=("Evidence",))
             md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("Demo: no real account is connected.")}</span></div>')
 
     with st.container(key="panel-banks"):
