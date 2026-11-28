@@ -1,0 +1,3 @@
+vendor_id,counterparty_ref,declared_role,verification_status,evidence_ref
+DEMO01,EMPLOYER,employer,verified,employer-letter.pdf
+DEMO01,CP-54e0e853e4ec,employer,verified,employer-letter.pdf
