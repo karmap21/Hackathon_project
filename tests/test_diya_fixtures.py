@@ -65,8 +65,35 @@ class FixtureTests(unittest.TestCase):
         applications = {row["vendor_id"]: row for row in self.data.applications}
         self.assertEqual(applications["S01"]["requested_thb"], 12000)
         self.assertEqual(applications["S01"]["monthly_payment_budget_thb"], 1500)
-        self.assertEqual(applications["S04"]["monthly_payment_budget_thb"], 0)
+        self.assertEqual(applications["S04"]["monthly_payment_budget_thb"], 1500)
         self.assertEqual({row["amount"] for row in self.data.raw_inflows if row["vendor_id"] == "S05"}, {50})
+
+    def test_obligations_and_seasonal_refinance(self):
+        bills = self.data.business_bills
+        self.assertEqual({row["vendor_id"] for row in bills}, {"S06"})
+        self.assertEqual(len({row["bill_id"] for row in bills}), 7)
+        matched = [row for row in bills if row["account_matches_shop"]]
+        self.assertEqual(len(matched), 6)
+        self.assertEqual(sum(row["paid_date"] <= row["due_date"] for row in matched), 4)
+
+        applications = {row["vendor_id"]: row for row in self.data.applications}
+        liabilities = {row["liability_id"]: row for row in self.data.business_liabilities}
+        equipment = liabilities["L-S04-01"]
+        self.assertEqual(equipment["vendor_id"], "S04")
+        self.assertEqual(equipment["verification_status"], "verified")
+        self.assertEqual(applications["S04"]["monthly_payment_budget_thb"] - equipment["monthly_repayment_thb"], 0)
+        refinance = applications["S10"]
+        declared = liabilities[refinance["refinance_liability_id"]]
+        self.assertEqual(declared["vendor_id"], "S10")
+        self.assertEqual(declared["verification_status"], "declared")
+        self.assertEqual(declared["outstanding_thb"], refinance["requested_thb"])
+        self.assertEqual(declared["monthly_repayment_thb"], 2500)
+        daily = Counter()
+        for row in self.data.raw_inflows:
+            if row["vendor_id"] == "S10":
+                daily[row["date"]] += row["amount"]
+        self.assertLess(daily["2026-09-01"], daily["2026-05-01"])
+        self.assertEqual(len(daily), 184)
 
     def test_river_variants_keep_identical_sales_and_separate_claims(self):
         clean, _ = river_inputs(self.data, "clean")
