@@ -6,6 +6,7 @@ Phone on the same Wi-Fi:  python -m streamlit run app.py --server.address 0.0.0.
 from __future__ import annotations
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="VendorCredit", page_icon=":material/verified_user:", layout="centered",
                    initial_sidebar_state="collapsed")
@@ -47,3 +48,29 @@ st.session_state.prev_score = screens.score(st.session_state.evidence).score
 with st.container(key="tabbar"):
     st.segmented_control("Navigation", list(TABS), key="tab", format_func=lambda t: f"{TABS[t]} {t}",
                          label_visibility="collapsed")
+
+# Tab bar behaviour Streamlit can't express: collapse to a circle on scroll-down,
+# expand on scroll-up or when the circle is tapped. Runs once per page in the parent document.
+NAV_JS = """<script>
+(() => {
+  const w = window.parent, doc = w.document;
+  if (w.__vcNav) return; w.__vcNav = true;
+  const bar = () => doc.querySelector('.st-key-tabbar');
+  let last = 0;
+  doc.addEventListener('scroll', (e) => {
+    const m = e.target; if (!m.matches || !m.matches('[data-testid="stMain"]')) return;
+    const b = bar(); if (!b) return;
+    const y = m.scrollTop, dy = y - last;
+    if (y < 60) b.classList.remove('vc-collapsed');
+    else if (dy > 8) b.classList.add('vc-collapsed');
+    else if (dy < -8) b.classList.remove('vc-collapsed');
+    if (Math.abs(dy) > 8 || y < 60) last = y;
+  }, { capture: true, passive: true });
+  doc.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.st-key-tabbar');
+    if (b && b.classList.contains('vc-collapsed')) { e.preventDefault(); e.stopPropagation(); b.classList.remove('vc-collapsed'); }
+  }, true);
+})();
+</script>"""
+with st.container(key="navjs"):
+    components.html(NAV_JS, height=0)

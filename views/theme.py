@@ -117,6 +117,7 @@ CSS = """
   --r-tile: 10px;                     /* 20 − 10: icon tile inside a row */
   --r-pill: 999px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.3, 0.64, 1);
 }
 
 html, body, .stApp { font-family: var(--font); color: var(--ink); background: var(--canvas); }
@@ -356,38 +357,56 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
   background: var(--navy) !important; color: white !important; border-color: transparent !important; }
 [data-testid="stButtonGroup"] button p { font-weight: 600; }
 
-/* Bottom tab bar: floating Liquid Glass capsule (functional layer only), oval lens on the selected tab */
+/* Bottom tab bar: floating Liquid Glass capsule (functional layer only).
+   One glass lens slides behind the selected tab; on scroll-down the capsule collapses to a circle. */
 .st-key-tabbar { position: fixed !important; left: 50%%; transform: translateX(-50%%); z-index: 1000;
   bottom: calc(12px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 28px)) !important;
-  padding: 6px; border-radius: 999px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.42));
-  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
-  border: 1px solid rgb(255 255 255 / 0.65);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(70 50 20 / 0.06),
-    0 2px 6px rgb(70 50 20 / 0.08), 0 18px 40px -16px rgb(70 50 20 / 0.35); }
+  padding: 6px; border-radius: 999px; overflow: hidden;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.30), rgb(255 255 255 / 0.12));
+  -webkit-backdrop-filter: blur(12px) saturate(1.9) brightness(1.04); backdrop-filter: blur(12px) saturate(1.9) brightness(1.04);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(255 255 255 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.18), 0 2px 6px rgb(70 50 20 / 0.10), 0 18px 40px -16px rgb(70 50 20 / 0.38);
+  transition: width 420ms var(--spring), padding 300ms var(--ease); }
 .st-key-tabbar .st-key-tab, .st-key-tabbar [data-testid="stButtonGroup"] { width: 100%% !important; margin: 0; }
-.st-key-tabbar [role="radiogroup"] { display: flex !important; flex-wrap: nowrap !important; gap: 4px !important;
-  width: 100%% !important; max-width: none !important; }
-.st-key-tabbar button { flex: 1 1 0 !important; max-width: none !important; min-height: 56px !important; border: 0 !important;
-  padding: 4px 0 !important; background: transparent !important; color: var(--ink-2) !important;
-  border-radius: 999px !important; box-shadow: none !important;
-  transition: background-color 220ms var(--ease), box-shadow 220ms var(--ease), color 160ms ease-out, transform 140ms var(--ease) !important; }
+.st-key-tabbar [role="radiogroup"] { position: relative; display: flex !important; flex-wrap: nowrap !important;
+  gap: 4px !important; width: 100%% !important; max-width: none !important; --i: 0; }
+.st-key-tabbar:has(button:nth-of-type(2)[aria-checked="true"]) [role="radiogroup"] { --i: 1; }
+.st-key-tabbar:has(button:nth-of-type(3)[aria-checked="true"]) [role="radiogroup"] { --i: 2; }
+/* The sliding oval: a brighter glass lens with a specular rim */
+.st-key-tabbar [role="radiogroup"]::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
+  width: calc((100%% - 8px) / 3); border-radius: 999px;
+  transform: translateX(calc(var(--i) * (100%% + 4px)));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.62));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(70 50 20 / 0.06),
+    0 1px 2px rgb(70 50 20 / 0.10), 0 6px 16px -6px rgb(70 50 20 / 0.30);
+  transition: transform 460ms var(--spring), width 420ms var(--spring); }
+.st-key-tabbar button { position: relative; z-index: 1; flex: 1 1 0 !important; min-width: 0 !important; max-width: none !important;
+  min-height: 56px !important; border: 0 !important; padding: 4px 0 !important; background: transparent !important;
+  color: var(--ink-2) !important; border-radius: 999px !important; box-shadow: none !important; overflow: hidden;
+  transition: flex-grow 420ms var(--spring), opacity 200ms ease-out, color 160ms ease-out, transform 140ms var(--ease) !important; }
 .st-key-tabbar button > div > span { display: flex !important; flex-direction: column !important; align-items: center; gap: 1px !important; }
 .st-key-tabbar button > div { justify-content: center; }
-.st-key-tabbar button [data-testid="stIconMaterial"] { font-size: 25px; }
-.st-key-tabbar button p { font-size: 0.76rem !important; font-weight: 600; }
-.st-key-tabbar button:active { transform: scale(0.96); }
-/* The oval: a brighter glass lens with a specular top edge */
-.st-key-tabbar button[aria-checked="true"] { color: var(--navy) !important;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.72)) !important;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(70 50 20 / 0.06),
-    0 1px 2px rgb(70 50 20 / 0.10), 0 6px 16px -6px rgb(70 50 20 / 0.28) !important; }
+.st-key-tabbar button [data-testid="stIconMaterial"] { font-size: 25px; transition: color 160ms ease-out; }
+.st-key-tabbar button p { font-size: 0.76rem !important; font-weight: 600; white-space: nowrap;
+  transition: opacity 180ms ease-out, max-height 300ms var(--ease); max-height: 20px; }
+.st-key-tabbar button:active { transform: scale(0.94); }
+.st-key-tabbar button[aria-checked="true"] { color: var(--navy) !important; background: transparent !important; }
 .st-key-tabbar button[aria-checked="true"] [data-testid="stIconMaterial"] { color: var(--red); }
-/* Accessibility: solid bar when transparency is reduced or contrast is raised */
+/* Collapsed: a 68px glass circle showing only the current tab's icon */
+.st-key-tabbar.vc-collapsed { width: 68px !important; cursor: pointer; }
+.st-key-tabbar.vc-collapsed button:not([aria-checked="true"]) { flex-grow: 0 !important; opacity: 0; pointer-events: none; }
+.st-key-tabbar.vc-collapsed button p { opacity: 0; max-height: 0; }
+.st-key-tabbar.vc-collapsed [role="radiogroup"] { gap: 0 !important; }
+.st-key-tabbar.vc-collapsed [role="radiogroup"]::before { width: 100%%; transform: none; }
+.st-key-navjs { display: none !important; }
+/* Accessibility: solid bar when transparency is reduced or contrast is raised; no springs when motion is reduced */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .st-key-tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
-    border-color: var(--hair-strong); }
-  .st-key-tabbar button[aria-checked="true"] { background: var(--sunken) !important; }
+  .st-key-tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--hair-strong); }
+  .st-key-tabbar [role="radiogroup"]::before { background: var(--sunken); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-key-tabbar, .st-key-tabbar button, .st-key-tabbar [role="radiogroup"]::before { transition: none !important; }
 }
 
 /* Toasts as an Android-style snackbar above the tab bar */

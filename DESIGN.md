@@ -303,3 +303,10 @@ Inline SVGs (`icon()` in `views/theme.py`): 24-unit grid, round caps and joins. 
 - **Hero glow:** the navy score tile adds two soft OKLCH radial glows (green top-right, orange bottom-left) that echo the ring's colours.
 - **Tab bar:** a floating 999px capsule (max 420px, 12px above the safe area) in Liquid Glass: a translucent white gradient, `backdrop-filter: blur(24px) saturate(1.8)`, a specular inset top edge and a soft drop shadow. The selected tab is an oval lens of brighter glass with its own highlight and shadow. Its icon turns flag red, and the labels stay monochrome. Glass is used **only** here (Apple's functional-layer rule). Reduce Transparency and Increase Contrast switch the bar to solid white.
 - Re-tapping the selected tab keeps the current tab, because the segmented control can be deselected.
+
+## Update, 28 Nov 14:00: sliding lens, collapsing tab bar, clearer glass
+
+- **Clearer glass:** the fill goes from white 30% to white 12%, with `blur(12px) saturate(1.9) brightness(1.04)`, and the rim light sits on both the top and bottom edges.
+- **Sliding oval:** one glass lens (`[role=radiogroup]::before`) sits behind the three tabs and slides to the selected one using `--i` (set via `:has(button:nth-of-type(n)[aria-checked=true])`) with a 460ms spring (`--spring: cubic-bezier(0.34, 1.3, 0.64, 1)`). The buttons themselves are always transparent.
+- **Collapse:** scrolling down more than 8px (past 60px from the top) collapses the capsule into a 68px glass circle at the bottom centre that shows only the current tab's icon. Scrolling up, returning to the top, or tapping the circle expands it again. The direction detection is a small script injected through `components.html` into the parent document (`app.py`, `NAV_JS`), because CSS can't read scroll direction. Reduced motion removes the springs.
+- Streamlit 1.67 logs a deprecation warning for `components.v1.html`, but it still works on the pinned version.
