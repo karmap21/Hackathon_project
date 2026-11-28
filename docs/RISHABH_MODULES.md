@@ -14,6 +14,7 @@ python -m unittest discover -s tests
 |---|---|---|
 | `src/ingest.py` | Rejects broken input (duplicate IDs, unknown shops, bad amounts or dates) | Everything below |
 | `src/classify.py` | Payments **with** a merchant record: business sale or personal transfer | **Yash**, Karma |
+| `src/statement_reader.py` | Bank statement PDF → transactions, with balance tamper checks | `mixed_accounts.py`, **Adi** (upload screen) |
 | `src/mixed_accounts.py` | Payments on a **mixed personal account**: customers, wages, family, own money, suppliers, staff, plus gaming flags | **Yash**, `review.py`, Karma |
 | `src/review.py` | Refers a shop to a human reviewer | `policy.py`, Karma, Adi |
 | `src/seasonality.py` | Seasonal pattern per stall type, quiet-month receipts | `review.py`, `policy.py` |
@@ -66,6 +67,25 @@ Flags only apply to money that would otherwise count. Money from family is exclu
 `income` has the same columns as `accepted_sales` (`tx_id, vendor_id, date, amount, source_type`), so **Yash** can stack the two. `source_type` is `business_sale` or `wage_income`.
 
 Counterparties are pseudonymous refs. No names are stored.
+
+### Bank statement PDFs: `statement_reader.py`
+
+Turns an uploaded statement PDF into rows for `classify_mixed_account`. It reads the PDF's text, with no OCR or AI, and nothing leaves the laptop.
+
+```python
+from src.statement_reader import read_statement
+result = read_statement(pdf_bytes, vendor_id="S11")       # ValueError if not a readable PDF
+income, expenses, audit, counterparties, flags = classify_mixed_account(
+    result.transactions, declared_counterparties)
+if not result.trustworthy:                                 # show result.issues, send to review
+    ...
+```
+
+- **Layout:** one line per transaction, as in `data/samples/SAMPLE_statement_S11.pdf` (`date time | type | From/To: masked name account | ±amount | Bal balance | Note`). Thai Buddhist-era years and Thai type words are understood. Each bank prints statements differently, so a pilot adds one layout per bank, or uses the Bank of Thailand's consent-based data sharing instead.
+- **Type → counterparty kind:** PromptPay/transfer → personal, QR payment/business transfer → merchant, bill payment → biller, own account → own_account, loan → lender. Cash deposits are kept neutral because their source is unknown.
+- **Tamper checks:** every row's balance must follow from the previous balance and the amount, and the last balance must match the closing balance. Rows outside the statement period are reported. Lines that can't be read are counted and left out, never guessed. Any of these makes `trustworthy` false.
+- **Privacy:** masked names and accounts are hashed per shop into `counterparty_ref` and dropped. The account holder's name isn't returned.
+- **Sample:** `python -m tools.sample_statement` rebuilds the fictional sample from Diya's S11 fixture. Every page says SAMPLE and the issuer is a made-up "Sample Bank". Reading it back gives the same result as the fixture: ฿33,180 of sales and ฿1,500 of verified wages.
 
 ## 2. Review: `review.py`
 
