@@ -27,7 +27,8 @@ if "persona" not in st.session_state:
     persona = qp.get("persona", "somchai")
     screens.set_persona(persona if persona in screens.PERSONAS else "somchai")
     for eid in qp.get_all("add"):
-        if eid in screens.CATALOGUE:
+        if eid in screens.CATALOGUE:  # demo links still need proof: attach it as a document on file
+            screens._proofs().append(screens.verify.on_file(eid, screens.CATALOGUE[eid][5]))
             screens.add_evidence(eid)
     tab = qp.get("tab", "Home").capitalize()
     st.session_state.tab = tab if tab in TABS else "Home"

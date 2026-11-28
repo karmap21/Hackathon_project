@@ -380,6 +380,26 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-signed-out { text-align: center; padding: 18vh 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .vc-so-mark { width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center; color: white;
   background: var(--navy); box-shadow: 0 14px 30px -14px oklch(29%% 0.085 282 / 0.7); margin-bottom: 10px; }
+.vc-card-tight { padding-top: 10px; padding-bottom: 10px; }
+.vc-checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.vc-checks li { display: flex; gap: 8px; align-items: flex-start; font-size: 0.86rem; line-height: 1.35; color: var(--ink-2); margin: 0; }
+.vc-checks li .vc-icon { margin-top: 1px; flex: none; }
+.vc-checks li.ok .vc-icon { color: var(--ok); }
+.vc-checks li.bad { color: var(--ink); }
+.vc-checks li.bad .vc-icon { color: var(--red); }
+.vc-checks b { font-weight: 600; color: inherit; }
+.vc-result { border-radius: 16px; padding: 12px 14px; }
+.vc-result.ok { background: var(--ok-soft); }
+.vc-result.bad { background: var(--red-soft); }
+.vc-result-head { font-weight: 650; font-size: 0.98rem; }
+.vc-consent { background: var(--sunken); border-radius: 14px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.45; color: var(--ink-2); }
+.vc-consent b { color: var(--ink); }
+.vc-consent ul { margin: 6px 0 6px 18px; padding: 0; }
+[class*="st-key-panel-"] [data-testid="stFileUploaderDropzone"] { border-radius: 16px; border: 1.5px dashed var(--hair-strong);
+  background: var(--canvas); padding: 16px; }
+[class*="st-key-panel-"] [data-testid="stFileUploaderDropzone"] button { border-radius: 999px; }
+[class*="st-key-panel-"] [data-testid="stFileUploader"] label p { font-weight: 600; color: var(--ink-2); font-size: 0.88rem; }
+.st-key-link_pick [role="radiogroup"] { flex-wrap: wrap !important; }
 .vc-report dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 0.98rem; }
 .vc-report dt { color: var(--ink-2); }
 .vc-report dd { margin: 0; font-weight: 600; text-align: right; }

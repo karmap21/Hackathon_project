@@ -31,7 +31,8 @@ A bottom menu switches between five screens:
 | Screen | What's on it |
 |---|---|
 | **Home** | Greeting ("Good morning, Somchai", plus a *Sample data* tag). A **big navy score tile** with an open ring that fills red → yellow → green up to the score, checkpoint lines at 550 / 650 / 750, the number counting up, and a band badge ("Fair · C"). An **Add evidence** button. *What's building your score* (top 3 reasons with points). *Needs attention* (evidence that doesn't count, with how to fix it). *Raise your score next* (tappable suggestions). Scrolling down collapses the big tile into a **compact tile** ("Your credit score is 566") pinned at the top |
-| **Evidence** | The compact score tile is pinned at the top, so the score visibly rises as you tap. Tappable rows grouped as Bills / Housing / Income / Collateral; tapping adds a **sample** document (simulated upload). *Your evidence* lists each item as **Verified** (counts), **Checking** (counts once confirmed) or **Not counted** (with the reason) |
+| **Evidence (proof required)** | **Nothing raises the score without proof.** *Upload a document*: a PDF is read and checked (type, account-holder name, issuer, at least 3 dated months); each check shows ✓/✗ with the reason, and failures add 0. *Link a bank app* (Bangkok Bank, Kasikornbank, SCB, Krungthai): a simulated read-only consent screen, then 6 months of statements imported through the same checks (demo, no real connection; revoke in Settings). *What counts*: each evidence type shows its proof file or what proof it needs. *Your uploads*: every check, passed or failed. Somchai and Nok's starting evidence is shown as proof on file |
+| **Evidence (old row)** | The compact score tile is pinned at the top, so the score visibly rises as you tap. Tappable rows grouped as Bills / Housing / Income / Collateral; tapping adds a **sample** document (simulated upload). *Your evidence* lists each item as **Verified** (counts), **Checking** (counts once confirmed) or **Not counted** (with the reason) |
 | **Report** | *Your statement*: a navy summary card (period, bills on time, housing on time, business sales, score), **Download PDF statement** (A4, multi-page, Thai rendered properly), then **Send to a bank** (a dropdown of Bangkok Bank, Kasikornbank, SCB, Krungthai, HSBC and Barclays → Send → reference number and a 'Sent to' list; **demo only, nothing is sent**, and the partners are labelled illustrative), then preview cards per section with the latest 3 payments. The data comes from `views/ledger.py`, a placeholder that should be replaced with Rishabh's verified bills and the accepted sales |
 | **Settings** | Language (English / **full Thai**), PromptPay link (demo, number masked), banks with access (revoke), notifications, your data (download JSON, delete with confirm; PDPA), help & about, **Sign out** (signed-out screen, sign in again). All demo-only: nothing connects to real accounts |
 | **Profile** | Leads with a navy **score report card**, a shareable object: a medium ring with the score, name, kind, band, and an *Issued / Verified / Not counted* strip. Then **Download score report** (a .txt file, greyed out until there's a score). *What your report includes*: Bills / Housing / Income / Collateral with counts and points. *Left out of your score*: each excluded item with its reason. A privacy note. *Demo person* switch last (Somchai · stall / Nok · rider / New user) |
@@ -121,6 +122,24 @@ The placeholder rule is: 450 + points for each **verified** item, clamped to 300
 
 ### Spacing (fixed 14:30)
 Streamlit gives every markdown block `margin-bottom: -16px`, which silently cancelled the gap between tiles on every screen. `views/theme.py` cancels it for our HTML tiles. Keep this rhythm when adding anything: **16px between tiles, 10px between rows in a group, 28px above a section heading.**
+
+### PDFs that pass the checks (for Diya's demo files)
+The checker is in `views/verify.py`. A PDF passes when **all** of these hold:
+1. **It has a text layer.** It's exported or printed to PDF, not a scan or photo, which fails with "No text found".
+2. **The document type is recognisable** from its words (English or Thai):
+   - electricity: `electricity` / `ค่าไฟฟ้า`
+   - water: `water` / `ค่าน้ำ` / `ประปา`
+   - phone: `postpaid` / `mobile` / `ค่าโทรศัพท์`
+   - rent: `rent` / `ค่าเช่า`
+   - mortgage: `mortgage` / `home loan` / `สินเชื่อบ้าน`
+   - bank statement: `statement` / `รายการเดินบัญชี`
+   - ownership: `vehicle registration`, `gold`, `title deed` / `โฉนด`
+3. **The issuer is named:** MEA or PEA (electricity), MWA or PWA (water), AIS, True or dtac (phone), a landlord or receipt (rent), a bank name (statement or mortgage), the Department of Land Transport (motorbike), a gold shop (gold), the Land Department (deed).
+4. **The account holder's full name appears**, exactly `Somchai Jaidee` (or `สมชาย ใจดี`) or `Nok Srisuk` (`นก ศรีสุข`). The *New user* persona accepts any name.
+5. **At least 3 different months** have dates, written as `15/05/2026`, `2026-05-15`, `May 2026` or `พ.ค. 2569` (Buddhist-era years are understood). Ownership documents only need one date.
+6. **Optional, bank statements only:** lines containing `personal transfer` / `transfer from` / `โอนเงินจาก` are counted and shown as *excluded*. This is the pitch's "personal transfer doesn't count" beat.
+
+A good failing example for the demo is the same bill with a different name: it fails only on "Name matches account holder". Mark every file **SAMPLE**.
 
 ## 6. Decisions made today (and why)
 

@@ -14,6 +14,7 @@ from views.report_pdf import build_pdf
 from views.score_stub import (CATALOGUE, CEIL, FLOOR, GROUPS, MIN_ITEMS, NOTES, PERSONAS,
                               UPLOADABLE, ScoreResult, score)
 from views.theme import icon
+from views import verify
 
 GROUP_TH = {"Bills": "ค่าบิล", "Housing": "ที่อยู่อาศัย", "Income": "รายได้", "Collateral": "หลักประกัน"}
 GROUP_ICON = {"Bills": "receipt_long", "Housing": "home", "Income": "payments", "Collateral": "account_balance"}
@@ -223,7 +224,7 @@ def home() -> None:
     if missing:
         md(f'<div class="vc-section vc-stack"><h2>{t("Raise your score next")}</h2>{sub_th("เพิ่มคะแนนของคุณ")}</div>')
         for e in sorted(missing, key=lambda x: -CATALOGUE[x][4])[:3]:
-            _row(e, sub=t("Could add up to +{pts} · {detail}", pts=CATALOGUE[e][4], detail=t(CATALOGUE[e][3])))
+            _row(e, sub=t("Upload proof to add up to +{pts}", pts=CATALOGUE[e][4]))
 
 
 def _row(eid: str, sub: str | None = None) -> None:
@@ -233,7 +234,7 @@ def _row(eid: str, sub: str | None = None) -> None:
                   else t("Added · checking") if status == "checking" else t("Added · {detail}", detail=t(detail)))
     with st.container(key=f"row-{eid}-{status}-{sub is not None}"):
         st.button(f"{title_of(eid)}  \n:gray[{added_note if added else (sub or t(detail))}]", icon=mi, width="stretch",
-                  disabled=added, on_click=add_evidence, args=(eid,), key=f"btn-{eid}-{sub is not None}")
+                  disabled=added, on_click=go, args=("Evidence",), key=f"btn-{eid}-{sub is not None}")
 
 
 # ── Evidence ─────────────────────────────────────────────────────────────
@@ -242,26 +243,153 @@ def mini_score() -> None:
     compact(score(st.session_state.evidence), "mini")
 
 
+PROOF_HINT = {
+    "elec": "Electricity bill PDF from MEA or PEA, 3+ months",
+    "water": "Water bill PDF from MWA or PWA, 3+ months",
+    "phone": "Postpaid phone bill PDF, 3+ months",
+    "rent": "Rent receipts from your landlord, 3+ months",
+    "mortgage": "Mortgage or home-loan statement, 3+ months",
+    "receipts": "Bank statement PDF, or link your bank app",
+    "transfer": "Found automatically on bank statements",
+    "motorbike": "Vehicle registration book (PDF)",
+    "gold": "Gold shop receipt (PDF)",
+    "land": "Land title deed (Chanote) PDF",
+}
+LINK_BANKS = ["bbl", "kbank", "scb", "ktb"]
+
+
+def _proofs() -> list:
+    return st.session_state.setdefault("proofs", [])
+
+
+def _accept(proof) -> None:
+    """Record a proof; only verified/checking proofs add evidence. A statement's personal transfers are logged as excluded."""
+    _proofs().append(proof)
+    if proof.status == "failed" or not proof.eid:
+        failed = next((c for c in proof.checks if not c.ok), None)
+        st.toast(t("Not counted: {why}", why=t(failed.label) if failed else t("checks failed")), icon=":material/block:")
+        return
+    if proof.eid in st.session_state.evidence:
+        st.toast(t("Already on file: {title}", title=title_of(proof.eid)), icon=":material/info:")
+        return
+    add_evidence(proof.eid)
+    if proof.transfers and "transfer" not in st.session_state.evidence:
+        st.session_state.evidence.append("transfer")
+
+
+def _on_upload() -> None:
+    f = st.session_state.get(f"upload_{st.session_state.get('up_n', 0)}")
+    if f is None:
+        return
+    proof = verify.check_pdf(f.getvalue(), f.name, st.session_state.persona)
+    st.session_state.last_proof = proof
+    st.session_state.up_n = st.session_state.get("up_n", 0) + 1  # fresh uploader for the next file
+    _accept(proof)
+
+
+def _approve_link() -> None:
+    key = st.session_state.get("link_pick")
+    if not key:
+        return
+    proof = verify.bank_import(key, BANKS[key][0], st.session_state.persona)
+    st.session_state.last_proof = proof
+    st.session_state.linked = sorted(set(st.session_state.get("linked", [])) | {key})
+    st.session_state.link_pick = None
+    _accept(proof)
+
+
+def _checks_html(proof) -> str:
+    rows = "".join(
+        f'<li class="{"ok" if c.ok else "bad"}">{icon("check" if c.ok else "x", 15, 2.25)}'
+        f'<span><b>{esc(t(c.label))}</b>{(" · " + esc(t(c.detail))) if c.detail and c.label != "Document type" else ""}</span></li>'
+        for c in proof.checks)
+    return f'<ul class="vc-checks">{rows}</ul>'
+
+
+def _proof_card(proof) -> str:
+    cls = {"verified": "verified", "checking": "checking"}.get(proof.status, "rejected")
+    label = {"verified": "Verified", "checking": "Checking"}.get(proof.status, "Not counted")
+    what = title_of(proof.eid) if proof.eid else t("Unrecognised document")
+    src = (t("Linked: {bank}", bank=bank(proof.source.split(":")[1])) if proof.source.startswith("bank:")
+           else t("On file") if proof.source == "on file" else t("Uploaded"))
+    pts = (f'<span class="vc-pts">+{CATALOGUE[proof.eid][4]}</span>' if proof.status == "verified" and proof.eid
+           else '<span class="vc-pts zero">+0</span>')
+    return f"""<li><span class="vc-tile-sym sm" aria-hidden="true">{"account_balance" if proof.source.startswith("bank:") else "picture_as_pdf"}</span>
+        <div class="vc-li-main"><div class="vc-li-title">{esc(what)}</div>
+        <div class="vc-li-sub">{esc(proof.file)} · {esc(src)} · {esc(_when(proof.checked))}</div>
+        <span class="vc-chip {cls}">{icon("check" if cls == "verified" else "clock" if cls == "checking" else "x", 14, 2.25)}{t(label)}</span>
+        {_checks_html(proof) if proof.status == "failed" else ""}</div>{pts}</li>"""
+
+
 def evidence() -> None:
     mini_score()
     md(f"""<h1 class="vc-title">{t("Add evidence")}</h1>
-          <div class="vc-sub">{lead("เพิ่มหลักฐาน", "Tap a document to add a sample. In a real app you’d photograph it or connect your account.")}</div>""")
+          <div class="vc-sub">{lead("เพิ่มหลักฐาน", "Upload a PDF or link your bank. Only documents that pass the checks count toward your score.")}</div>""")
+
+    with st.container(key="panel-upload"):
+        md(f'<div class="vc-card-head vc-stack"><h2>{t("Upload a document")}</h2>{sub_th("อัปโหลดเอกสาร")}</div>')
+        st.file_uploader(t("PDF of a bill, statement, receipt or ownership document"), type=["pdf"],
+                         key=f"upload_{st.session_state.get('up_n', 0)}", on_change=_on_upload)
+        last = st.session_state.get("last_proof")
+        if last is not None and last.source == "upload":
+            ok = last.status != "failed"
+            head = (t("{title} verified · +{pts}", title=title_of(last.eid), pts=CATALOGUE[last.eid][4]) if last.status == "verified"
+                    else t("{title} received · we’re checking it", title=title_of(last.eid)) if ok
+                    else t("Not counted. Fix the item marked ✗ and upload again."))
+            md(f'<div class="vc-result {"ok" if ok else "bad"}"><div class="vc-result-head">{esc(head)}</div>'
+               f'{_checks_html(last)}</div>')
+        md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{t("Checks run on this phone: document type, your name, who issued it, and the months it covers. Demo checks, not bank-grade verification.")}</span></div>')
+
+    with st.container(key="panel-link"):
+        md(f'<div class="vc-card-head vc-stack"><h2>{t("Link a bank app")}</h2>{sub_th("เชื่อมแอปธนาคาร")}</div>')
+        linked = st.session_state.get("linked", [])
+        st.segmented_control("Bank app", LINK_BANKS, key="link_pick", format_func=lambda k: bank(k).split(" (")[0],
+                             label_visibility="collapsed")
+        pick = st.session_state.get("link_pick")
+        if pick:
+            md(f"""<div class="vc-consent"><b>{esc(t("{bank} will share, read-only:", bank=bank(pick)))}</b>
+                <ul><li>{t("6 months of account statements")}</li><li>{t("Incoming and outgoing payments, with dates")}</li></ul>
+                <span>{t("VendorCredit can’t move money or see your password. You can revoke this in Settings.")}</span></div>""")
+            st.button(t("Allow read-only access"), type="primary", icon=":material/verified_user:", width="stretch",
+                      on_click=_approve_link, key="link-approve")
+        md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>'
+           + (t("Linked: {banks}. ", banks=", ".join(bank(k) for k in linked)) if linked else "")
+           + f'{t("Demo: no real bank connection.")}</span></div>')
+
     for g in GROUPS:
         ids = [e for e in UPLOADABLE if CATALOGUE[e][0] == g]
         if not ids:
             continue
         md(f'<div class="vc-section vc-stack"><h2>{t(g)}</h2>{sub_th(GROUP_TH[g])}</div>')
+        items = []
         for e in ids:
-            _row(e)
+            proof = next((pr for pr in reversed(_proofs()) if pr.eid == e and pr.status != "failed"), None)
+            have = e in st.session_state.evidence
+            status = CATALOGUE[e][5]
+            if have and proof:
+                sub = t("Proof: {file}", file=proof.file)
+                right = (f'<span class="vc-chip verified">{icon("check", 14, 2.25)}{t("Verified")}</span>' if status == "verified"
+                         else f'<span class="vc-chip checking">{icon("clock", 14, 2.25)}{t("Checking")}</span>' if status == "checking"
+                         else f'<span class="vc-chip rejected">{icon("x", 14, 2.25)}{t("Not counted")}</span>')
+            elif have:
+                sub = t(NOTES.get(e, CATALOGUE[e][3]))
+                right = f'<span class="vc-chip rejected">{icon("x", 14, 2.25)}{t("Not counted")}</span>'
+            else:
+                sub = t("Needs proof: {hint}", hint=t(PROOF_HINT.get(e, "")))
+                right = f'<span class="vc-pts zero">+{CATALOGUE[e][4]}</span>'
+            sym = CATALOGUE[e][6].split("/")[1].strip(":")
+            items.append(f"""<li><span class="vc-tile-sym sm" aria-hidden="true">{sym}</span>
+                <div class="vc-li-main"><div class="vc-li-title">{esc(title_of(e))}</div>
+                <div class="vc-li-sub">{esc(sub)}</div></div>{right}</li>""")
+        md(f'<section class="vc-card vc-card-tight"><ul class="vc-list vc-list-center">{"".join(items)}</ul></section>')
 
-    ev = st.session_state.evidence
-    md(f'<div class="vc-section"><h2>{t("Your evidence")}</h2><span class="vc-th">{t("{n} added", n=len(ev))}</span></div>')
-    if ev:
-        md(f'<section class="vc-card"><ul class="vc-list">{"".join(evidence_item(e) for e in reversed(ev))}</ul></section>')
+    proofs = _proofs()
+    md(f'<div class="vc-section"><h2>{t("Your uploads")}</h2><span class="vc-th">{t("{n} checked", n=len(proofs))}</span></div>')
+    if proofs:
+        md(f'<section class="vc-card"><ul class="vc-list">{"".join(_proof_card(pr) for pr in reversed(proofs))}</ul></section>')
     else:
         md('<section class="vc-card"><div class="vc-note">' + icon("info", 18, 1.75) +
-           f'<span>{t("Nothing added yet. Start with a bill you pay every month, such as electricity or your phone.")}'
-           '</span></div></section>')
+           f'<span>{t("Nothing uploaded yet. Start with a bill you pay every month, such as electricity or your phone.")}</span></div></section>')
 
 
 # ── Profile ──────────────────────────────────────────────────────────────
@@ -467,8 +595,13 @@ def _revoke(i: int) -> None:
         st.toast(t("Access revoked for {bank}", bank=bank(k)), icon=":material/block:")
 
 
+def _unlink_bank(k: str) -> None:
+    st.session_state.linked = [b for b in st.session_state.get("linked", []) if b != k]
+    st.toast(t("Access revoked for {bank}", bank=bank(k)), icon=":material/link_off:")
+
+
 def _delete_all() -> None:
-    for k in ("sent", "promptpay"):
+    for k in ("sent", "promptpay", "proofs", "linked", "last_proof"):
         st.session_state.pop(k, None)
     st.session_state.evidence = []
     st.session_state.persona = "new"
@@ -525,7 +658,13 @@ def settings() -> None:
     with st.container(key="panel-banks"):
         _panel_head("Banks with access", "ธนาคารที่เข้าถึงข้อมูล")
         sent = st.session_state.get("sent", [])
-        if not sent:
+        for k in st.session_state.get("linked", []):
+            c1, c2 = st.columns([3, 1.3], vertical_alignment="center")
+            with c1:
+                md(f'<div class="vc-li-title">{esc(bank(k))}</div><div class="vc-li-sub">{t("Bank app linked · read-only")}</div>')
+            with c2:
+                st.button(t("Unlink"), key=f"unlink-{k}", on_click=_unlink_bank, args=(k,), width="stretch")
+        if not sent and not st.session_state.get("linked"):
             md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("You haven’t shared your statement with a bank yet.")}</span></div>')
         for i, (k, when, ref) in enumerate(sent):
             c1, c2 = st.columns([3, 1.3], vertical_alignment="center")
@@ -584,5 +723,7 @@ def signed_out() -> None:
 def set_persona(key: str) -> None:
     st.session_state.persona = key
     st.session_state.evidence = list(PERSONAS[key]["evidence"])
+    st.session_state.proofs = [verify.on_file(e, CATALOGUE[e][5]) for e in PERSONAS[key]["evidence"]]
+    st.session_state.last_proof = None
     st.session_state.prev_score = None
     st.session_state.last_added = None

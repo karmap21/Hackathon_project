@@ -333,3 +333,9 @@ Inline SVGs (`icon()` in `views/theme.py`): 24-unit grid, round caps and joins. 
 - **Settings page:** white panels (`[class*="st-key-panel-"]`, the same tile as Send to a bank), in this order: Language (English / ไทย pills) → PromptPay (a 10-digit mobile field; once linked it shows a masked `08x-xxx-1234` with a green *Linked* chip and *Unlink*) → Banks with access (each shared bank with *Revoke*) → Notifications (two toggles with help) → Your data (PDPA line, *Download my data* as JSON, *Delete my data* with a two-step confirm and a red final button) → Help & about → **Sign out** (a red-outlined pill, `[class*="st-key-danger-"]`).
 - **Signed out:** the menu is hidden. A centred navy lock mark, "You're signed out", a reassurance line, a *Sign in again* primary pill, and "Demo: no password is needed".
 - **Language:** all copy goes through `views/i18n.py` (`t()`, `tp()` for plurals, `fdate()` for Thai dates with Buddhist-era years, `tr_label()` for generated statement rows). In Thai mode, the small Thai subtitles under English headings are hidden because the heading itself is Thai. The PDF statement stays in English.
+
+## Update, 28 Nov 15:55: proof-required evidence
+
+- **Rule:** no evidence counts without a verified proof (`views/verify.py`). Evidence rows are no longer tappable; Home suggestions open the Evidence tab.
+- **Evidence tab order:** pinned compact score → title → *Upload a document* panel (dashed cream dropzone, then a result box: green `ok-soft` or red `red-soft` with a ✓/✗ check list) → *Link a bank app* panel (bank pills; selecting one shows a sunken consent box with what is shared read-only, and an *Allow read-only access* primary pill) → one tight card per group (icon tile, title, "Proof: file" or "Needs proof: …", chip or "+pts") → *Your uploads* (each proof with source, time, chip and, for failures, its check list).
+- Check list: 15px check/x icons in `ok` / `red`, bold label, then the detail in ink-2.

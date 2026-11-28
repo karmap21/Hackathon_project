@@ -148,6 +148,47 @@ TH: dict[str, str] = {
     "Sign out": "ออกจากระบบ", "You’re signed out": "คุณออกจากระบบแล้ว",
     "Your evidence stays on this phone until you sign in again.": "หลักฐานของคุณจะอยู่ในโทรศัพท์นี้จนกว่าคุณจะเข้าสู่ระบบอีกครั้ง",
     "Sign in again": "เข้าสู่ระบบอีกครั้ง", "Demo: no password is needed.": "สาธิต: ไม่ต้องใช้รหัสผ่าน",
+    # Proof uploads
+    "Upload a PDF or link your bank. Only documents that pass the checks count toward your score.":
+        "อัปโหลด PDF หรือเชื่อมแอปธนาคาร เฉพาะเอกสารที่ผ่านการตรวจสอบเท่านั้นที่นับเป็นคะแนน",
+    "Upload a document": "อัปโหลดเอกสาร",
+    "PDF of a bill, statement, receipt or ownership document": "PDF ของบิล รายการเดินบัญชี ใบเสร็จ หรือเอกสารกรรมสิทธิ์",
+    "{title} verified · +{pts}": "{title} ยืนยันแล้ว · +{pts}",
+    "{title} received · we’re checking it": "ได้รับ{title}แล้ว · กำลังตรวจสอบ",
+    "Not counted. Fix the item marked ✗ and upload again.": "ไม่นับรวม แก้ไขรายการที่มีเครื่องหมาย ✗ แล้วอัปโหลดใหม่",
+    "Checks run on this phone: document type, your name, who issued it, and the months it covers. Demo checks, not bank-grade verification.":
+        "ตรวจสอบบนโทรศัพท์นี้: ประเภทเอกสาร ชื่อของคุณ ผู้ออกเอกสาร และจำนวนเดือน (การตรวจสอบสาธิต ไม่ใช่ระดับธนาคาร)",
+    "Link a bank app": "เชื่อมแอปธนาคาร", "{bank} will share, read-only:": "{bank} จะแชร์ข้อมูล (อ่านอย่างเดียว):",
+    "6 months of account statements": "รายการเดินบัญชี 6 เดือน",
+    "Incoming and outgoing payments, with dates": "รายการเงินเข้าและออก พร้อมวันที่",
+    "VendorCredit can’t move money or see your password. You can revoke this in Settings.":
+        "VendorCredit ไม่สามารถโอนเงินหรือเห็นรหัสผ่านของคุณ คุณยกเลิกได้ในหน้าตั้งค่า",
+    "Allow read-only access": "อนุญาตการอ่านอย่างเดียว", "Linked: {banks}. ": "เชื่อมแล้ว: {banks} ",
+    "Demo: no real bank connection.": "สาธิต: ไม่มีการเชื่อมต่อธนาคารจริง",
+    "Proof: {file}": "หลักฐาน: {file}", "Needs proof: {hint}": "ต้องมีหลักฐาน: {hint}",
+    "Your uploads": "เอกสารที่อัปโหลด", "{n} checked": "ตรวจแล้ว {n}",
+    "Nothing uploaded yet. Start with a bill you pay every month, such as electricity or your phone.":
+        "ยังไม่มีการอัปโหลด เริ่มจากบิลที่จ่ายทุกเดือน เช่น ค่าไฟหรือค่าโทรศัพท์",
+    "Unrecognised document": "เอกสารที่ไม่รู้จัก", "Linked: {bank}": "เชื่อม: {bank}", "On file": "มีในระบบ", "Uploaded": "อัปโหลดแล้ว",
+    "Not counted: {why}": "ไม่นับรวม: {why}", "checks failed": "ไม่ผ่านการตรวจสอบ",
+    "Already on file: {title}": "มีในระบบแล้ว: {title}", "Upload proof to add up to +{pts}": "อัปโหลดหลักฐานเพื่อเพิ่มได้สูงสุด +{pts}",
+    "Bank app linked · read-only": "เชื่อมแอปธนาคารแล้ว · อ่านอย่างเดียว",
+    "Readable PDF": "อ่าน PDF ได้", "Document type": "ประเภทเอกสาร", "Issuer": "ผู้ออกเอกสาร",
+    "Name matches account holder": "ชื่อตรงกับเจ้าของบัญชี", "At least 3 months": "อย่างน้อย 3 เดือน", "Dated": "มีวันที่",
+    "This file couldn’t be opened as a PDF.": "ไม่สามารถเปิดไฟล์นี้เป็น PDF ได้",
+    "No text found. Upload the PDF from your bank or biller, not a scan or photo.": "ไม่พบข้อความ กรุณาอัปโหลด PDF จากธนาคารหรือผู้ออกบิล ไม่ใช่ภาพสแกนหรือรูปถ่าย",
+    "Not a bill, statement, receipt or ownership document we recognise.": "ไม่ใช่บิล รายการเดินบัญชี ใบเสร็จ หรือเอกสารกรรมสิทธิ์ที่ระบบรู้จัก",
+    "No recognised biller, bank or authority on the document.": "ไม่พบผู้ออกบิล ธนาคาร หรือหน่วยงานที่รู้จักในเอกสาร",
+    "Imported directly from the bank app": "นำเข้าจากแอปธนาคารโดยตรง",
+    "Electricity bill PDF from MEA or PEA, 3+ months": "PDF บิลค่าไฟจาก กฟน. หรือ กฟภ. 3 เดือนขึ้นไป",
+    "Water bill PDF from MWA or PWA, 3+ months": "PDF บิลค่าน้ำจาก กปน. หรือ กปภ. 3 เดือนขึ้นไป",
+    "Postpaid phone bill PDF, 3+ months": "PDF บิลโทรศัพท์รายเดือน 3 เดือนขึ้นไป",
+    "Rent receipts from your landlord, 3+ months": "ใบเสร็จค่าเช่าจากเจ้าของ 3 เดือนขึ้นไป",
+    "Mortgage or home-loan statement, 3+ months": "รายการผ่อนบ้านหรือสินเชื่อบ้าน 3 เดือนขึ้นไป",
+    "Bank statement PDF, or link your bank app": "PDF รายการเดินบัญชี หรือเชื่อมแอปธนาคาร",
+    "Found automatically on bank statements": "ตรวจพบอัตโนมัติจากรายการเดินบัญชี",
+    "Vehicle registration book (PDF)": "เล่มทะเบียนรถ (PDF)", "Gold shop receipt (PDF)": "ใบเสร็จร้านทอง (PDF)",
+    "Land title deed (Chanote) PDF": "PDF โฉนดที่ดิน",
 }
 
 TH_MONTHS = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
