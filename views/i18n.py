@@ -204,6 +204,8 @@ TH: dict[str, str] = {
     "PromptPay history (money in), a bank statement, or link your bank app": "ประวัติพร้อมเพย์ (เงินเข้า) รายการเดินบัญชี หรือเชื่อมแอปธนาคาร",
     "PromptPay history (money out to businesses)": "ประวัติพร้อมเพย์ (เงินออกให้ร้านค้า)",
     "Transaction history": "ประวัติรายการ", "Payments from customers": "รับเงินจากลูกค้า", "Payments to businesses": "จ่ายให้ร้านค้า",
+    "{title} checked: it’s real, but {why}, so it earns no points yet": "ตรวจ{title}แล้ว: เอกสารถูกต้อง แต่{why} จึงยังไม่ได้คะแนน",
+    "unpaid": "ยังไม่ชำระ", "paid late": "ชำระล่าช้า",
     "Mali": "มะลิ", "Niran": "นิรันดร์", "Pim": "พิมพ์",
     "Food stall and kitchen work": "ร้านอาหารและงานครัว", "Repair shop and contract shifts": "ร้านซ่อมและงานกะ",
     "Sewing and alterations": "งานเย็บและแก้เสื้อผ้า", "{a} of {b} paid on time": "ชำระตรงเวลา {a} จาก {b}",

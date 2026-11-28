@@ -32,10 +32,10 @@ STATEMENT_TITLE = r"account statement|bank statement|e-statement|รายกา
 
 DOC_TYPES = [
     ("mortgage", r"mortgage|home loan|housing loan|สินเชื่อบ้าน|ผ่อนบ้าน", r"bank|ธนาคาร"),
-    ("rent", r"\brent\b|rental|ค่าเช่า|lease", r"landlord|ผู้ให้เช่า|lessor|receipt|ใบเสร็จ|property"),
+    ("rent", r"\brent\b|rental|ค่าเช่า|lease", r"landlord|ผู้ให้เช่า|lessor|[\w ]*property|receipt|ใบเสร็จ"),
     ("elec", r"electricity|ค่าไฟฟ้า|การไฟฟ้า", r"\bMEA\b|\bPEA\b|Metropolitan Electricity|Provincial Electricity|การไฟฟ้านครหลวง|การไฟฟ้าส่วนภูมิภาค"),
     ("water", r"\bwater\b|ค่าน้ำ|ประปา", r"\bMWA\b|\bPWA\b|Metropolitan Waterworks|Provincial Waterworks|การประปา"),
-    ("phone", r"mobile|postpaid|phone bill|ค่าโทรศัพท์|ค่าบริการโทรศัพท์", r"\bAIS\b|\bTrue\b|\bdtac\b|NT\b|mobile operator|mobile service|ผู้ให้บริการ"),
+    ("phone", r"mobile|postpaid|phone bill|ค่าโทรศัพท์|ค่าบริการโทรศัพท์", r"\bAIS\b|\bTrue\b|\bdtac\b|(?-i:\bNT\b)|mobile operator|[\w ]*mobile service|ผู้ให้บริการ"),
     ("land", r"title deed|chanote|โฉนด", r"land department|กรมที่ดิน|land office"),
     ("motorbike", r"vehicle registration|motorcycle|motorbike|ทะเบียนรถ", r"department of land transport|กรมการขนส่ง|DLT"),
     ("gold", r"\bgold\b|ทองคำ|ทองรูปพรรณ", r"gold shop|ร้านทอง|goldsmith|YLG|Hua Seng Heng|ห้างทอง"),
@@ -236,10 +236,14 @@ def check_pdf(data: bytes, filename: str, persona: str) -> Proof:
 
     if eid in BILL_TYPES:
         on_time = sum(p.on_time for p in payments)
-        late = [p for p in payments if not p.on_time]
-        detail = (f"{len(payments)} payments: {on_time} on time"
-                  + (f", {len(late)} late (up to {max(p.days_late for p in late)} days)" if late else "")
-                  if payments else "No due and paid dates found on the payment lines.")
+        late = [p for p in payments if not p.on_time and p.paid]
+        unpaid = [p for p in payments if p.paid is None]
+        parts = [f"{len(payments)} payment(s): {on_time} on time"]
+        if late:
+            parts.append(f"{len(late)} paid late (up to {max(p.days_late for p in late)} days)")
+        if unpaid:
+            parts.append(f"{len(unpaid)} unpaid ({max(p.days_late for p in unpaid)} days overdue)")
+        detail = ", ".join(parts) if payments else "No due and paid dates found on the payment lines."
         checks.append(Check(len(payments) >= 1, "Due and paid dates", detail))
 
     transfers = len(re.findall(r"personal transfer|transfer from|family gift|family transfer|move between own accounts|"

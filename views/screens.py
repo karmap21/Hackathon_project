@@ -397,8 +397,11 @@ def evidence() -> None:
                          key=f"upload_{st.session_state.get('up_n', 0)}", on_change=_on_upload)
         last = st.session_state.get("last_proof")
         if last is not None and last.source == "upload":
-            ok = last.status != "failed"
-            head = (t("{title} verified · +{pts}", title=title_of(last.eid), pts=earned(last)) if last.status == "verified"
+            ok = last.status != "failed" and not (last.status == "verified" and last.eid and earned(last) == 0)
+            zero_why = ("unpaid" if any(pm.paid is None for pm in getattr(last, "payments", [])) else "paid late")
+            head = (t("{title} checked: it’s real, but {why}, so it earns no points yet", title=title_of(last.eid), why=t(zero_why))
+                    if last.status == "verified" and last.eid and earned(last) == 0
+                    else t("{title} verified · +{pts}", title=title_of(last.eid), pts=earned(last)) if last.status == "verified"
                     else t("{title} received · we’re checking it", title=title_of(last.eid)) if ok
                     else t("Not counted. Fix the item marked ✗ and upload again."))
             md(f'<div class="vc-result {"ok" if ok else "bad"}"><div class="vc-result-head">{esc(head)}</div>'
