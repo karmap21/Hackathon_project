@@ -99,10 +99,21 @@ class MerchantReleaseTests(unittest.TestCase):
         ])
         result = assess_profile("demo01", files)
         self.assertEqual(result["score"], self.results["demo01"]["score"])
-        asset, = result["assets"]
+        asset = next(a for a in result["assets"] if a["asset_type"] == "motorbike")
         self.assertEqual(asset["asset_type"], "motorbike")
         self.assertGreater(asset["estimated_value_thb"], 0)
-        self.assertIsNone(asset["lendable_value_thb"])
+        # Registered in the applicant's own name: counts as owned (sole trader), lien left to the lender
+        self.assertEqual(asset["collateral_status"], "eligible_pending_lien_check")
+        self.assertGreater(asset["lendable_value_thb"], 0)
+
+    def test_collateral_in_someone_elses_name_does_not_count(self):
+        files = documents("demo01")
+        files["motorbike.pdf"] = text_pdf([
+            "Vehicle registration | Department of Land Transport",
+            "Registered owner: Somchai J.", "Issued 01/10/2026", "Motorbike, 2 years old",
+        ])
+        result = assess_profile("demo01", files)
+        self.assertFalse(any(a["asset_type"] == "motorbike" for a in result["assets"]))
 
     def test_household_bill_and_conflicting_copies_do_not_count(self):
         base = ["Electricity bill | MEA", "Account holder: Mali S."]
