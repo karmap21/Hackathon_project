@@ -28,6 +28,10 @@ HAIR = (226, 219, 206)
 STATUS_COLOR = {"On time": OK, "Counted": OK, "Late": WAIT, "Checking": WAIT, "Excluded": OFF}
 
 
+def _date_text(value: date) -> str:
+    return f"{value.day} {value:%b %Y}"
+
+
 class Statement(FPDF):
     def __init__(self, name: str, kind: str, issued: date):
         super().__init__(format="A4", unit="mm")
@@ -79,7 +83,7 @@ class Statement(FPDF):
         self.line(16, self.get_y() - 2, 194, self.get_y() - 2)
         self.set_font(self.family, "", 7.5)
         self.set_text_color(*INK3)
-        self.cell(120, 5, f"SAMPLE DATA · Not a real statement · Issued {self.issued.strftime('%-d %b %Y')} by VendorCredit")
+        self.cell(120, 5, f"SAMPLE DATA · Not a real statement · Issued {_date_text(self.issued)} by VendorCredit")
         self.cell(58, 5, f"Page {self.page_no()} of {{nb}}", align="R")
 
     # Building blocks
@@ -91,7 +95,7 @@ class Statement(FPDF):
         cells = [
             ("Credit score", score_line),
             ("Bills paid on time", f"{s['bills_on_time']} of {s['bills_total']}" if s["bills_total"] else "—"),
-            ("Housing on time", f"{s['housing_on_time']} of {s['housing_total']}" if s["housing_total"] else "—"),
+            ("Verified bills", str(s["bills_total"] + s["housing_total"])),
             ("Business sales", f"฿{s['sales_total']:,.0f}" if s["sales_total"] else "—"),
         ]
         cw = w / 4
@@ -110,14 +114,18 @@ class Statement(FPDF):
         self.set_xy(x0, y0 + h + 3)
         self.set_font(self.family, "", 8.5)
         self.set_text_color(*INK3)
-        period = f"{s['start'].strftime('%-d %b %Y')} – {s['end'].strftime('%-d %b %Y')}"
+        period = f"{s['start']:%b %Y} – {s['end']:%b %Y}"
         sales_note = f" over {s['sales_months']} months" if s["sales_months"] else ""
-        self.multi_cell(178, 4.5, f"Period covered {period}. {s['payments']} bill and housing payments listed. "
-                                   f"Sales are monthly totals{sales_note}; no customer names or account numbers are included.")
+        self.multi_cell(178, 4.5, f"Evidence months: {period}. Business sales are monthly totals{sales_note}. "
+                        "The fixed demo scorecard uses eligible activity in the latest six months.")
         self.ln(4)
 
     def section(self, sec: Section):
-        if self.get_y() > 240:
+        row_heights = [7 + (4.5 if r.note and r.status in ("Late", "Excluded", "Checking", "Unpaid") else 0)
+                       for r in sec.rows]
+        # Keep short bill tables together, with their heading and labels.
+        required = 26 + sum(row_heights[:3])
+        if self.will_page_break(required):
             self.add_page()
         self.ln(3)
         self.set_font(self.family, "B", 12.5)
@@ -127,22 +135,27 @@ class Statement(FPDF):
         self.set_text_color(*INK3)
         self.cell(0, 4.5, f"{sec.thai} · {sec.blurb}", new_x="LMARGIN", new_y="NEXT")
         self.ln(2)
-        cols = [("Date", 24, "L"), ("Item", 70, "L"), ("Paid to", 38, "L"), ("Amount", 24, "R"), ("Status", 22, "R")]
-        self.set_fill_color(*SUNKEN)
-        self.set_font(self.family, "B", 8.5)
-        self.set_text_color(*INK2)
-        for label, w, al in cols:
-            self.cell(w, 7, ("  " + label) if al == "L" else (label + "  "), align=al, fill=True)
-        self.ln(7)
+        def table_header():
+            cols = [("Date", 24, "L"), ("Item", 70, "L"), ("Source / payee", 38, "L"),
+                    ("Amount", 24, "R"), ("Status", 22, "R")]
+            self.set_fill_color(*SUNKEN)
+            self.set_font(self.family, "B", 8.5)
+            self.set_text_color(*INK2)
+            for label, w, al in cols:
+                self.cell(w, 7, ("  " + label) if al == "L" else (label + "  "), align=al, fill=True)
+            self.ln(7)
+
+        table_header()
         for i, r in enumerate(sec.rows):
-            if self.get_y() > 268:
+            if self.will_page_break(row_heights[i]):
                 self.add_page()
+                table_header()
             if i % 2:
                 self.set_fill_color(252, 249, 243)
                 self.rect(16, self.get_y(), 178, 7, "F")
             self.set_font(self.family, "", 8.5)
             self.set_text_color(*INK)
-            self.cell(24, 7, "  " + r.when.strftime("%-d %b %Y"))
+            self.cell(24, 7, "  " + _date_text(r.when))
             self.cell(70, 7, "  " + r.what)
             self.set_text_color(*INK2)
             self.cell(38, 7, "  " + r.payee)
@@ -152,7 +165,7 @@ class Statement(FPDF):
             self.set_text_color(*STATUS_COLOR.get(r.status, INK2))
             self.cell(22, 7, r.status + "  ", align="R")
             self.ln(7)
-            if r.note and r.status in ("Late", "Excluded", "Checking"):
+            if row_heights[i] > 7:
                 self.set_font(self.family, "", 7.5)
                 self.set_text_color(*INK3)
                 self.cell(24, 4.5, "")
@@ -162,11 +175,29 @@ class Statement(FPDF):
         self.ln(2)
 
 
-def build_pdf(name: str, kind: str, sections: list[Section], score_line: str, issued: date | None = None) -> bytes:
+def build_pdf(name: str, kind: str, sections: list[Section], score_line: str, issued: date | None = None,
+              *, reasons=(), review_required=False, assets=()) -> bytes:
     pdf = Statement(name, kind, issued or date.today())
     pdf.alias_nb_pages()
     pdf.add_page()
     pdf.summary_panel(summary(sections), score_line)
+    pdf.set_font(pdf.family, "B", 12)
+    pdf.cell(0, 7, "Business score factors", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font(pdf.family, "", 9)
+    for reason in reasons:
+        pdf.multi_cell(178, 5, str(reason), new_x="LMARGIN", new_y="NEXT")
+    if review_required:
+        pdf.multi_cell(178, 5, "Manual review requested before any lending decision.", new_x="LMARGIN", new_y="NEXT")
+    if assets:
+        pdf.ln(3)
+        pdf.set_font(pdf.family, "B", 12)
+        pdf.cell(0, 7, "Collateral estimates (separate from score)", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font(pdf.family, "", 9)
+        for asset in assets:
+            value = asset["estimated_value_thb"]
+            estimate = f"฿{value:,.0f}" if value is not None else "awaiting evidence"
+            status = str(asset["collateral_status"]).replace("_", " ")
+            pdf.multi_cell(178, 5, f'{asset["asset_type"]} · {estimate} · {status}', new_x="LMARGIN", new_y="NEXT")
     for sec in sections:
         pdf.section(sec)
     if not sections:

@@ -122,10 +122,11 @@ def summary(sections: list[Section]) -> dict:
     bill_rows = by["bills"].rows if "bills" in by else []
     house_rows = by["housing"].rows if "housing" in by else []
     sale_rows = by["sales"].rows if "sales" in by else []
-    all_rows = [r for s in sections for r in s.rows if r.amount]
+    all_rows = [r for s in sections for r in s.rows]
     start = min((r.when for r in all_rows), default=PERIOD_END)
+    end = max((r.when for r in all_rows), default=PERIOD_END)
     return dict(
-        start=start, end=PERIOD_END,
+        start=start, end=end,
         bills_on_time=sum(r.status == "On time" for r in bill_rows), bills_total=len(bill_rows),
         housing_on_time=sum(r.status == "On time" for r in house_rows), housing_total=len(house_rows),
         sales_total=sum(r.amount for r in sale_rows), sales_months=len(sale_rows),
