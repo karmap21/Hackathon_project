@@ -1,0 +1,156 @@
+# UI handover: VendorCredit app (Adi)
+
+**For:** Karma, Rishabh, Yash, Diya · **Written:** Sat 28 Nov 2026, 14:15 · **Branch:** `adi/ui` · **Open PR:** [#7](https://github.com/karmap21/Hackathon_project/pull/7) → `main`
+
+This file covers what the UI does, how to run it, how the backend plugs in, and what's still open. The design system is in [DESIGN.md](DESIGN.md) and every AI-assisted step is in [ADI_AI_LOG.md](ADI_AI_LOG.md).
+
+---
+
+## 1. Where things stand
+
+| | Status |
+|---|---|
+| **Merged to `main`** | The score-first redesign (PR #4). Karma then adopted it as the shared merchant UI (PR #6) |
+| **Waiting in PR #7** | The polish pass, the score ring, the Liquid Glass menu, demo links and DESIGN.md. Merges cleanly. **Karma: please merge before rehearsal** |
+| **Score** | ⚠️ **Placeholder.** `views/score_stub.py` turns evidence into a score so the screens work. Yash's real scorer is not connected yet (see §5) |
+| **Tested** | Every screen checked at phone size (412 px) in a browser. The app loads on a real Android phone through the public link, and Adi approved the ring and the menu on the phone |
+| **Not tested** | Running against the real backend; a Thai speaker checking the Thai text; iPhone Safari |
+
+---
+
+## 2. What the product is (Adi's direction, 28 Nov)
+
+**VendorCredit gives people and small businesses with no credit score a score built from evidence they already have:** bills, rent or mortgage payments, collateral and business QR sales. **The credit score is the centre of the app.** It's phone-first and shown on an Android phone at the pitch. There is **no lender screen**: lending is a downstream use of the report. The original merchant + lender plan is in MASTER.md; Karma updated MASTER.md to "the shared UI is Adi's merchant app with Home, Evidence and Profile".
+
+---
+
+## 3. The screens
+
+A bottom menu switches between three screens:
+
+| Screen | What's on it |
+|---|---|
+| **Home** | Greeting ("Good morning, Somchai", plus a *Sample data* tag). A **big navy score tile** with an open ring that fills red → yellow → green up to the score, checkpoint lines at 550 / 650 / 750, the number counting up, and a band badge ("Fair · C"). An **Add evidence** button. *What's building your score* (top 3 reasons with points). *Needs attention* (evidence that doesn't count, with how to fix it). *Raise your score next* (tappable suggestions). Scrolling down collapses the big tile into a **compact tile** ("Your credit score is 566") pinned at the top |
+| **Evidence** | The compact score tile is pinned at the top, so the score visibly rises as you tap. Tappable rows grouped as Bills / Housing / Income / Collateral; tapping adds a **sample** document (simulated upload). *Your evidence* lists each item as **Verified** (counts), **Checking** (counts once confirmed) or **Not counted** (with the reason) |
+| **Profile** | The score report: a big score, band, verified count, not-counted count and date. **Download score report** (a .txt file). A privacy note. A *Demo person* switch (Somchai · stall / Nok · rider / New user) |
+
+**Menu:** a floating Liquid Glass capsule. A glass oval slides to the selected tab. Scrolling down collapses it into a glass circle showing the current tab's icon; scrolling up or tapping the circle expands it.
+
+**Look:** Thai flag navy and red, temple gold for the score badge, a warm cream background, and white tiles with soft shadows. The typeface is Anuphan (Thai + Latin), bundled offline. English first, with Thai subtitles under key headings.
+
+### The pitch beats it supports
+
+| MASTER.md segment | How to show it |
+|---|---|
+| Adi: "show which receipts qualified" | Evidence → Income → *PromptPay QR sales*: "182 business sales qualified" |
+| Diya: personal transfer excluded, score unchanged | Evidence → Income → tap *Transfer from a relative*. Snackbar: "not counted. Your score stays at 566", and the item shows *Not counted* |
+| Finish on the merchant's report | Profile tab |
+| Score rises with evidence | Add *Rent payments* (+48), *Water bill* (+22) and *Motorbike registration book* (+20): 566 → 656, crossing from **Fair to Good** |
+
+---
+
+## 4. How to run it
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m streamlit run app.py --server.address 0.0.0.0
+```
+
+Open http://localhost:8501. `requirements.txt` only pins `streamlit==1.67.0`, which is all the UI needs. **Karma owns dependencies:** add the backend's packages when it's wired in.
+
+**On a phone:** campus Wi-Fi blocks phone-to-laptop connections. The laptop's address is `192.0.0.2`, an IPv6-only translation address, so the local network URL won't open. Use a public tunnel instead:
+
+```bash
+brew install cloudflared
+cloudflared tunnel --url http://localhost:8501
+```
+
+It prints an `https://….trycloudflare.com` link that works on any device. The laptop and both commands must stay running, and the link changes on every restart. For a permanent link, deploy `app.py` from this repo on share.streamlit.io (Python 3.12).
+
+### Demo links: open the app straight into a state
+
+Add these to the app URL. Each applies once per browser session, so open the link in a **new tab** to reset the demo.
+
+| Link | State |
+|---|---|
+| `?persona=somchai` | Somchai, 566 Fair (default) |
+| `?persona=somchai&tab=Evidence&add=rent` | Score has just risen to 614 (+48) |
+| `?persona=somchai&tab=Evidence&add=transfer` | Personal transfer not counted, still 566 |
+| `?persona=somchai&tab=Profile&add=rent&add=water&add=motorbike` | Report at 656, Good · B |
+| `?persona=nok` | Rider whose water bill is in the landlord's name (Not counted) |
+| `?persona=new` | First run: "Add 2 more pieces of evidence…" |
+
+Add `&still=1` to turn the count-up animation off (used for screenshots). Evidence IDs for `add=` are: `elec water phone rent mortgage receipts transfer motorbike gold land water_other`.
+
+---
+
+## 5. Code map and how the backend plugs in
+
+| File | What it does |
+|---|---|
+| `app.py` | Page setup, demo-link handling, the three tabs, the bottom menu, and a small injected script that collapses the menu on scroll |
+| `views/screens.py` | All three screens and their parts: `hero()` (score tile), `ring()`, `compact()`, `evidence_item()`, `_row()`, `profile()`, `_report()` (the downloaded text) |
+| `views/theme.py` | **All styling.** Colour tokens in OKLCH (`TOKENS`), injected CSS, inline SVG icons. Styles Streamlit widgets by `data-testid` and `st-key-*` |
+| `views/score_stub.py` | ⚠️ **Placeholder scoring and sample data:** `CATALOGUE` (evidence types, points, status, Thai names), `PERSONAS`, `score()` |
+| `static/fonts/` | Anuphan web fonts, served by Streamlit static serving (`.streamlit/config.toml`) |
+| `DESIGN.md`, `.impeccable/design.json`, `PRODUCT.md` | The design system and product context |
+
+### The contract the screens read
+
+The screens only call `score(evidence_ids)` and read this result:
+
+```python
+@dataclass
+class ScoreResult:
+    score: int | None            # 300–850, None if not enough evidence yet
+    band: str | None             # "A" | "B" | "C" | "D"
+    band_label: str | None       # "Excellent" | "Good" | "Fair" | "Building"
+    counted: list[str]           # ids of evidence that counted
+    contributions: list[tuple[str, int]]  # (evidence id, points), biggest first
+    needed: int                  # how many more items are needed for a first score
+```
+
+The placeholder rule is: 450 + points for each **verified** item, clamped to 300–850, with at least 2 verified items. The bands are A ≥ 750, B ≥ 650, C ≥ 550, D below 550, matching MASTER.md's policy bands.
+
+**To plug in the real scorer (Karma / Yash):** replace `score()` in `views/score_stub.py`, or make it call the pipeline, so that it returns `ScoreResult`. Each evidence item's display text (title, Thai name, detail line, reason sentence, status) lives in `CATALOGUE`. If the backend produces its own reasons or statuses, map them into those fields or tell Adi, and the screens will follow. The old merchant + lender screens that read `load_demo()` / `DemoData` were removed when Adi changed direction, so nothing in the UI currently imports `src/`.
+
+---
+
+## 6. Decisions made today (and why)
+
+| Decision | Why |
+|---|---|
+| Streamlit, opened on a phone (not a native Android app) | Fastest path that keeps the team's Python backend. Android/Kotlin was considered and rejected for time |
+| Score-first, no lender view | Adi's product call: the score is the product, and lending is a downstream use of the report |
+| Simulated upload with sample documents | Reliable on stage; real file parsing is out of scope by 17:30 |
+| Thai flag colours, cream background, Liquid Glass menu | Adi's visual direction, from two reference images |
+| Glass only on the menu | Apple's Liquid Glass guidance: glass belongs on floating controls, never on content cards |
+| Red, yellow and green only in the score ring | Keeps the traffic-light meaning attached to the score. Everything else uses icon + word statuses |
+| Every screen labelled "Sample data" | The data is synthetic; judges shouldn't mistake it for real outcomes |
+
+---
+
+## 7. Open items and asks
+
+| Who | What |
+|---|---|
+| **Karma** | Merge PR #7. Connect the real score to `score()` (§5). Add backend dependencies to `requirements.txt`. Decide whether we deploy to Streamlit Cloud |
+| **Yash** | Confirm the score's inputs and outputs fit `ScoreResult`, especially the reason sentences |
+| **Rishabh** | The deck can use phone captures of each state: open the demo links in §4. PNGs are on Adi's laptop in `pitch/screens/` (not committed). Note that MASTER.md still treats bills as lender evidence that doesn't change the score, while the UI scores them; agree which story the pitch tells |
+| **Diya** | The transfer beat is on Evidence → Income (§3). The fixtures' S01–S10 shops aren't used by the UI yet; it uses its own Somchai / Nok / New user sample |
+| **A Thai speaker** | Check the Thai subtitles: ที่มาของคะแนน, ต้องแก้ไข, เพิ่มคะแนนของคุณ, ค่าบิล, ที่อยู่อาศัย, รายได้, หลักประกัน, plus the item names in `CATALOGUE` |
+
+**Known limits**
+- The menu's collapse uses `streamlit.components.v1.html`. Streamlit warns it's deprecated, but it works on the pinned 1.67.
+- The scroll effects need a recent Chrome. On browsers without scroll-driven animations, the big tile simply doesn't collapse.
+- The app restarts its demo state per browser session. Reload with a demo link to reset.
+
+---
+
+## 8. How AI was used (for the "Use of AI" criterion)
+
+Adi built the UI with **Claude Code** (Claude Opus 5.5) using the `impeccable` and `apple-design` skills and Adi's own UI rules. [ADI_AI_LOG.md](ADI_AI_LOG.md) has every step with time, request, what the AI did, and how it was checked. Highlights for the pitch:
+
+1. **An independent AI design review.** A fresh reviewer agent with no view of the build conversation scored the screens and returned 8 fixes. After they were applied it found 2 regressions, then signed off as *ship* on a second pass.
+2. **Debugging the demo device.** The AI diagnosed why phones couldn't open the app (an IPv6-only campus network) and set up a public tunnel. Adi then confirmed it on a real Android phone.
+3. **Verified by measurement, not by eye.** For example: the sticky score bar measured 10 px from the top after scrolling 900 px; the menu oval measured under each tab at 0 / 125 / 249 px; the score ring checked at four scroll positions.
