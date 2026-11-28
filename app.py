@@ -15,11 +15,25 @@ from views.theme import inject_css  # noqa: E402
 
 inject_css()
 
-if "persona" not in st.session_state:
-    screens.set_persona("somchai")
-st.session_state.setdefault("tab", "Home")
-
 TABS = {"Home": ":material/home:", "Evidence": ":material/description:", "Profile": ":material/person:"}
+
+# Demo links: open straight into a state, e.g. ?persona=nok&tab=Evidence&add=rent
+# Applied once per browser session, so tapping around afterwards works normally.
+if "persona" not in st.session_state:
+    qp = st.query_params
+    persona = qp.get("persona", "somchai")
+    screens.set_persona(persona if persona in screens.PERSONAS else "somchai")
+    for eid in qp.get_all("add"):
+        if eid in screens.CATALOGUE:
+            screens.add_evidence(eid)
+    tab = qp.get("tab", "Home").capitalize()
+    st.session_state.tab = tab if tab in TABS else "Home"
+    st.session_state.still = qp.get("still") == "1"  # screenshots: final values, no motion
+st.session_state.setdefault("tab", "Home")
+if st.session_state.get("still"):
+    st.markdown("<style>.vc-count,.vc-gauge i,.vc-delta{animation:none!important}"
+                ".vc-score .vc-count,.vc-mini-num .vc-count{--vc-n:var(--to)!important}</style>",
+                unsafe_allow_html=True)
 
 {"Home": screens.home, "Evidence": screens.evidence, "Profile": screens.profile}[st.session_state.tab]()
 
