@@ -99,7 +99,7 @@ Each owner develops on their own branch. The table defines the planned files. Th
 | Yash · `src/model.py` | Fixed-weight points scorecard. `train_model(features, labels, seed, obligations=None)` keeps the planned interface, fits nothing and returns the scorecard plus AUC against the synthetic labels. `score_vendors(model, features, obligations=None)` returns a score row per ID, up to three measured reasons and the points breakdown | Unscorable rows have null score and PD and an empty reasons list. Named demo cases never enter evaluation. Missing bills are left out and the other weights scaled up, never counted as zero |
 | Yash · `src/asset_valuation.py` | `estimate_asset_values(register, as_of)` adds an illustrative `estimated_value_thb` and `value_basis` to Rishabh's collateral register from a demo price table with straight-line depreciation | Only `supported_owned` assets are valued. Shown to the lender only, outside the score and automatic pricing |
 | Rishabh · `src/review.py` | `review_payments(accepted_sales, classification_audit, trade_summaries, coverage, roster, as_of)` returns one row per ID with review flag, measurements and reasons. The surge ratio uses seasonally adjusted daily receipts | The wholesale-buyer concentration example triggers review and a menu of fixed prices alone does not. An expected seasonal change alone does not |
-| Rishabh · `src/obligations.py` | `verify_bills(bills, roster)` returns one row per bill with payee and account-name checks and the due and paid dates **for Yash**. `assess_obligations(bills, liabilities, roster, as_of)` returns per-shop bill counts (supplied, verified, rejected), existing monthly business repayments, outstanding business debt and a liability list | Electricity must be paid to MEA in Bangkok, Nonthaburi and Samut Prakan and PEA elsewhere. Water to MWA or PWA likewise. Bills not in the shop's name are rejected. Declared but unverified loans still count against the budget |
+| Rishabh · `src/obligations.py` | `verify_bills(bills, roster)` returns one row per bill with payee and account-name checks and the due and paid dates **for Yash**. `assess_obligations(bills, liabilities, roster, as_of)` returns per-shop bill counts (supplied, verified, rejected), existing monthly business repayments, outstanding business debt and a liability list | Electricity must be paid to MEA or PEA, water to MWA or PWA (live demo: no area check). Bills not in the shop's name are rejected. Declared but unverified loans still count against the budget |
 | Yash · bill regularity | Judges payment regularity from Rishabh's verified bill records | Only `verified = true` rows are used |
 | Rishabh · `src/seasonality.py` | `SEASONAL_PROFILES` (stall type → 12 monthly indices, demo assumptions) and `seasonal_receipts(daily, roster, coverage)` returns `seasonal_baseline_thb` and `low_season_monthly_receipts_thb` per ID, plus a daily seasonal index for review | Flat profile reproduces the unadjusted figures. Unknown stall type falls back to flat. Fewer than one wholly covered month gives null |
 | Rishabh · `src/policy.py` | `assess_offers(features, scores, reviews, obligations, seasonal, applications, policy)` applies status precedence, subtracts existing repayments from the budget, applies the low-season cap, computes affordable principal, repayments and loss. `summarise_portfolio(assessments)` aggregates the demo scenario IDs only | No offer on review, short history or zero available budget. A worked payment matches to the satang |
@@ -112,6 +112,25 @@ Each owner develops on their own branch. The table defines the planned files. Th
 | Karma with Rishabh · optional `src/coach.py` | The Thai/English coach takes a question, locale and approved shop-level summary and explains the existing result. The model and policy modules retain sole ownership of scores and terms | Answer “Why did the shop get this result?” from the supplied reasons. Keep raw transactions out of prompts. Use offline sample explanations for the demo and keep any API key outside Git |
 
 Planned launch commands after the modules land are `python -m pip install -r requirements.txt` and `python -m streamlit run app.py`. Karma caches the seeded pipeline by seed, as-of date and policy version. Adi can start with a tiny `DemoData` fixture matching this contract while the other branches are underway.
+
+### Agreed data route for uploads (one path, no shortcuts)
+
+**Adi reads → Rishabh decides what counts → Yash scores.** Nothing goes from Adi's reader straight to Yash's scorer, so every document passes one set of checks and is counted once.
+
+| Upload | 1. Adi reads (`views/verify.py`) | 2. Rishabh decides | 3. Yash scores |
+|---|---|---|---|
+| Bill PDF | `check_pdf()`: readable bill, right name, dates. `bill_rows(proofs, vendor_id)` gives one row per bill month | `verify_bills(rows, roster)`: paid to the right kind of government utility (MEA/PEA for electricity, MWA/PWA for water), account in the shop's name. Live demo: no area check and no duplicate removal | `score_vendors(card, features, bills=<Rishabh's verify_bills output>)`. Adi's own `verified`, `on_time` and `days_late` are not used |
+| Bank statement PDF | `check_pdf()`: readable statement, right name, 3+ months | `read_statement(pdf, vendor_id)` → `classify_mixed_account(...)`: sales, verified wages, personal money, gaming flags. `result.issues` goes to review when the statement isn't trustworthy | `build_features(...)` on Rishabh's income rows only |
+| Merchant QR records | n/a | `classify_receipts(...)`: business sales vs personal transfers | `build_features(...)` on Rishabh's accepted sales |
+
+Karma's pipeline wires it exactly like this:
+
+```python
+bills = verify_bills(bill_rows(proofs, vendor_id), roster)      # never bill_rows() alone
+scores = score_vendors(card, features, bills)
+```
+
+The "personal transfers excluded" figure on Adi's screens comes from Rishabh's classifier output, not from keyword counting, so the vendor and the lender see the same number.
 
 ### Shared data contract
 

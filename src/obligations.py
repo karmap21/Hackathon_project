@@ -3,21 +3,20 @@
 Owner: Rishabh.
 
 **Bills: collection and verification only.** Rishabh checks that each bill
-was paid to the right government utility for the shop's area, and that the
-account is in the shop's name. Verified bills, with their due and paid dates,
-go to Yash, whose scoring system judges how regularly they were paid. This
-module does not judge timeliness.
+was paid to a government utility of the right kind, and that the account is in
+the shop's name. Verified bills, with their due and paid dates, go to Yash,
+whose scoring system judges how regularly they were paid. This module does not
+judge timeliness.
 
-| Bill type   | Bangkok, Nonthaburi, Samut Prakan | Elsewhere                    |
-|-------------|-----------------------------------|------------------------------|
-| electricity | MEA (การไฟฟ้านครหลวง)              | PEA (การไฟฟ้าส่วนภูมิภาค)      |
-| water       | MWA (การประปานครหลวง)              | PWA (การประปาส่วนภูมิภาค)      |
+| Bill type   | Accepted payee                                                   |
+|-------------|------------------------------------------------------------------|
+| electricity | MEA or PEA (การไฟฟ้านครหลวง, การไฟฟ้าส่วนภูมิภาค, or just การไฟฟ้า) |
+| water       | MWA or PWA (การประปานครหลวง, การประปาส่วนภูมิภาค, or just การประปา) |
 | phone       | A licensed mobile operator (AIS, True, dtac, NT)                 |
 | stall_rent  | Not a utility: payee recorded, no government check               |
 
-A bill that names only "การประปา" or "การไฟฟ้า" fails, because it doesn't say
-which authority, so the area can't be checked. The same bill uploaded twice
-(same shop, type and due date) counts once.
+Live-demo simplification (28 Nov): the area check (MEA vs PEA by province)
+and duplicate-bill removal are switched off. A pilot would turn both back on.
 
 Bills are not deducted from the budget again, because the stated budget is
 already after operating costs.
@@ -47,7 +46,10 @@ UTILITIES = {  # code: (exact code, longer names that identify it on their own)
     "MWA": ("mwa", "การประปานครหลวง", "metropolitan waterworks"),
     "PWA": ("pwa", "การประปาส่วนภูมิภาค", "provincial waterworks"),
 }
-GENERIC_ISSUERS = {"การไฟฟ้า", "การประปา", "electricity authority", "waterworks authority"}
+GENERIC_ISSUERS = {  # bill type -> names that identify the right kind of utility without the area
+    "electricity": {"การไฟฟ้า", "electricity authority"},
+    "water": {"การประปา", "waterworks authority"},
+}
 EXPECTED_UTILITY = {  # bill type -> (metro utility, provincial utility)
     "electricity": ("MEA", "PEA"),
     "water": ("MWA", "PWA"),
@@ -108,14 +110,10 @@ def _check_payee(bill_type, payee, region) -> tuple[str, str | None, str]:
         return "not_applicable", code, f"{bill_type} is not a government utility bill; payee recorded only"
     if _blank(payee):
         return "missing", None, "Payee not shown on the bill"
-    if code is None and str(payee).strip().lower() in GENERIC_ISSUERS:
-        return "fail", None, (f"The bill names '{payee}' without saying which authority "
-                              f"(metropolitan or provincial), so the area can't be checked")
-    allowed = {"metro": {expected[0]}, "provincial": {expected[1]}, "unknown": set(expected)}[region]
-    if code in allowed:
-        return "pass", code, f"Paid to {code}, the right {bill_type} utility for this area"
     if code in expected:
-        return "fail", code, f"Paid to {code}, but this area is served by {' or '.join(sorted(allowed))}"
+        return "pass", code, f"Paid to {code}, a government {bill_type} utility"
+    if str(payee).strip().lower() in GENERIC_ISSUERS.get(bill_type, set()):
+        return "pass", None, f"Paid to {payee}, a government {bill_type} utility"
     return "fail", code, f"Payee '{payee}' is not a government {bill_type} utility"
 
 
@@ -124,9 +122,7 @@ def verify_bills(bills, roster) -> pd.DataFrame:
     frame = _records(bills)
     if frame.empty:
         return pd.DataFrame(columns=VERIFIED_BILL_COLUMNS)
-    # The same bill uploaded twice (or in two files) counts once: same shop, type and due date.
-    key = ["vendor_id", "bill_type", "due_date"] if "due_date" in frame else ["vendor_id", "bill_id"]
-    frame = frame.drop_duplicates(subset=key, keep="first")
+    # Live demo: no duplicate removal. Repeated bill IDs are renamed so nothing crashes.
     if frame["bill_id"].duplicated().any():
         frame = frame.assign(bill_id=[f"{b}#{i}" if dup else b for i, (b, dup) in
                                       enumerate(zip(frame["bill_id"], frame["bill_id"].duplicated()))])

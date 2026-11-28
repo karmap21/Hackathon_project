@@ -135,20 +135,18 @@ class BillPayeeTests(unittest.TestCase):
                     account_matches_shop=matches)
         return verify_bills([bill], self.ROSTER).iloc[0]
 
-    def test_bangkok_electricity_must_be_mea(self):
-        self.assertTrue(self.check("BKK", "electricity", "MEA")["verified"])
+    def test_any_area_accepts_either_utility(self):
+        # Live demo: no area check, so MEA and PEA both pass anywhere.
+        for vendor in ("BKK", "CNX", "UNK"):
+            self.assertTrue(self.check(vendor, "electricity", "MEA")["verified"], vendor)
+            self.assertTrue(self.check(vendor, "electricity", "PEA")["verified"], vendor)
+            self.assertTrue(self.check(vendor, "water", "MWA")["verified"], vendor)
         self.assertTrue(self.check("BKK", "electricity", "การไฟฟ้านครหลวง")["verified"])
-        wrong = self.check("BKK", "electricity", "PEA")
-        self.assertFalse(wrong["verified"])
-        self.assertIn("served by MEA", wrong["check_reason"])
-
-    def test_provincial_water_must_be_pwa(self):
         self.assertTrue(self.check("CNX", "water", "Provincial Waterworks Authority")["verified"])
-        self.assertFalse(self.check("CNX", "water", "MWA")["verified"])
 
-    def test_unknown_area_accepts_either_utility(self):
-        self.assertTrue(self.check("UNK", "electricity", "PEA")["verified"])
-        self.assertTrue(self.check("UNK", "electricity", "MEA")["verified"])
+    def test_wrong_kind_of_utility_fails(self):
+        self.assertFalse(self.check("BKK", "electricity", "MWA")["verified"])
+        self.assertFalse(self.check("BKK", "water", "การไฟฟ้า")["verified"])
 
     def test_non_utility_payee_fails(self):
         row = self.check("BKK", "electricity", "Somchai Personal")
@@ -167,22 +165,23 @@ class BillPayeeTests(unittest.TestCase):
         self.assertTrue(self.check("BKK", "electricity", "Metropolitan Electricity")["verified"])
         self.assertTrue(self.check("CNX", "water", "Provincial Waterworks")["verified"])
 
-    def test_generic_thai_issuer_cannot_be_area_checked(self):
-        row = self.check("BKK", "water", "การประปา")
-        self.assertFalse(row["verified"])
-        self.assertIn("which authority", row["check_reason"])
+    def test_generic_thai_issuer_passes(self):
+        self.assertTrue(self.check("BKK", "water", "การประปา")["verified"])
+        self.assertTrue(self.check("BKK", "electricity", "การไฟฟ้า")["verified"])
 
     def test_phone_bill_needs_a_mobile_operator(self):
         self.assertTrue(self.check("BKK", "phone", "AIS")["verified"])
         self.assertTrue(self.check("BKK", "phone", "True Move H")["verified"])
         self.assertFalse(self.check("BKK", "phone", "Somchai's cousin")["verified"])
 
-    def test_same_bill_uploaded_twice_counts_once(self):
+    def test_same_bill_uploaded_twice_does_not_crash(self):
+        # Live demo: duplicates are kept (no removal), but repeated IDs must not crash the app.
         bill = dict(vendor_id="BKK", bill_id="elec-2026-10-1", bill_type="electricity", period="2026-10",
                     due_date="2026-10-20", paid_date="2026-10-18", amount_thb=500, payee="MEA",
                     account_matches_shop=True)
         checked = verify_bills([bill, dict(bill)], self.ROSTER)
-        self.assertEqual(len(checked), 1)
+        self.assertEqual(len(checked), 2)
+        self.assertFalse(checked["bill_id"].duplicated().any())
 
     def test_dates_are_passed_through_for_yash(self):
         row = self.check("BKK", "electricity", "MEA")
