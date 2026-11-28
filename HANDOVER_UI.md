@@ -31,9 +31,9 @@ A bottom menu switches between five screens:
 | Screen | What's on it |
 |---|---|
 | **Home** | Greeting ("Good morning, Somchai", plus a *Sample data* tag). A **big navy score tile** with an open ring that fills red → yellow → green up to the score, checkpoint lines at 550 / 650 / 750, the number counting up, and a band badge ("Fair · C"). An **Add evidence** button. *What's building your score* (top 3 reasons with points). *Needs attention* (evidence that doesn't count, with how to fix it). *Raise your score next* (tappable suggestions). Scrolling down collapses the big tile into a **compact tile** ("Your credit score is 566") pinned at the top |
-| **Evidence** | **Nothing raises the score without proof.** *Upload a document*: a PDF is read and checked (type, account-holder name, issuer, at least 3 dated months); each check shows ✓/✗ with the reason, and failures add 0. *Link a bank app* (Bangkok Bank, Kasikornbank, SCB, Krungthai): a simulated read-only consent screen, then 6 months of statements imported through the same checks (demo, no real connection; revoke in Settings). *What counts*: each evidence type shows its proof file or what proof it needs. *Your uploads*: every check, passed or failed. Somchai and Nok's starting evidence is shown as proof on file |
+| **Evidence** | **Nothing raises the score without proof.** *Upload a document*: a PDF is read and checked (type, account-holder name, issuer, at least 3 dated months); each check shows ✓/✗ with the reason, and failures add 0. *PromptPay history*: two slots, **Money in · from customers** (counts as business sales) and **Money out · to businesses** (new *Payments to suppliers* evidence); the same transaction-history PDF works in both. Direction comes from the running balance, and family, own-account, wage, bill and shopping lines are set aside. *Link a bank app* (Bangkok Bank, Kasikornbank, SCB, Krungthai): a simulated read-only consent screen, then 6 months of statements imported through the same checks (demo, no real connection; revoke in Settings). *What counts*: each evidence type shows its proof file or what proof it needs. *Your uploads*: every check, passed or failed. Somchai and Nok's starting evidence is shown as proof on file |
 | **Report** | *Your statement*: a navy summary card (period, bills on time, housing on time, business sales, score), **Download PDF statement** (A4, multi-page, Thai rendered properly), then **Send to a bank** (a dropdown of Bangkok Bank, Kasikornbank, SCB, Krungthai, HSBC and Barclays → Send → reference number and a 'Sent to' list; **demo only, nothing is sent**, and the partners are labelled illustrative), then preview cards per section with the latest 3 payments. The data comes from `views/ledger.py`, a placeholder that should be replaced with Rishabh's verified bills and the accepted sales |
-| **Settings** | Language (English / **full Thai**), PromptPay link (demo, number masked), banks with access (revoke), notifications, your data (download JSON, delete with confirm; PDPA), help & about, **Sign out** (signed-out screen, sign in again). All demo-only: nothing connects to real accounts |
+| **Settings** | Language (English / **full Thai**), PromptPay link (demo, number masked) plus a shortcut to the PromptPay uploads, banks with access (revoke), notifications, your data (download JSON, delete with confirm; PDPA), help & about, **Sign out** (signed-out screen, sign in again). All demo-only: nothing connects to real accounts |
 | **Profile** | Leads with a navy **score report card**, a shareable object: a medium ring with the score, name, kind, band, and an *Issued / Verified / Not counted* strip. Then **Download score report** (a .txt file, greyed out until there's a score). *What your report includes*: Bills / Housing / Income / Collateral with counts and points. *Left out of your score*: each excluded item with its reason. A privacy note. *Demo person* switch last (Somchai · stall / Nok · rider / New user) |
 
 **Menu:** a floating Liquid Glass capsule. A glass oval slides to the selected tab. Scrolling down collapses it into a glass circle showing the current tab's icon; scrolling up or tapping the circle expands it.
@@ -122,6 +122,13 @@ The placeholder rule is: 450 + points for each **verified** item, clamped to 300
 ### Spacing (fixed 14:30)
 Streamlit gives every markdown block `margin-bottom: -16px`, which silently cancelled the gap between tiles on every screen. `views/theme.py` cancels it for our HTML tiles. Keep this rhythm when adding anything: **16px between tiles, 10px between rows in a group, 28px above a section heading.**
 
+### Diya's live-demo packs (data/live-demo on her branch)
+The checker accepts Diya's three packs. Open the app as the matching person (`?persona=demo01`, `demo02` or `demo03`, or Profile → Demo person → Mali / Niran / Pim); each starts with no evidence. Upload the pack's PDFs:
+- **demo01 · Mali:** bills paid on time → each verified, full points. Statement (9 months) verified, with family gifts and own-account moves flagged as excluded.
+- **demo02 · Niran:** bills paid 5–8 days late → verified but 0 points (lateness earns nothing). Statement (12 months) verified.
+- **demo03 · Pim:** bills unpaid → overdue, 0 points. Statement (3 months) verified, family transfers and the loan disbursement excluded.
+Uploading Mali's bill as Somchai fails the name check: a good live "this isn't your document" moment.
+
 ### PDFs that pass the checks (for Diya's demo files)
 The checker is in `views/verify.py`. A PDF passes when **all** of these hold:
 1. **It has a text layer.** It's exported or printed to PDF, not a scan or photo, which fails with "No text found".
@@ -135,10 +142,14 @@ The checker is in `views/verify.py`. A PDF passes when **all** of these hold:
    - ownership: `vehicle registration`, `gold`, `title deed` / `โฉนด`
 3. **The issuer is named:** MEA or PEA (electricity), MWA or PWA (water), AIS, True or dtac (phone), a landlord or receipt (rent), a bank name (statement or mortgage), the Department of Land Transport (motorbike), a gold shop (gold), the Land Department (deed).
 4. **The account holder's full name appears**, exactly `Somchai Jaidee` (or `สมชาย ใจดี`) or `Nok Srisuk` (`นก ศรีสุข`). The *New user* persona accepts any name.
-5. **At least 3 different months** have dates, written as `15/05/2026`, `2026-05-15`, `May 2026` or `พ.ค. 2569` (Buddhist-era years are understood). Ownership documents only need one date.
-6. **Optional, bank statements only:** lines containing `personal transfer` / `transfer from` / `โอนเงินจาก` are counted and shown as *excluded*. This is the pitch's "personal transfer doesn't count" beat.
+5. **Bank statements: at least 3 different months** have dates, written as `15/05/2026`, `2026-05-15`, `May 2026` or `พ.ค. 2569` (Buddhist-era years are understood). Ownership documents only need one date.
+6. **Bills need a due date and a paid date** (one month per bill is enough; on one line or on separate `Payment due` / `Payment posted` lines) (electricity, water, phone, rent, mortgage), e.g. `Due 15/05/2026  Paid 10/05/2026  THB 512.00`, or in Thai `ครบกำหนด 15 พ.ค. 2569 ชำระเมื่อ 9 พ.ค. 2569 จำนวน 505.00 บาท`. A line with `Unpaid` / `ค้างชำระ` counts as overdue. At least 3 such payments are required. Paid after the due date means late, and the number of days late is recorded.
+7. **Optional, bank statements only:** lines containing `personal transfer` / `transfer from` / `โอนเงินจาก` are counted and shown as *excluded*. This is the pitch's "personal transfer doesn't count" beat.
 
 A good failing example for the demo is the same bill with a different name: it fails only on "Name matches account holder". Mark every file **SAMPLE**.
+
+### Bill payment records for Yash (due vs paid)
+`views/verify.py › bill_rows(proofs, vendor_id)` returns one row per bill payment in MASTER.md's **Business bills** shape: `vendor_id, bill_id, bill_type, period, due_date, paid_date, amount_thb, payee, account_matches_shop, evidence_ref`, plus `verified` (the proof passed every check), `on_time` and `days_late`. Yash's bill-regularity scoring should read only `verified = True` rows, as MASTER.md says. In the app, `st.session_state.proofs` holds the proofs; *Download my data* (Settings) includes these rows as `bill_payments`. **Until Yash's scorer is wired in**, the placeholder scales each bill's points by its on-time share, e.g. 5 of 6 on time gives a water bill +18 instead of +22.
 
 ## 6. Decisions made today (and why)
 

@@ -400,6 +400,10 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 [class*="st-key-panel-"] [data-testid="stFileUploaderDropzone"] button { border-radius: 999px; }
 [class*="st-key-panel-"] [data-testid="stFileUploader"] label p { font-weight: 600; color: var(--ink-2); font-size: 0.88rem; }
 .st-key-link_pick [role="radiogroup"] { flex-wrap: wrap !important; }
+.vc-flow-head { display: flex; gap: 12px; align-items: center; }
+[class*="st-key-flow-"] { gap: 8px !important; padding: 12px; border-radius: 16px; background: var(--canvas); border: 1px solid var(--hair); }
+[class*="st-key-flow-"] [data-testid="stFileUploaderDropzone"] { background: var(--surface) !important; padding: 10px 12px !important; }
+.vc-result-head .vc-icon { color: var(--ok); vertical-align: -3px; }
 .vc-report dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 0.98rem; }
 .vc-report dt { color: var(--ink-2); }
 .vc-report dd { margin: 0; font-weight: 600; text-align: right; }
@@ -502,6 +506,18 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .st-key-tabbar.vc-collapsed [role="radiogroup"] { gap: 0 !important; }
 .st-key-tabbar.vc-collapsed [role="radiogroup"]::before { width: 100%%; transform: none; }
 .st-key-navjs { display: none !important; }
+/* Hard-centre the bar's contents on every device: fixed heights, no inherited margins or labels */
+.st-key-tabbar { display: flex !important; align-items: center !important; justify-content: center !important;
+  height: 68px !important; box-sizing: border-box !important; }
+.st-key-tabbar > *, .st-key-tabbar [data-testid="stElementContainer"], .st-key-tabbar .st-key-tab,
+.st-key-tabbar [data-testid="stButtonGroup"] { margin: 0 !important; padding: 0 !important; width: 100%% !important;
+  height: 56px !important; min-height: 0 !important; display: flex !important; align-items: center !important; }
+.st-key-tabbar [data-testid="stWidgetLabel"] { display: none !important; }
+.st-key-tabbar [role="radiogroup"] { height: 56px !important; align-items: stretch !important; margin: 0 !important; }
+.st-key-tabbar button { height: 56px !important; min-height: 56px !important; margin: 0 !important; line-height: 1 !important; }
+.st-key-tabbar button > div, .st-key-tabbar button > div > span { height: 100%%; justify-content: center !important; align-items: center !important; }
+.st-key-tabbar button p { margin: 0 !important; line-height: 1.1 !important; }
+
 /* Accessibility: solid bar when transparency is reduced or contrast is raised; no springs when motion is reduced */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .st-key-tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--hair-strong); }

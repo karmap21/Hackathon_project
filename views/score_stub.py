@@ -32,6 +32,9 @@ CATALOGUE: dict[str, tuple] = {
              15, "verified", ":material/savings:", "Gold savings you can show"),
     "land": ("Collateral", "Land title deed", "โฉนดที่ดิน", "Chanote · ownership being checked",
              0, "checking", ":material/landscape:", ""),
+    "suppliers": ("Income", "Payments to suppliers", "จ่ายเงินให้ร้านค้าและซัพพลายเออร์",
+                  "PromptPay history · regular payments to businesses", 18, "verified", ":material/storefront:",
+                  "Regular payments to suppliers show an active business"),
     "transfer": ("Income", "Transfer from a relative", "เงินโอนจากญาติ", "PromptPay transfer · ฿5,000 from family",
                  0, "rejected", ":material/swap_horiz:", ""),
     "water_other": ("Bills", "Water bill (landlord’s name)", "ค่าน้ำ (ชื่อเจ้าของบ้าน)",
@@ -39,7 +42,7 @@ CATALOGUE: dict[str, tuple] = {
                     0, "rejected", ":material/water_drop:", ""),
 }
 GROUPS = ["Bills", "Housing", "Income", "Collateral"]
-UPLOADABLE = ["elec", "water", "phone", "rent", "mortgage", "receipts", "transfer", "motorbike", "gold", "land"]
+UPLOADABLE = ["elec", "water", "phone", "rent", "mortgage", "receipts", "suppliers", "transfer", "motorbike", "gold", "land"]
 
 # Shown for evidence that does not (yet) count, keyed by evidence id
 NOTES = {
@@ -54,6 +57,10 @@ PERSONAS = {
     "nok": dict(name="Nok", kind="Delivery rider · Lat Phrao", initial="N",
                 evidence=["phone", "elec", "water_other"]),
     "new": dict(name="there", kind="New to VendorCredit", initial="?", evidence=[]),
+    # Diya's live-demo upload packs: start empty, build the score from data/live-demo/demo0N PDFs
+    "demo01": dict(name="Mali", kind="Food stall and kitchen work", initial="M", evidence=[]),
+    "demo02": dict(name="Niran", kind="Repair shop and contract shifts", initial="N", evidence=[]),
+    "demo03": dict(name="Pim", kind="Sewing and alterations", initial="P", evidence=[]),
 }
 
 
@@ -77,11 +84,15 @@ def band_of(s: int) -> tuple[str, str]:
     return "D", "Building"
 
 
-def score(evidence: list[str]) -> ScoreResult:
+def score(evidence: list[str], on_time: dict[str, float] | None = None) -> ScoreResult:
+    """`on_time` maps a bill's evidence id to its share of payments made by the due date (from the proof).
+    Placeholder rule: a bill's points scale with that share, so late or unpaid bills count for less.
+    Yash's scorer replaces this, reading verify.bill_rows()."""
+    on_time = on_time or {}
     counted = [e for e in evidence if CATALOGUE[e][5] == "verified"]
     if len(counted) < MIN_ITEMS:
         return ScoreResult(None, None, None, counted, [], MIN_ITEMS - len(counted))
-    contrib = sorted(((e, CATALOGUE[e][4]) for e in counted), key=lambda x: -x[1])
+    contrib = sorted(((e, round(CATALOGUE[e][4] * on_time.get(e, 1.0))) for e in counted), key=lambda x: -x[1])
     s = max(FLOOR, min(CEIL, BASE + sum(p for _, p in contrib)))
     b, label = band_of(s)
     return ScoreResult(s, b, label, counted, contrib, 0)

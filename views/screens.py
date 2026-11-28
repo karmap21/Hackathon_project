@@ -12,7 +12,8 @@ from views import ledger
 from views.i18n import fdate, t, thai, tp, tr_label
 from views.report_pdf import build_pdf
 from views.score_stub import (CATALOGUE, CEIL, FLOOR, GROUPS, MIN_ITEMS, NOTES, PERSONAS,
-                              UPLOADABLE, ScoreResult, score)
+                              UPLOADABLE, ScoreResult)
+from views.score_stub import score as _score
 from views.theme import icon
 from views import verify
 
@@ -33,6 +34,20 @@ BANKS = {
     "hsbc": ("HSBC", "เอชเอสบีซี"),
     "barclays": ("Barclays", "บาร์เคลย์ส"),
 }
+
+
+def on_time_map() -> dict[str, float]:
+    """Each bill's on-time share from its latest verified proof."""
+    out = {}
+    for pr in st.session_state.get("proofs", []):
+        share = getattr(pr, "on_time_share", None)  # proofs from older sessions lack payment data
+        if pr.status == "verified" and pr.eid and share is not None:
+            out[pr.eid] = share
+    return out
+
+
+def score(ev: list[str]) -> ScoreResult:
+    return _score(ev, on_time_map())
 
 
 def esc(s) -> str:
@@ -76,7 +91,7 @@ def _pct(s: int) -> float:
 
 
 def person_name(p: dict) -> str:
-    return t("New applicant") if st.session_state.persona == "new" else t(p["name"])
+    return t("New applicant") if st.session_state.persona == "new" else t(p["name"])  # demo0N: first names
 
 
 # ── actions ──────────────────────────────────────────────────────────────
@@ -195,7 +210,7 @@ def evidence_item(eid: str, show_points: bool = True) -> str:
 def home() -> None:
     p = PERSONAS[st.session_state.persona]
     r = score(st.session_state.evidence)
-    if st.session_state.persona == "new":
+    if not p["evidence"] and not st.session_state.evidence and st.session_state.persona == "new":
         md(f"""<div class="vc-top"><div><h1 class="vc-hello">{t("Welcome to VendorCredit")}</h1>
             <div class="vc-sub">{lead("ยินดีต้อนรับ", "Let’s build your first credit score")}</div></div></div>""")
     else:
@@ -249,7 +264,8 @@ PROOF_HINT = {
     "phone": "Postpaid phone bill PDF, 3+ months",
     "rent": "Rent receipts from your landlord, 3+ months",
     "mortgage": "Mortgage or home-loan statement, 3+ months",
-    "receipts": "Bank statement PDF, or link your bank app",
+    "receipts": "PromptPay history (money in), a bank statement, or link your bank app",
+    "suppliers": "PromptPay history (money out to businesses)",
     "transfer": "Found automatically on bank statements",
     "motorbike": "Vehicle registration book (PDF)",
     "gold": "Gold shop receipt (PDF)",
@@ -298,6 +314,12 @@ def _approve_link() -> None:
     _accept(proof)
 
 
+def earned(proof) -> int:
+    """Points this proof actually adds: catalogue points × its on-time share (bills)."""
+    share = getattr(proof, "on_time_share", None)
+    return round(CATALOGUE[proof.eid][4] * (share if share is not None else 1.0))
+
+
 def _checks_html(proof) -> str:
     rows = "".join(
         f'<li class="{"ok" if c.ok else "bad"}">{icon("check" if c.ok else "x", 15, 2.25)}'
@@ -312,13 +334,56 @@ def _proof_card(proof) -> str:
     what = title_of(proof.eid) if proof.eid else t("Unrecognised document")
     src = (t("Linked: {bank}", bank=bank(proof.source.split(":")[1])) if proof.source.startswith("bank:")
            else t("On file") if proof.source == "on file" else t("Uploaded"))
-    pts = (f'<span class="vc-pts">+{CATALOGUE[proof.eid][4]}</span>' if proof.status == "verified" and proof.eid
+    pts = (f'<span class="vc-pts">+{earned(proof)}</span>' if proof.status == "verified" and proof.eid
            else '<span class="vc-pts zero">+0</span>')
     return f"""<li><span class="vc-tile-sym sm" aria-hidden="true">{"account_balance" if proof.source.startswith("bank:") else "picture_as_pdf"}</span>
         <div class="vc-li-main"><div class="vc-li-title">{esc(what)}</div>
         <div class="vc-li-sub">{esc(proof.file)} · {esc(src)} · {esc(_when(proof.checked))}</div>
         <span class="vc-chip {cls}">{icon("check" if cls == "verified" else "clock" if cls == "checking" else "x", 14, 2.25)}{t(label)}</span>
         {_checks_html(proof) if proof.status == "failed" else ""}</div>{pts}</li>"""
+
+
+def _on_pp_upload(direction: str) -> None:
+    key = f"pp_{direction}_{st.session_state.get('pp_n', 0)}"
+    f = st.session_state.get(key)
+    if f is None:
+        return
+    proof, summ = verify.check_promptpay(f.getvalue(), f.name, st.session_state.persona, direction)
+    st.session_state.setdefault("pp_results", {})[direction] = (proof, summ)
+    st.session_state.pp_n = st.session_state.get("pp_n", 0) + 1
+    _accept(proof)
+
+
+def _flow_slot(direction: str, title: str, thai_title: str, explain: str, sym: str) -> None:
+    res = st.session_state.get("pp_results", {}).get(direction)
+    with st.container(key=f"flow-{direction}"):
+        md(f"""<div class="vc-flow-head"><span class="vc-tile-sym sm" aria-hidden="true">{sym}</span>
+            <div><div class="vc-li-title">{t(title)}</div><div class="vc-li-sub">{esc(lead(thai_title, explain) if not thai() else t(explain))}</div></div></div>""")
+        st.file_uploader(t(title), type=["pdf"], key=f"pp_{direction}_{st.session_state.get('pp_n', 0)}",
+                         on_change=_on_pp_upload, args=(direction,), label_visibility="collapsed")
+        if res:
+            proof, summ = res
+            ok = proof.status == "verified"
+            if summ and ok:
+                head = (t("{n} payments from customers · {amt} over {m} months", n=len(summ.counted), amt=thb(summ.total), m=summ.months)
+                        if direction == "in" else
+                        t("{n} payments to businesses · {amt} over {m} months", n=len(summ.counted), amt=thb(summ.total), m=summ.months))
+                aside = summ.personal + summ.wages + summ.other
+                extra = (f'<div class="vc-li-sub">{t("{n} other payments set aside (family, own accounts, wages, bills, shopping)", n=aside)}</div>'
+                         if aside else "")
+                md(f'<div class="vc-result ok"><div class="vc-result-head">{icon("check", 16, 2.25)} {esc(head)}</div>{extra}</div>')
+            else:
+                md(f'<div class="vc-result bad"><div class="vc-result-head">{t("Not counted. Fix the item marked ✗ and upload again.")}</div>{_checks_html(proof)}</div>')
+
+
+def _promptpay_panel() -> None:
+    with st.container(key="panel-promptpay"):
+        md(f"""<div class="vc-card-head vc-stack"><h2>{t("PromptPay history")}</h2>{sub_th("ประวัติพร้อมเพย์")}</div>
+            <div class="vc-li-sub">{t("In your bank or PromptPay app, export your transaction history as a PDF (the last 3–6 months), then add it below. You can use the same file in both.")}</div>""")
+        _flow_slot("in", "Money in · from customers", "เงินเข้าจากลูกค้า",
+                   "Counts as business sales", "call_received")
+        _flow_slot("out", "Money out · to businesses", "เงินออกให้ร้านค้า",
+                   "Stock, supplies and other shops you pay", "call_made")
 
 
 def evidence() -> None:
@@ -333,12 +398,14 @@ def evidence() -> None:
         last = st.session_state.get("last_proof")
         if last is not None and last.source == "upload":
             ok = last.status != "failed"
-            head = (t("{title} verified · +{pts}", title=title_of(last.eid), pts=CATALOGUE[last.eid][4]) if last.status == "verified"
+            head = (t("{title} verified · +{pts}", title=title_of(last.eid), pts=earned(last)) if last.status == "verified"
                     else t("{title} received · we’re checking it", title=title_of(last.eid)) if ok
                     else t("Not counted. Fix the item marked ✗ and upload again."))
             md(f'<div class="vc-result {"ok" if ok else "bad"}"><div class="vc-result-head">{esc(head)}</div>'
                f'{_checks_html(last)}</div>')
         md(f'<div class="vc-note">{icon("lock", 18, 1.75)}<span>{t("Checks run on this phone: document type, your name, who issued it, and the months it covers. Demo checks, not bank-grade verification.")}</span></div>')
+
+    _promptpay_panel()
 
     with st.container(key="panel-link"):
         md(f'<div class="vc-card-head vc-stack"><h2>{t("Link a bank app")}</h2>{sub_th("เชื่อมแอปธนาคาร")}</div>')
@@ -368,6 +435,9 @@ def evidence() -> None:
             status = CATALOGUE[e][5]
             if have and proof:
                 sub = t("Proof: {file}", file=proof.file)
+                if getattr(proof, "payments", None):
+                    ot = sum(pm.on_time for pm in proof.payments)
+                    sub += " · " + t("{a} of {b} paid on time", a=ot, b=len(proof.payments))
                 right = (f'<span class="vc-chip verified">{icon("check", 14, 2.25)}{t("Verified")}</span>' if status == "verified"
                          else f'<span class="vc-chip checking">{icon("clock", 14, 2.25)}{t("Checking")}</span>' if status == "checking"
                          else f'<span class="vc-chip rejected">{icon("x", 14, 2.25)}{t("Not counted")}</span>')
@@ -474,7 +544,8 @@ def profile() -> None:
     md(f'<div class="vc-section vc-stack"><h2>{t("Demo person")}</h2>'
        f'<div class="vc-th-h">{t("Switch the sample person for the demo. This resets their evidence.")}</div></div>')
     choice = st.segmented_control("Demo person", list(PERSONAS), format_func=lambda k: {
-        "somchai": t("Somchai"), "nok": t("Nok"), "new": t("New user")}[k],
+        "somchai": t("Somchai"), "nok": t("Nok"), "new": t("New user"),
+        "demo01": "Mali", "demo02": "Niran", "demo03": "Pim"}[k],
         default=st.session_state.persona, key="persona_pick", label_visibility="collapsed")
     if choice and choice != st.session_state.persona:
         set_persona(choice)
@@ -487,7 +558,7 @@ def report() -> None:
     p = PERSONAS[st.session_state.persona]
     ev = st.session_state.evidence
     r = score(ev)
-    sections = ledger.build(ev)
+    sections = ledger.build(ev, st.session_state.get("proofs", []))
     s = ledger.summary(sections)
     md(f"""<h1 class="vc-title">{t("Your statement")}</h1>
           <div class="vc-sub">{lead("รายการชำระเงิน", "Every bill, payment and sale behind your score, as a PDF.")}</div>""")
@@ -646,6 +717,8 @@ def settings() -> None:
                 <div class="vc-li-sub">{t("Demo: no real account is connected.")}</div></div>
                 <span class="vc-chip verified">{icon("check", 14, 2.25)}{t("Linked")}</span></li></ul>""")
             st.button(t("Unlink"), on_click=_unlink_promptpay, width="stretch", key="pp-unlink")
+            st.button(t("Upload PromptPay history"), icon=":material/upload_file:", width="stretch", key="pp-go2",
+                      on_click=go, args=("Evidence",))
         else:
             st.text_input(t("Mobile number linked to PromptPay"), key="pp_input", placeholder="08x-xxx-xxxx",
                           max_chars=12)
@@ -653,6 +726,8 @@ def settings() -> None:
                 md(f'<div class="vc-field-error">{t("Enter a 10-digit mobile number starting with 0.")}</div>')
             st.button(t("Link PromptPay"), type="primary", icon=":material/link:", on_click=_link_promptpay,
                       width="stretch", key="pp-link")
+            st.button(t("Upload PromptPay history"), icon=":material/upload_file:", width="stretch", key="pp-go",
+                      on_click=go, args=("Evidence",))
             md(f'<div class="vc-note">{icon("info", 18, 1.75)}<span>{t("Demo: no real account is connected.")}</span></div>')
 
     with st.container(key="panel-banks"):
@@ -685,7 +760,9 @@ def settings() -> None:
         export = {"persona": st.session_state.persona, "evidence": st.session_state.evidence,
                   "promptpay_linked": bool(st.session_state.get("promptpay")),
                   "shared_with": [BANKS[k][0] for k, _, _ in st.session_state.get("sent", [])],
-                  "language": st.session_state.get("lang", "en"), "note": "Sample data from the VendorCredit demo"}
+                  "language": st.session_state.get("lang", "en"),
+                  "bill_payments": verify.bill_rows(st.session_state.get("proofs", []), st.session_state.persona),
+                  "note": "Sample data from the VendorCredit demo"}
         st.download_button(t("Download my data"), data=json.dumps(export, ensure_ascii=False, indent=2).encode("utf-8"),
                            file_name="VendorCredit_my_data.json", mime="application/json", icon=":material/download:",
                            width="stretch", key="dl-mydata")

@@ -59,8 +59,22 @@ def _bills(eid: str, payee: str, label: str, months: int, lo: int, hi: int, late
     return rows
 
 
-def build(evidence: list[str]) -> list[Section]:
+def _from_proof(proof, label: str, payee: str) -> list[Row]:
+    rows = []
+    for p in proof.payments:
+        when = p.paid or p.due
+        status = "On time" if p.on_time else "Late"
+        note = f"due {p.due.day} {p.due.strftime('%b')}" + ("" if p.on_time else
+               (f", paid {p.days_late} days late" if p.paid else ", unpaid"))
+        rows.append(Row(when, f"{label} · {p.due.strftime('%b %Y')}", proof.issuer or payee,
+                        p.amount or 0.0, status, note))
+    return rows
+
+
+def build(evidence: list[str], proofs: list | None = None) -> list[Section]:
+    """Uses the real due/paid dates from verified bill proofs where they exist; sample rows otherwise."""
     ev = set(evidence)
+    real = {pr.eid: pr for pr in (proofs or []) if pr.status == "verified" and pr.payments and pr.source == "upload"}
     bills = Section("bills", "Bills", "ค่าบิล", "Utility and phone bills paid in your name.")
     housing = Section("housing", "Housing", "ที่อยู่อาศัย", "Rent and mortgage instalments.")
     sales = Section("sales", "Business sales", "ยอดขาย",
@@ -70,15 +84,15 @@ def build(evidence: list[str]) -> list[Section]:
     assets = Section("assets", "Things you own", "ทรัพย์สิน", "Collateral documents on file.")
 
     if "elec" in ev:
-        bills.rows += _bills("elec", "MEA", "Electricity", 12, 430, 640)
+        bills.rows += _from_proof(real["elec"], "Electricity", "MEA") if "elec" in real else _bills("elec", "MEA", "Electricity", 12, 430, 640)
     if "water" in ev:
-        bills.rows += _bills("water", "MWA", "Water", 12, 95, 160)
+        bills.rows += _from_proof(real["water"], "Water", "MWA") if "water" in real else _bills("water", "MWA", "Water", 12, 95, 160)
     if "phone" in ev:
-        bills.rows += _bills("phone", "Mobile operator", "Phone (postpaid)", 18, 399, 399)
+        bills.rows += _from_proof(real["phone"], "Phone (postpaid)", "Mobile operator") if "phone" in real else _bills("phone", "Mobile operator", "Phone (postpaid)", 18, 399, 399)
     if "rent" in ev:
-        housing.rows += _bills("rent", "Landlord (shophouse)", "Rent", 24, 6500, 6500, late={9})
+        housing.rows += _from_proof(real["rent"], "Rent", "Landlord (shophouse)") if "rent" in real else _bills("rent", "Landlord (shophouse)", "Rent", 24, 6500, 6500, late={9})
     if "mortgage" in ev:
-        housing.rows += _bills("mortgage", "Bank (condo loan)", "Mortgage", 36, 8200, 8200)
+        housing.rows += _from_proof(real["mortgage"], "Mortgage", "Bank (condo loan)") if "mortgage" in real else _bills("mortgage", "Bank (condo loan)", "Mortgage", 36, 8200, 8200)
     if "receipts" in ev:
         rng = Random("receipts")
         months = _months_back(6)
