@@ -43,3 +43,7 @@ Run `python3 -m unittest discover -s tests -p 'test_diya*.py'` from the reposito
 - Mali’s buyer concentration and surge trigger review. Pim’s fixed prices and Kanya’s expected seasonal dip clear review.
 - Policy checks use a fixed demo score. They confirm Somchai’s worked ฿1,066.19 monthly payment, ฿600 expected loss on that example, zero offer exposure from River, the existing-loan deduction for Lek and the release of Kanya’s old repayment when refinancing.
 - River’s accepted sales, features, score, demo risk estimate and reasons matched across all three variants against Yash’s transparent scorecard. Four shared-pipeline checks remain. Replace worked pitch figures with the shared app’s actual output before presenting.
+
+### Provisional pitch figures from the team modules
+
+With seed 42 and as of 31 October 2026, a local assembly of the classifier on main, Yash’s scorecard and Rishabh’s policy produced Somchai’s score of 747 (Band B) and a ฿12,000 illustrative offer at ฿1,083.10/month. River scored 734 (Band B) and went to manual review with zero offered exposure. Check those values on the shared app before updating slides. The ฿1,066.19 figure is the worked Band A example.
