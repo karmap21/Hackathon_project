@@ -26,7 +26,7 @@ points = 100 × (value − worst) ÷ (best − worst), capped to 0..100
 | Bills | 30% | punctuality of the shop's verified bills (needs ≥ 3 bills), see below | 0% | 100% |
 | History | 20% | covered days of records | 90 days | 365 days |
 
-**Bill punctuality.** Rishabh's `verify_bills()` checks each bill is real: the right utility for the area, with the account in the shop's name. Your `summarise_bills()` then judges timing, for verified bills due inside the window:
+**Bill punctuality.** Bill payment dates come from **Adi's app**: `views/verify.bill_rows()` reads the due and paid dates off each uploaded bill proof and says whether the proof passed its checks. A bill counts only if `verified` is true and the account is in the shop's name (`account_matches_shop`). Adi's own `on_time` and `days_late` columns are ignored, because lateness is recomputed from the two dates so every bill follows the same rule. `summarise_bills()` judges timing for counted bills due inside the window:
 
 | Bill | Credit |
 |---|---:|
@@ -83,14 +83,15 @@ from src.features import build_features
 from src.model import train_model, score_vendors
 
 daily, features = build_features(roster, accepted_sales, coverage, as_of="2026-10-31")  # months=6 default
-bills          = verify_bills(business_bills, roster)            # Rishabh's src/obligations.py
-card, metrics  = train_model(features, training_labels, seed=42, verified_bills=bills)
+bills          = verify.bill_rows(proofs, vendor_id)             # Adi's views/verify.py, one call per shop
+card, metrics  = train_model(features, training_labels, seed=42, bills=bills)
 scores         = score_vendors(card, features, bills)
 ```
 
 - **Inputs** are lists of dicts or DataFrames.
-  - `accepted_sales` comes from Rishabh's `classify_receipts`, or the income ledger from his `classify_mixed_account` for personal accounts.
-  - `bills` is Rishabh's `verify_bills(...)` output. Only rows with `verified == True` count. Pass `None`, and bills are treated as not supplied.
+  - **Business transactions come from Rishabh.** `accepted_sales` is his `classify_receipts` output, or the income ledger from `classify_mixed_account`.
+  - **Bills come from Adi.** `bills` is his `views/verify.bill_rows()` output: `vendor_id, bill_id, bill_type, period, due_date, paid_date, verified, account_matches_shop, ...`. Pass `None`, and bills are treated as not supplied.
+  - **Wiring note for Karma:** Adi's app passes the persona (for example `somchai`) as `vendor_id`, so map it to the roster ID (`S01`) before scoring, or the bills won't join to the shop. His sample proofs cover 12 months, but only bills due inside the 6-month window count.
 - **`daily`:** `vendor_id, date (ISO), gross_receipts_thb, covered`, one row per shop per window day. Uncovered days are NaN.
 - **`features`:** one row per rostered shop.
   - Scored measures: `cycle, typical_gap_days, cycles_observed, periods_with_income, period_coverage, period_variation, covered_days, history_sufficient`.

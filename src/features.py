@@ -13,8 +13,11 @@ The demo uses `business_sale`; `harvest_payment` shows how a seasonal earner fit
 `wage_income` is accepted only because Rishabh's mixed_accounts.py emits it solely for wages from a
 verified employer. Unverified "employers" never reach this module.
 
-Bills. summarise_bills() takes Rishabh's verify_bills() output (verified rows with due and paid
-dates) and judges timeliness, which Rishabh hands to this module. See its docstring for the rule.
+Business transactions come from Rishabh: classify_receipts() for merchant settlements, or the
+income ledger from classify_mixed_account() for personal accounts.
+
+Bills come from Adi: views/verify.bill_rows() reads the due and paid dates off each uploaded bill
+proof. summarise_bills() judges punctuality from those dates. See its docstring for the rule.
 
 Window. The months_window calendar months ending on as_of (default 6: 1 May to 31 Oct 2026).
 A day inside the window and the shop's coverage is "covered". A covered day with no income is 0.
@@ -249,11 +252,14 @@ def build_features(roster, accepted_sales, coverage, as_of, months: int = WINDOW
     return daily, features
 
 
-def summarise_bills(verified_bills, as_of, months: int = WINDOW_MONTHS) -> pd.DataFrame:
+def summarise_bills(bills, as_of, months: int = WINDOW_MONTHS) -> pd.DataFrame:
     """Judge how punctually each shop paid its verified bills. One row per shop with bills.
 
-    Input: Rishabh's verify_bills() output. Only rows with verified == True count, and only bills
-    due inside the observation window. A bill that is unpaid and not yet due is skipped.
+    Input: Adi's views/verify.bill_rows() output (vendor_id, bill_id, period, due_date, paid_date,
+    verified, account_matches_shop, ...). A bill counts only if its proof is verified and, when the
+    column is present, the account is in the shop's name. Only bills due inside the observation
+    window count. A bill that is unpaid and not yet due is skipped. Adi's own on_time/days_late
+    columns are ignored: lateness is recomputed from the two dates so every bill follows one rule.
 
     Credit per bill:  paid on or before the due date -> 1.0
                       paid 1-29 days late, or unpaid and under 30 days overdue -> 0.5
@@ -261,10 +267,13 @@ def summarise_bills(verified_bills, as_of, months: int = WINDOW_MONTHS) -> pd.Da
     Bills due in the last BILL_RECENT_MONTHS months count double.
     bills_on_time_score = weighted average credit (0..1). The scorer turns it into 0-100 points.
     """
-    frame = _frame(verified_bills) if verified_bills is not None else pd.DataFrame()
+    frame = _frame(bills) if bills is not None else pd.DataFrame()
     if frame.empty:
         return pd.DataFrame(columns=BILL_COLUMNS)
-    frame = frame[frame["verified"].fillna(False).astype(bool)].copy()
+    keep = frame["verified"].fillna(False).astype(bool)
+    if "account_matches_shop" in frame.columns:
+        keep &= frame["account_matches_shop"].fillna(False).astype(bool)
+    frame = frame[keep].copy()
     start, end = observation_window(as_of, months)
     recent_from = end - pd.DateOffset(months=BILL_RECENT_MONTHS)
     frame["due"] = pd.to_datetime(frame["due_date"].astype(str).str[:10])

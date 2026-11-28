@@ -37,21 +37,27 @@ def every_day(start, end, amount=100, skip=lambda d: False):
     return out
 
 
+def adi_bill(vendor_id, bill_id, bill_type, due, paid, verified=True, matches=True):
+    """One row in the shape of Adi's views/verify.bill_rows() output."""
+    return dict(vendor_id=vendor_id, bill_id=bill_id, bill_type=bill_type, period=due[:7], due_date=due,
+                paid_date=paid, amount_thb=950.0, payee="MEA", account_matches_shop=matches,
+                evidence_ref=f"{bill_id}.pdf", verified=verified,
+                on_time=paid is not None and paid <= due, days_late=None)
+
+
 def s06_verified_bills():
-    """Same shape as Rishabh's verify_bills() output for Dao's bakery."""
-    rows = [dict(bill_id=f"B-S06-{m:02d}", vendor_id="S06", bill_type="electricity", period=f"2026-{m:02d}",
-                 due_date=f"2026-{m:02d}-20", paid_date=f"2026-{m:02d}-{24 if m in (7, 9) else 18}",
-                 amount_thb=950.0, verified=True) for m in range(5, 11)]
-    rows.append(dict(bill_id="B-S06-WATER", vendor_id="S06", bill_type="water", period="2026-10",
-                     due_date="2026-10-20", paid_date="2026-10-18", amount_thb=300.0, verified=False))
+    """Dao's bakery as Adi's app would report it: six electricity bills (July and Sept 4 days late)
+    and a water bill whose proof checks out but is in the landlord's name."""
+    rows = [adi_bill("S06", f"elec-2026-{m:02d}-1", "electricity", f"2026-{m:02d}-20",
+                     f"2026-{m:02d}-{24 if m in (7, 9) else 18}") for m in range(5, 11)]
+    rows.append(adi_bill("S06", "water-2026-10-1", "water", "2026-10-20", "2026-10-18", matches=False))
     return rows
 
 
 class BillTimeliness(unittest.TestCase):
-    def bill(self, due, paid, verified=True, vendor_id="X01", n=[0]):
+    def bill(self, due, paid, verified=True, matches=True, n=[0]):
         n[0] += 1
-        return dict(bill_id=f"B{n[0]}", vendor_id=vendor_id, bill_type="electricity", period=due[:7],
-                    due_date=due, paid_date=paid, amount_thb=100.0, verified=verified)
+        return adi_bill("X01", f"B{n[0]}", "electricity", due, paid, verified, matches)
 
     def test_credit_rules(self):
         bills = [self.bill("2026-05-20", "2026-05-20"),   # on time -> 1
@@ -59,7 +65,8 @@ class BillTimeliness(unittest.TestCase):
                  self.bill("2026-07-20", "2026-08-25"),   # 36 days late -> 0
                  self.bill("2026-10-20", None),           # unpaid, 11 days overdue, recent -> 0.5 x2
                  self.bill("2026-11-20", None),           # not yet due -> skipped
-                 self.bill("2026-05-20", "2026-05-01", verified=False)]  # not verified -> skipped
+                 self.bill("2026-05-20", "2026-05-01", verified=False),  # proof failed -> skipped
+                 self.bill("2026-06-20", "2026-06-01", matches=False)]   # not in the shop's name -> skipped
         row = summarise_bills(bills, AS_OF).iloc[0]
         self.assertEqual(row["bills_counted"], 4)
         self.assertEqual((row["bills_on_time"], row["bills_late_minor"], row["bills_late_major"]), (1, 2, 1))
