@@ -238,29 +238,76 @@ def _report(r: ScoreResult, p: dict) -> bytes:
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
+GROUP_ICON = {"Bills": "receipt_long", "Housing": "home", "Income": "payments", "Collateral": "account_balance"}
+
+
 def profile() -> None:
     p = PERSONAS[st.session_state.persona]
-    r = score(st.session_state.evidence)
-    md(f"""<h1 class="vc-title">Your score report</h1>
+    ev = st.session_state.evidence
+    r = score(ev)
+    issued = date.today().strftime("%-d %b %Y")
+    not_counted = [e for e in ev if CATALOGUE[e][5] != "verified"]
+
+    md("""<h1 class="vc-title">Your score report</h1>
           <div class="vc-sub">รายงานคะแนนเครดิต · Share it with any bank or lender you choose.</div>""")
-    big = (f'<div class="vc-report-score"><span class="vc-num">{r.score}</span><small>/ 850</small>'
-           f'<span class="vc-band">{esc(r.band_label)} · {esc(r.band)}</span></div>' if r.score else
-           '<div class="vc-report-score empty">Not yet scored</div>')
-    rows = [("Verified evidence", str(len(r.counted))),
-            ("Not counted", str(len(st.session_state.evidence) - len(r.counted))),
-            ("Date", date.today().strftime("%-d %b %Y"))]
-    dl = "".join(f"<dt>{esc(k)}</dt><dd class='vc-num'>{esc(v)}</dd>" for k, v in rows)
-    md(f"""<section class="vc-card vc-report"><div class="vc-card-head"><h2>{esc(p['name'])}</h2>
-         <span class="vc-sample">Sample report</span></div><div class="vc-sub" style="margin-top:-2px">{esc(p['kind'])}</div>
-         {big}<dl>{dl}</dl></section>""")
+
+    # The report as an object: a navy card you could hand to a lender
+    name = "New applicant" if st.session_state.persona == "new" else p["name"]
+    if r.score is not None:
+        center = f'<span class="vc-ring-num md">{r.score}</span><span class="vc-ring-of">of 850</span>'
+        face = ring(r.score, r.score, "md", center)
+        band = f'<span class="vc-band">{esc(r.band_label)} · {esc(r.band)}</span>'
+    else:
+        face = ('<div class="vc-report-empty" aria-hidden="true">'
+                f'<span>{r.needed}</span><small>to go</small></div>')
+        band = '<span class="vc-band muted">Not yet scored</span>'
+    meta = [("Issued", issued), ("Verified", str(len(r.counted))), ("Not counted", str(len(not_counted)))]
+    meta_html = "".join(f"<div><dt>{k}</dt><dd class='vc-num'>{esc(v)}</dd></div>" for k, v in meta)
+    md(f"""
+    <section class="vc-report-card" aria-label="Score report card">
+      <div class="vc-rc-top"><span>VendorCredit score report</span><span class="vc-sample on-navy">Sample</span></div>
+      <div class="vc-rc-main">{face}
+        <div class="vc-rc-who"><b>{esc(name)}</b><span>{esc(p['kind'])}</span>{band}</div></div>
+      <dl class="vc-rc-meta">{meta_html}</dl>
+      <div class="vc-flag" aria-hidden="true"></div>
+    </section>""")
+
     st.download_button("Download score report", data=_report(r, p), type="primary", icon=":material/download:",
                        file_name=f"VendorCredit_score_{st.session_state.persona}.txt", mime="text/plain",
                        width="stretch", disabled=r.score is None, key="dl-report")
-    md('<section class="vc-card"><div class="vc-note">' + icon("lock", 18, 1.75) +
-       '<span>Only summaries are shared. Account numbers and photos of your documents stay on your phone.'
-       '</span></div></section>')
+    if r.score is None:
+        md(f'<div class="vc-note vc-note-flat">{icon("info", 18, 1.75)}<span>Add {r.needed} more verified '
+           f'piece{"s" if r.needed != 1 else ""} of evidence to unlock your report.</span></div>')
 
-    md('<div class="vc-section"><h2>Demo person</h2></div>')
+    # What the report is built from, by type
+    rows = []
+    for g in GROUPS:
+        ids = [e for e in ev if CATALOGUE[e][0] == g]
+        ok = [e for e in ids if CATALOGUE[e][5] == "verified"]
+        pts = sum(CATALOGUE[e][4] for e in ok)
+        if ids:
+            sub = f"{len(ok)} verified" + (f" · {len(ids) - len(ok)} not counted" if len(ids) > len(ok) else "")
+            right = f'<span class="vc-pts">+{pts}</span>' if ok else '<span class="vc-pts zero">+0</span>'
+        else:
+            sub, right = "Nothing added yet", '<span class="vc-pts zero">—</span>'
+        rows.append(f"""<li><span class="vc-tile-sym sm" aria-hidden="true">{GROUP_ICON[g]}</span>
+            <div class="vc-li-main"><div class="vc-li-title">{esc(g)}<span class="vc-th" lang="th">{GROUP_TH[g]}</span></div>
+            <div class="vc-li-sub">{sub}</div></div>{right}</li>""")
+    md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>What your report includes</h2>
+         <div class="vc-th-h" lang="th">สิ่งที่อยู่ในรายงาน</div></div>
+         <ul class="vc-list vc-list-center">{"".join(rows)}</ul></section>""")
+
+    if not_counted:
+        md(f"""<section class="vc-card"><div class="vc-card-head vc-stack"><h2>Left out of your score</h2>
+             <div class="vc-th-h" lang="th">ไม่นับรวมในคะแนน</div></div>
+             <ul class="vc-list">{"".join(evidence_item(e, False) for e in not_counted)}</ul></section>""")
+
+    md('<section class="vc-card"><div class="vc-note">' + icon("lock", 18, 1.75) +
+       '<span><b>Only summaries are shared.</b> Account numbers, names of the people who pay you, and photos of '
+       'your documents stay on your phone.</span></div></section>')
+
+    md('<div class="vc-section vc-stack"><h2>Demo person</h2>'
+       '<div class="vc-th-h">Switch the sample person for the demo. This resets their evidence.</div></div>')
     choice = st.segmented_control("Demo person", list(PERSONAS), format_func=lambda k: {
         "somchai": "Somchai · stall", "nok": "Nok · rider", "new": "New user"}[k],
         default=st.session_state.persona, key="persona_pick", label_visibility="collapsed")

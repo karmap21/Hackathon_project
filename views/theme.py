@@ -135,10 +135,13 @@ html, body, .stApp { font-family: var(--font); color: var(--ink); background: va
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"],
 [data-testid="stStatusWidget"], [data-testid="stHeader"] { display: none !important; }
 .block-container { max-width: 480px; padding: 18px 18px calc(112px + env(safe-area-inset-bottom)) !important; }
-[data-testid="stVerticalBlock"] { gap: 14px; }
+[data-testid="stVerticalBlock"] { gap: 16px; }
+/* Streamlit pulls every markdown block up by -16px (meant for bare paragraphs). Our blocks are HTML tiles,
+   so cancel it, otherwise the 16px gap collapses to 0 and tiles touch. */
+[data-testid="stMarkdownContainer"]:has([class*="vc-"]) { margin-bottom: 0 !important; }
 
 /* Header */
-.vc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.vc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 4px 0 0; }
 .vc-top h1.vc-hello, h1.vc-title { font-family: var(--font) !important; }
 .vc-top h1.vc-hello { font-size: 1.45rem !important; font-weight: 650; letter-spacing: -0.02em !important; line-height: 1.2 !important; margin: 0; padding: 0 !important; }
 .vc-sub { color: var(--ink-2); font-size: 0.98rem; margin-top: 2px; }
@@ -178,8 +181,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-gauge-labels span:first-child { transform: none; }
 .vc-gauge-labels span:last-child { transform: translateX(-100%%); }
 .vc-hero-foot { margin-top: 14px; font-size: 0.92rem; color: rgb(255 255 255 / 0.8); }
-.vc-hero { margin-bottom: 6px; }
-.st-key-cta-add { margin-top: 8px; }
+
 .vc-flag { position: absolute; left: 0; right: 0; bottom: 0; height: 18px;
   background: linear-gradient(to bottom, var(--red) 0 16.66%%, white 16.66%% 33.33%%, var(--navy-2) 33.33%% 66.66%%,
   white 66.66%% 83.33%%, var(--red) 83.33%% 100%%); }
@@ -242,15 +244,15 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 
 /* Home: compact tile slides in as the big tile scrolls away (scroll-driven, no JS) */
 [data-testid="stLayoutWrapper"]:has(> .st-key-compact-home) { position: sticky; top: 0; z-index: 60; height: 0;
-  margin-bottom: -14px; }
+  margin-bottom: -16px; }
 .st-key-compact-home { padding: 10px 0 8px; opacity: 0; pointer-events: none;
   background: linear-gradient(var(--canvas) 80%%, transparent); }
 @supports (animation-timeline: scroll()) {
-  /* Ranges measured on the 412px layout: the big tile is gone by 340px, the compact tile is in by 380px */
+  /* Ranges measured on the 412px layout (tile 125–491px): big tile gone by 400px, compact tile in by 430px */
   .vc-hero { animation: vc-shrink linear both; animation-timeline: scroll(nearest block);
-    animation-range: 60px 340px; transform-origin: 50%% 100%%; }
+    animation-range: 90px 400px; transform-origin: 50%% 100%%; }
   .st-key-compact-home { animation: vc-reveal linear both; animation-timeline: scroll(nearest block);
-    animation-range: 300px 380px; }
+    animation-range: 350px 430px; }
 }
 @keyframes vc-reveal { from { opacity: 0; transform: translateY(-14px) scale(0.96); pointer-events: none; }
   to { opacity: 1; transform: none; pointer-events: auto; } }
@@ -274,7 +276,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
   border: 1px solid rgb(255 255 255 / 0.9); box-shadow: var(--lift); }
 .vc-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 .vc-card h2, .vc-section h2 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.015em; margin: 0; padding: 0; line-height: 1.25; }
-.vc-section { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 8px; }
+.vc-section { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 2px 0; }
 .vc-section h2 { line-height: 1.35; }
 .vc-list { list-style: none; margin: 0; padding: 0; }
 .vc-list li { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; margin: 0; border-top: 1px solid var(--hair); }
@@ -285,7 +287,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-stack { flex-direction: column; align-items: flex-start !important; gap: 0 !important; }
 .vc-card-head h2, .vc-section h2 { padding-bottom: 0 !important; margin-bottom: 0 !important; }
 .vc-card-head.vc-stack { margin-bottom: 2px; }
-.vc-section.vc-stack { margin: 22px 2px 4px; }
+.vc-section.vc-stack { margin: 12px 2px 0; }
 .vc-pts { align-self: center; }
 .vc-tile-sym { width: 56px; height: 56px; border-radius: var(--r-tile); display: grid; place-items: center; flex: none;
   background: var(--sunken); color: var(--navy); font-family: 'Material Symbols Rounded'; font-size: 26px; }
@@ -308,6 +310,39 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
 .vc-chip.rejected { color: var(--off); background: var(--off-soft); }
 .vc-note { display: flex; gap: 10px; align-items: flex-start; color: var(--ink-2); font-size: 0.9rem; line-height: 1.45; }
 .vc-note .vc-icon { margin-top: 2px; color: var(--ink-3); }
+/* Profile: the report card as an object */
+.vc-report-card { position: relative; overflow: hidden; border-radius: var(--r-card); color: white;
+  background: %(pattern)s,
+    radial-gradient(in oklch 90%% 70%% at 100%% 0%%, oklch(62%% 0.15 150 / 0.28), transparent 70%%),
+    radial-gradient(in oklch 80%% 60%% at 0%% 100%%, oklch(64%% 0.17 40 / 0.24), transparent 70%%), var(--navy);
+  padding: 18px var(--pad-card) calc(18px + 18px);
+  box-shadow: 0 2px 4px oklch(29%% 0.085 282 / 0.15), 0 24px 48px -22px oklch(29%% 0.085 282 / 0.65); }
+.vc-rc-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 500;
+  color: rgb(255 255 255 / 0.75); }
+.vc-sample.on-navy { background: rgb(255 255 255 / 0.14); color: rgb(255 255 255 / 0.85); }
+.vc-rc-main { display: flex; align-items: center; gap: 18px; margin: 14px 0 16px; }
+.vc-rc-who { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.vc-rc-who b { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.vc-rc-who span:not(.vc-band) { font-size: 0.9rem; color: rgb(255 255 255 / 0.72); }
+.vc-rc-who .vc-band { margin-top: 6px; }
+.vc-band.muted { background: rgb(255 255 255 / 0.14); color: white; }
+.vc-rc-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+  border-top: 1px solid rgb(255 255 255 / 0.14); padding-top: 12px; }
+.vc-rc-meta > div + div { border-left: 1px solid rgb(255 255 255 / 0.14); padding-left: 12px; }
+.vc-rc-meta dt { font-size: 0.75rem; color: rgb(255 255 255 / 0.62); font-weight: 500; }
+.vc-rc-meta dd { margin: 2px 0 0; font-size: 1.05rem; font-weight: 650; }
+.vc-ring-md { --d: 112px; --t: 10px; }
+.vc-ring-md .vc-tick { height: 6px; margin-top: -3px; transform: rotate(var(--a)) translateY(calc(var(--d) / -2 + var(--t) + 6px)); }
+.vc-ring-num.md { font-size: 2rem; letter-spacing: -0.035em; }
+.vc-ring-md .vc-ring-of { font-size: 0.72rem; margin-top: -2px; }
+.vc-report-empty { width: 112px; height: 112px; flex: none; border-radius: 50%%; border: 10px solid rgb(255 255 255 / 0.13);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.vc-report-empty span { font-size: 2rem; font-weight: 700; line-height: 1; }
+.vc-report-empty small { font-size: 0.75rem; color: rgb(255 255 255 / 0.65); }
+.vc-tile-sym.sm { width: 44px; height: 44px; font-size: 22px; border-radius: 12px; }
+.vc-list-center li { align-items: center; }
+.vc-note-flat { padding: 0 4px; margin-top: -4px; }
+.vc-note b { color: var(--ink); font-weight: 600; }
 .vc-report dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 12px 0 0; font-size: 0.98rem; }
 .vc-report dt { color: var(--ink-2); }
 .vc-report dd { margin: 0; font-weight: 600; text-align: right; }
@@ -324,7 +359,15 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
   background: var(--navy); color: white; border-color: transparent; }
 .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover { background: var(--navy-2); color: white; }
 
-/* Evidence rows: buttons that look like list rows */
+/* Disabled pills read as unavailable, not as a live primary action */
+.stButton > button:disabled, .stDownloadButton > button:disabled,
+.stButton > button[kind="primary"]:disabled, .stDownloadButton > button[kind="primary"]:disabled {
+  background: var(--sunken) !important; color: var(--ink-3) !important; border-color: transparent !important;
+  box-shadow: none !important; cursor: not-allowed; opacity: 1; }
+
+/* Evidence rows: buttons that look like list rows. Rows in a group sit 10px apart (gap 16 − 6) */
+[data-testid="stLayoutWrapper"]:has(> [class*="st-key-row-"]) + [data-testid="stLayoutWrapper"]:has(> [class*="st-key-row-"]),
+[class*="st-key-row-"] + [class*="st-key-row-"] { margin-top: -6px; }
 [class*="st-key-row-"] .stButton > button { border-radius: var(--r-row); min-height: 76px; justify-content: flex-start;
   text-align: left; padding: var(--pad-row) 48px var(--pad-row) var(--pad-row); border: 1px solid rgb(255 255 255 / 0.9);
   background: var(--surface); position: relative; box-shadow: var(--lift-sm); }
@@ -340,7 +383,7 @@ h1.vc-title { font-size: 1.6rem !important; padding: 0 !important; font-weight: 
   color: var(--ink-2) !important; margin-top: 2px; }
 [class*="st-key-row-"] .stButton > button::after { content: ""; position: absolute; right: 20px; top: 50%%; width: 9px; height: 9px;
   border-right: 2px solid var(--ink-3); border-top: 2px solid var(--ink-3); transform: translateY(-50%%) rotate(45deg); }
-[class*="st-key-row-"] .stButton > button:disabled { opacity: 1; background: var(--sunken); border-color: transparent; color: var(--ink-2); cursor: default; box-shadow: none; }
+[class*="st-key-row-"] .stButton > button:disabled { opacity: 1; background: var(--sunken) !important; border-color: transparent !important; color: var(--ink-2) !important; cursor: default; box-shadow: none !important; }
 [class*="st-key-row-"] .stButton > button:disabled [data-testid="stIconMaterial"] { background: var(--surface); }
 [class*="st-key-row-"] .stButton > button:disabled::after { width: 16px; height: 8px; right: 18px; border: 0;
   border-left: 2.5px solid var(--ok); border-bottom: 2.5px solid var(--ok); transform: translateY(-70%%) rotate(-45deg); }
