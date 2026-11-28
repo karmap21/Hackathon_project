@@ -124,7 +124,8 @@ def assess_profile(profile_id, documents):
             with (folder / "declared-counterparties.csv").open(encoding="utf-8-sig", newline="") as f:
                 declarations.extend(row for row in csv.DictReader(f) if row["vendor_id"] == vendor)
             doc_rows.append(_doc(filename, "employment", True, "verified",
-                                 "Matched the profile's employment letter. Wages are excluded from the business score."))
+                                 "Matched the profile's employment letter. Verified wages count towards the score, "
+                                 "judged on their own monthly cycle."))
             continue
         holder = any(check.ok and check.label == "Name matches account holder" for check in proof.checks)
         status = proof.status if holder else "failed"
@@ -205,6 +206,10 @@ def assess_profile(profile_id, documents):
     cov = pd.DataFrame(coverage, columns=["vendor_id", "coverage_start", "coverage_end"])
     income, _, audit, _, flags = classify_mixed_account(txs, declarations, as_of=AS_OF)
     sales = income.loc[income["source_type"] == "business_sale"].copy()
+    # The score also counts verified wages (Rishabh's classifier only emits wage_income for a verified
+    # employer). features.py judges each income stream on its own cycle. Review, the monthly sales chart
+    # and the set-aside list keep using business sales only.
+    scored_income = income.loc[income["source_type"].isin(["business_sale", "wage_income"])].copy()
 
     checked = verify_bills(list(bills.values()), roster, demo_phone_bill_ids=demo_phones)
     by_id = {b["bill_id"]: b for b in bills.values()}
@@ -233,7 +238,7 @@ def assess_profile(profile_id, documents):
         if source["status"] in ("failed", "checking"):
             copy.update(status=source["status"], reason=source["reason"])
     accepted_bills = [r for r in bill_rows if r["verified"]]
-    _, features = build_features(roster, sales, cov, AS_OF)
+    _, features = build_features(roster, scored_income, cov, AS_OF)
     scoring = _records(score_vendors(None, features, accepted_bills))[0]
     score = scoring["score"]
     review = _records(review_payments(sales, [], [], cov, roster, AS_OF, pattern_flags=_records(flags)))[0]

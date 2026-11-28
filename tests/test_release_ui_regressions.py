@@ -46,15 +46,15 @@ class UploadAndReportTests(unittest.TestCase):
         state.pop("samples")
         state["result"]["score"] = 123
         self.app.run()
-        self.assertEqual(self.assessment()["score"], 673)
+        self.assertEqual(self.assessment()["score"], 729)
 
     def test_removing_wrong_holder_replacement_restores_original_statement(self):
         filename = "personal-account-statement.pdf"
         foreign = (ROOT / "data/live-demo/demo02" / filename).read_bytes()
         self.assertIsNone(self.select_files((filename, foreign, "application/pdf"))["score"])
         restored = self.select_files()
-        self.assertEqual(restored["score"], 673)
-        self.assertIn("673 / 850", pdf_text(restored))
+        self.assertEqual(restored["score"], 729)
+        self.assertIn("729 / 850", pdf_text(restored))
 
     def test_uploaded_statement_reaches_report_with_business_receipts_only(self):
         statement = make_pdf(
@@ -83,18 +83,18 @@ class UploadAndReportTests(unittest.TestCase):
         bill = make_pdf("Electricity bill | MEA", "Account holder: Mali S.", "Account type: Commercial",
                         "Due 15/10/2026 Paid 19/11/2026 THB 480.75")
         scored = self.select_files(("october-electricity.pdf", bill, "application/pdf"))
-        self.assertEqual(scored["score"], 632)
+        self.assertEqual(scored["score"], 688)
         self.assertEqual(scored["summary"]["verified_bills_count"], 4)
         self.app.segmented_control(key="tab").set_value("Report").run()
-        self.assertTrue(any("632 / 850" in item.value for item in self.app.markdown))
+        self.assertTrue(any("688 / 850" in item.value for item in self.app.markdown))
         self.assertTrue(self.app.download_button(key="dl-statement"))
         exported = pdf_text(self.assessment())
-        self.assertIn("632 / 850", exported)
+        self.assertIn("688 / 850", exported)
         self.assertIn("480.75", exported)
         self.app.segmented_control(key="tab").set_value("Evidence").run()
         self.app.button(key="remove-demo01-october-electricity.pdf").click().run()
         restored = self.assessment()
-        self.assertEqual(restored["score"], 673)
+        self.assertEqual(restored["score"], 729)
         self.assertEqual(restored["summary"]["verified_bills_count"], 3)
         self.assertNotIn("480.75", pdf_text(restored))
 
