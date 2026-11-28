@@ -163,6 +163,27 @@ class BillPayeeTests(unittest.TestCase):
         self.assertEqual(row["payee_check"], "not_applicable")
         self.assertTrue(row["verified"])
 
+    def test_short_names_from_adis_reader(self):
+        self.assertTrue(self.check("BKK", "electricity", "Metropolitan Electricity")["verified"])
+        self.assertTrue(self.check("CNX", "water", "Provincial Waterworks")["verified"])
+
+    def test_generic_thai_issuer_cannot_be_area_checked(self):
+        row = self.check("BKK", "water", "การประปา")
+        self.assertFalse(row["verified"])
+        self.assertIn("which authority", row["check_reason"])
+
+    def test_phone_bill_needs_a_mobile_operator(self):
+        self.assertTrue(self.check("BKK", "phone", "AIS")["verified"])
+        self.assertTrue(self.check("BKK", "phone", "True Move H")["verified"])
+        self.assertFalse(self.check("BKK", "phone", "Somchai's cousin")["verified"])
+
+    def test_same_bill_uploaded_twice_counts_once(self):
+        bill = dict(vendor_id="BKK", bill_id="elec-2026-10-1", bill_type="electricity", period="2026-10",
+                    due_date="2026-10-20", paid_date="2026-10-18", amount_thb=500, payee="MEA",
+                    account_matches_shop=True)
+        checked = verify_bills([bill, dict(bill)], self.ROSTER)
+        self.assertEqual(len(checked), 1)
+
     def test_dates_are_passed_through_for_yash(self):
         row = self.check("BKK", "electricity", "MEA")
         self.assertEqual((row["due_date"], row["paid_date"]), ("2026-10-20", "2026-10-18"))

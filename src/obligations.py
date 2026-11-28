@@ -12,7 +12,12 @@ module does not judge timeliness.
 |-------------|-----------------------------------|------------------------------|
 | electricity | MEA (การไฟฟ้านครหลวง)              | PEA (การไฟฟ้าส่วนภูมิภาค)      |
 | water       | MWA (การประปานครหลวง)              | PWA (การประปาส่วนภูมิภาค)      |
+| phone       | A licensed mobile operator (AIS, True, dtac, NT)                 |
 | stall_rent  | Not a utility: payee recorded, no government check               |
+
+A bill that names only "การประปา" or "การไฟฟ้า" fails, because it doesn't say
+which authority, so the area can't be checked. The same bill uploaded twice
+(same shop, type and due date) counts once.
 
 Bills are not deducted from the budget again, because the stated budget is
 already after operating costs.
@@ -24,6 +29,8 @@ personal or household debt.
 """
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 
 from .ingest import IngestError
@@ -34,16 +41,18 @@ BANGKOK_DISTRICTS = {
     "Huai Khwang", "Bang Kapi", "Lat Phrao", "Sathon", "Bang Na", "Yan Nawa", "Ratchathewi",
     "Phaya Thai", "Bang Sue", "Thon Buri", "Bangkok Noi", "Khlong Toei", "Watthana",
 }
-UTILITIES = {
-    "MEA": ("mea", "การไฟฟ้านครหลวง", "metropolitan electricity authority"),
-    "PEA": ("pea", "การไฟฟ้าส่วนภูมิภาค", "provincial electricity authority"),
-    "MWA": ("mwa", "การประปานครหลวง", "metropolitan waterworks authority"),
-    "PWA": ("pwa", "การประปาส่วนภูมิภาค", "provincial waterworks authority"),
+UTILITIES = {  # code: (exact code, longer names that identify it on their own)
+    "MEA": ("mea", "การไฟฟ้านครหลวง", "metropolitan electricity"),
+    "PEA": ("pea", "การไฟฟ้าส่วนภูมิภาค", "provincial electricity"),
+    "MWA": ("mwa", "การประปานครหลวง", "metropolitan waterworks"),
+    "PWA": ("pwa", "การประปาส่วนภูมิภาค", "provincial waterworks"),
 }
+GENERIC_ISSUERS = {"การไฟฟ้า", "การประปา", "electricity authority", "waterworks authority"}
 EXPECTED_UTILITY = {  # bill type -> (metro utility, provincial utility)
     "electricity": ("MEA", "PEA"),
     "water": ("MWA", "PWA"),
 }
+PHONE_OPERATORS = ("ais", "true", "dtac", "nt", "advanced info service", "national telecom")
 
 OBLIGATION_COLUMNS = [
     "vendor_id", "bills_supplied", "bills_verified", "bills_rejected", "bills_period",
@@ -88,10 +97,20 @@ def _check_payee(bill_type, payee, region) -> tuple[str, str | None, str]:
     """Return (payee_check, utility_code, reason). Check is pass, fail, missing or not_applicable."""
     expected = EXPECTED_UTILITY.get(bill_type)
     code = utility_of(payee)
+    if bill_type == "phone":
+        if _blank(payee):
+            return "missing", None, "Mobile operator not shown on the bill"
+        words = set(re.findall(r"[a-z]+", str(payee).lower()))
+        named = any(op in words if " " not in op else op in str(payee).lower() for op in PHONE_OPERATORS)
+        return (("pass", None, f"Paid to {payee}, a licensed mobile operator") if named else
+                ("fail", None, f"Payee '{payee}' is not a recognised mobile operator"))
     if expected is None:
         return "not_applicable", code, f"{bill_type} is not a government utility bill; payee recorded only"
     if _blank(payee):
         return "missing", None, "Payee not shown on the bill"
+    if code is None and str(payee).strip().lower() in GENERIC_ISSUERS:
+        return "fail", None, (f"The bill names '{payee}' without saying which authority "
+                              f"(metropolitan or provincial), so the area can't be checked")
     allowed = {"metro": {expected[0]}, "provincial": {expected[1]}, "unknown": set(expected)}[region]
     if code in allowed:
         return "pass", code, f"Paid to {code}, the right {bill_type} utility for this area"
@@ -105,8 +124,12 @@ def verify_bills(bills, roster) -> pd.DataFrame:
     frame = _records(bills)
     if frame.empty:
         return pd.DataFrame(columns=VERIFIED_BILL_COLUMNS)
+    # The same bill uploaded twice (or in two files) counts once: same shop, type and due date.
+    key = ["vendor_id", "bill_type", "due_date"] if "due_date" in frame else ["vendor_id", "bill_id"]
+    frame = frame.drop_duplicates(subset=key, keep="first")
     if frame["bill_id"].duplicated().any():
-        raise IngestError("business_bills has duplicate bill_id values")
+        frame = frame.assign(bill_id=[f"{b}#{i}" if dup else b for i, (b, dup) in
+                                      enumerate(zip(frame["bill_id"], frame["bill_id"].duplicated()))])
     shops = {row["vendor_id"]: row for row in _records(roster).to_dict(orient="records")}
     rows = []
     for bill in frame.to_dict(orient="records"):
