@@ -60,7 +60,8 @@ AUDIT_COLUMNS = ["tx_id", "vendor_id", "date", "direction", "amount", "counterpa
                  "counterparty_role", "classification", "reason"]
 COUNTERPARTY_COLUMNS = ["vendor_id", "counterparty_ref", "counterparty_role", "declared_role",
                         "verified", "inflow_count", "inflow_thb", "outflow_thb", "median_gap_days",
-                        "gap_std_days", "amount_cv", "first_seen", "flags", "reason"]
+                        "gap_std_days", "amount_cv", "first_seen", "last_seen", "label",
+                        "needs_confirmation", "flags", "reason"]
 
 
 def _frame(table, columns) -> pd.DataFrame:
@@ -121,6 +122,7 @@ def _pattern(inflows: pd.DataFrame) -> dict:
         amount_cv=float(np.std(amounts) / np.mean(amounts)) if len(amounts) >= 2 else None,
         max_amount=float(amounts.max()) if len(amounts) else 0.0,
         first_seen=days.iloc[0].strftime("%Y-%m-%d") if len(days) else None,
+        last_seen=days.iloc[-1].strftime("%Y-%m-%d") if len(days) else None,
     )
 
 
@@ -160,6 +162,8 @@ def _role(kind, declared, verified, p, memos, outflow_thb, as_of, total_inflow) 
     if declared == "staff":
         return "staff", flags, "Declared staff member"
 
+    if p["inflow_count"] and _has(memos, FAMILY_WORDS):
+        return "family", flags, "Marked as a family or personal payment"
     if kind in ("merchant", "biller") and p["inflow_count"] == 0:
         return ("supplier" if _has(memos, STOCK_WORDS) else "shop"), flags, "Payments to a business"
     if 0 < p["inflow_count"] <= CUSTOMER_MAX_PAYMENTS and p["max_amount"] <= CUSTOMER_MAX_THB \
@@ -218,11 +222,15 @@ def classify_mixed_account(transactions, declared_counterparties=None, as_of="20
         if role not in INCOME_SEEKING_ROLES:
             flags = []  # money that is excluded anyway cannot inflate income, so it is not gaming
         roles[(vendor_id, ref)] = role
+        memos = [m for m in inflows["memo"] if isinstance(m, str) and m.strip()]
+        label = max(set(memos), key=memos.count) if memos else "Regular payer"
+        needs_confirmation = (role == "employer_unverified" or (
+            role == "unresolved" and _wage_like(p) and not {"round_trip", "declared_role_mismatch"} & set(flags)))
         cp_rows.append(dict(vendor_id=vendor_id, counterparty_ref=ref, counterparty_role=role,
                             declared_role=role_declared, verified=verified, outflow_thb=outflow_thb,
-                            flags=flags, reason=reason,
+                            label=label, needs_confirmation=needs_confirmation, flags=flags, reason=reason,
                             **{k: p[k] for k in ("inflow_count", "inflow_thb", "median_gap_days",
-                                                 "gap_std_days", "amount_cv", "first_seen")}))
+                                                 "gap_std_days", "amount_cv", "first_seen", "last_seen")}))
         details = {
             "round_trip": f"฿{outflow_thb:,.0f} of ฿{p['inflow_thb']:,.0f} received was sent back to the same account",
             "new_regular_payer": f"A payer first seen on {p['first_seen']} provides ฿{p['inflow_thb']:,.0f}, "
@@ -260,3 +268,42 @@ def classify_mixed_account(transactions, declared_counterparties=None, as_of="20
             audit,
             pd.DataFrame(cp_rows, columns=COUNTERPARTY_COLUMNS),
             pd.DataFrame(flag_rows, columns=["vendor_id", "flag", "counterparty_ref", "detail"]))
+
+
+CONFIRM_COLUMNS = ["vendor_id", "counterparty_ref", "label", "payments", "monthly_amount_thb",
+                   "first_seen", "last_seen", "declared", "reason"]
+
+
+def payers_to_confirm(counterparties) -> list[dict]:
+    """Regular payers that look like wages but don't count yet, for the "Who pays you?" card.
+
+    Pass the 4th output of classify_mixed_account. Each item is one question to
+    ask the vendor: "<label>, about ฿<monthly_amount_thb> a month since
+    <first_seen>. Is this your employer?" `declared` is True when the vendor has
+    already said "employer" and only proof is missing. Payers caught sending
+    money back, or declared employers that don't pay like one, are never offered
+    here: they go to review instead.
+
+    Answer with a declaration dict and re-run classify_mixed_account:
+        {vendor_id, counterparty_ref, declared_role: "employer" | "family",
+         verification_status: "verified" | "declared", evidence_ref}
+    Only "verified" employers count as wage_income.
+    """
+    frame = counterparties if isinstance(counterparties, pd.DataFrame) else pd.DataFrame(list(counterparties or []))
+    if frame.empty or "needs_confirmation" not in frame:
+        return []
+    items = []
+    for row in frame[frame["needs_confirmation"].astype(bool)].to_dict(orient="records"):
+        first, last = pd.Timestamp(row["first_seen"]), pd.Timestamp(row["last_seen"])
+        cycle = row["median_gap_days"] if row["median_gap_days"] and not pd.isna(row["median_gap_days"]) else 30.44
+        months = max(1.0, ((last - first).days + cycle) / 30.44)  # n payments cover n pay periods
+        items.append(dict(
+            vendor_id=row["vendor_id"], counterparty_ref=row["counterparty_ref"], label=row["label"],
+            payments=int(row["inflow_count"]), monthly_amount_thb=round(row["inflow_thb"] / months, -1),
+            first_seen=row["first_seen"], last_seen=row["last_seen"],
+            declared=row["counterparty_role"] == "employer_unverified",
+            reason=("Declared as your employer. Upload proof, such as an employer letter, so it counts"
+                    if row["counterparty_role"] == "employer_unverified"
+                    else "Regular payments that look like pay. Tell us who this is so it can count"),
+        ))
+    return sorted(items, key=lambda item: (item["vendor_id"], -item["monthly_amount_thb"]))
