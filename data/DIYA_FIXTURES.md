@@ -26,7 +26,9 @@ Use `river_inputs(fixtures, "clean")`, `"ordinary_transfer"` or `"mixed"` for pa
 
 ## Diya’s pitch segment
 
-“On this fictional River Tea Shop case, the sales evidence is identical in both statements. An ordinary personal transfer stays out of sales and leaves the review status alone. In the second statement, a transfer was claimed as a sale, but the supporting record identifies it as personal. That conflict sends the application to a reviewer. The cash-flow score stays the same, and the case adds zero to the amount offered.” Use this wording once the integrated output confirms it.
+Adi opens the clean and mixed River Tea Shop examples on Slide 4, then finishes on the merchant report. Once the shared app confirms score parity, use this wording.
+
+“Both statements capture the same sales for River Tea Shop. The ordinary personal transfer stays out of recorded sales. Another transfer was entered as a sale, but the source record shows it was personal, so a lender reviewer would check that conflict. The same sales evidence gives both versions the same score. Here’s the merchant report the shop can take to a lender.”
 
 ## Codex evidence
 
